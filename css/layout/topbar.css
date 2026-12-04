@@ -1,0 +1,237 @@
+/* ==========================================================================
+   E-Bulsa — Top Utility Strip & Hot Magenta (#FF218C) Notification Badge
+   ========================================================================== */
+
+.topbar {
+    position: relative;
+    z-index: 25;
+    width: 100%;
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 20px 48px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.topbar-left,
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.topbar-context {
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.mobile-brand {
+    display: none;
+}
+
+.icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-sheet);
+    border: 1px solid var(--border-ink);
+    box-shadow: var(--shadow-offset-sm);
+    display: grid;
+    place-items: center;
+    color: var(--ink);
+    cursor: pointer;
+    position: relative;
+    transition:
+        transform 0.16s var(--ease),
+        border-color 0.18s var(--ease),
+        box-shadow 0.18s var(--ease),
+        color 0.18s var(--ease);
+}
+
+.icon-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 1.85;
+    fill: none;
+}
+
+.icon-btn:hover {
+    transform: translateY(-1px);
+    border-color: var(--bright-cyan);
+    color: var(--bright-cyan);
+    box-shadow: 0 6px 18px -4px rgba(33, 177, 255, 0.35);
+}
+
+.icon-btn.mobile-menu-btn,
+.icon-btn.mobile-close-btn {
+    display: none;
+}
+
+.sidebar .icon-btn.mobile-close-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+    box-shadow: none;
+}
+
+/* Hot Magenta (#FF218C) Notification Badge */
+.notif-wrap {
+    position: relative;
+}
+
+.notif-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: var(--radius-pill);
+    background-color: var(--hot-magenta);
+    color: #FFFFFF;
+    border: 1.5px solid var(--bg-canvas);
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    line-height: 1;
+}
+
+/* Sub-Color Notification Popover */
+.notif-sheet {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 304px;
+    padding: 16px;
+    border-radius: var(--radius-md);
+    background: var(--bg-sub-sheen);
+    border: 1px solid rgba(33, 177, 255, 0.36);
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.65);
+    color: var(--ink);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px) scale(0.98);
+    transition: opacity 0.18s var(--ease), transform 0.18s var(--ease), visibility 0.18s;
+    z-index: 45;
+}
+
+#notif-toggle:checked ~ .app-shell .notif-sheet {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+}
+
+.notif-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border-sub-line);
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.notif-item {
+    padding: 9px 6px;
+    margin: 0 -6px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: background-color 0.16s var(--ease);
+}
+
+.notif-item:hover {
+    background-color: rgba(33, 177, 255, 0.08);
+}
+
+.notif-item + .notif-item {
+    border-top: 1px solid var(--border-sub-line);
+}
+
+.notif-item strong {
+    font-size: 0.83rem;
+    font-weight: 700;
+}
+
+.notif-item small {
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+}
+
+/* Privacy Balance Toggle Pill */
+.privacy-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 13px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-sheet);
+    border: 1px solid var(--border-ink);
+    box-shadow: var(--shadow-offset-sm);
+    font-size: 0.79rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    user-select: none;
+    transition:
+        transform 0.16s var(--ease),
+        border-color 0.18s var(--ease),
+        color 0.18s var(--ease),
+        box-shadow 0.18s var(--ease),
+        background-color 0.18s var(--ease);
+}
+
+.privacy-toggle:hover {
+    transform: translateY(-1px);
+    color: var(--ink);
+    border-color: var(--electric-yellow);
+    box-shadow: 0 6px 18px -5px rgba(255, 216, 0, 0.28);
+}
+
+.privacy-toggle svg {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    stroke-width: 1.85;
+    fill: none;
+}
+
+.privacy-toggle .eye-closed,
+.privacy-toggle .label-show {
+    display: none;
+}
+
+#privacy-balance-toggle:checked ~ .app-shell .privacy-toggle {
+    background: rgba(255, 33, 140, 0.16);
+    border-color: var(--hot-magenta);
+    color: #FFFFFF;
+}
+
+body:has(#theme-toggle:checked)#privacy-balance-toggle:checked ~ .app-shell .privacy-toggle,
+#privacy-balance-toggle:checked ~ .app-shell .privacy-toggle {
+    background: var(--hot-magenta);
+    color: #FFFFFF;
+}
+
+#privacy-balance-toggle:checked ~ .app-shell .privacy-toggle .eye-open,
+#privacy-balance-toggle:checked ~ .app-shell .privacy-toggle .label-hide {
+    display: none;
+}
+
+#privacy-balance-toggle:checked ~ .app-shell .privacy-toggle .eye-closed,
+#privacy-balance-toggle:checked ~ .app-shell .privacy-toggle .label-show {
+    display: inline;
+}

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none" role="img" aria-label="E-Bulsa Icon">
+  <defs>
+    <!-- Squircle Royal Blue -> Deep Midnight Navy Diagonal Gradient -->
+    <linearGradient id="ebBg" x1="8" y1="8" x2="104" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2FA6FF"/>
+      <stop offset="22%" stop-color="#0D62F2"/>
+      <stop offset="52%" stop-color="#051B5C"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+
+    <!-- Upper-Left Electric Highlight -->
+    <radialGradient id="ebGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(20 18) rotate(44) scale(68 62)">
+      <stop offset="0%" stop-color="#5AC8FF" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#0D62F2" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle Diagonal Facet -->
+    <linearGradient id="ebFacet" x1="42" y1="56" x2="112" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#126BFF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#010410" stop-opacity="0.78"/>
+    </linearGradient>
+
+    <!-- Specular Rim Stroke -->
+    <linearGradient id="ebRim" x1="6" y1="6" x2="114" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7EE2FF" stop-opacity="0.92"/>
+      <stop offset="42%" stop-color="#186CEB" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#1A52C4" stop-opacity="0.68"/>
+    </linearGradient>
+
+    <!-- Sculpted White-Silver "E" Gradient -->
+    <linearGradient id="ebLetter" x1="56" y1="22" x2="46" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#EFF4FC"/>
+      <stop offset="100%" stop-color="#C2D0E6"/>
+    </linearGradient>
+
+    <!-- Cyan Crescent Swoosh Gradient -->
+    <linearGradient id="ebSwoosh" x1="19" y1="92" x2="104" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5FF"/>
+      <stop offset="30%" stop-color="#28E0FF"/>
+      <stop offset="72%" stop-color="#15B4FF"/>
+      <stop offset="100%" stop-color="#52E5FF"/>
+    </linearGradient>
+
+    <!-- Golden EMV Chip Gradient -->
+    <linearGradient id="ebChip" x1="70" y1="49" x2="88" y2="65" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE852"/>
+      <stop offset="55%" stop-color="#FFC700"/>
+      <stop offset="100%" stop-color="#EA9B00"/>
+    </linearGradient>
+
+    <clipPath id="ebClip">
+      <rect x="4" y="4" width="112" height="112" rx="27"/>
+    </clipPath>
+  </defs>
+
+  <!-- Squircle Background -->
+  <g clip-path="url(#ebClip)">
+    <rect x="4" y="4" width="112" height="112" rx="27" fill="url(#ebBg)"/>
+    <rect x="4" y="4" width="112" height="112" rx="27" fill="url(#ebGlow)"/>
+    <path d="M4 98C38 90 76 66 116 30V116H4V98Z" fill="url(#ebFacet)"/>
+  </g>
+
+  <!-- Crisp Specular Squircle Rim -->
+  <rect x="5" y="5" width="110" height="110" rx="26" stroke="url(#ebRim)" stroke-width="2"/>
+
+  <!-- Soft Drop Shadow Behind "E" -->
+  <path d="M53.5 24.5H93.5L87.2 39.2H56C54 39.2 52.6 40.5 52.2 42.5L50.9 48.8H68.8L66.1 61.6H48.2L46.7 69.2C46.2 71.5 47.5 72.8 50 72.8H73.5L60.8 81.8C54.2 84.1 46.8 84.6 40.8 83.4C33.4 81.9 30.2 76.8 31.9 68.4L38.4 38.4C40.4 29.4 45.8 24.5 53.5 24.5Z" fill="#010617" fill-opacity="0.55" transform="translate(1.5 3)"/>
+
+  <!-- Sculpted Forward-Slanted "E" Monogram (Crisp Navy Gap Above Swoosh) -->
+  <path d="M53.5 24.5H93.5L87.2 39.2H56C54 39.2 52.6 40.5 52.2 42.5L50.9 48.8H68.8L66.1 61.6H48.2L46.7 69.2C46.2 71.5 47.5 72.8 50 72.8H73.5L60.8 81.8C54.2 84.1 46.8 84.6 40.8 83.4C33.4 81.9 30.2 76.8 31.9 68.4L38.4 38.4C40.4 29.4 45.8 24.5 53.5 24.5Z" fill="url(#ebLetter)"/>
+
+  <!-- Golden EMV Chip Inside Open Bay of "E" -->
+  <g transform="translate(72.2 48.5) skewX(-11)">
+    <rect x="0" y="0" width="17.2" height="13.6" rx="3" fill="url(#ebChip)"/>
+    <path d="M5.7 0.5V13.1M11.5 0.5V13.1M0.5 4.7H5.7M11.5 4.7H16.7M0.5 8.9H5.7M11.5 8.9H16.7" stroke="#684100" stroke-width="1.05" stroke-opacity="0.74"/>
+    <rect x="5.7" y="3.6" width="5.8" height="6.4" rx="1.1" stroke="#684100" stroke-width="0.95" stroke-opacity="0.68"/>
+  </g>
+
+  <!-- Dynamic Cyan Crescent Orbit Swoosh (Cleanly Cradling Base of "E") -->
+  <path d="M25.6 66.2C20.2 77.4 21.4 87.8 29.2 92.8C38.8 98.9 58.2 93.2 81.2 77.4C89.8 71.5 97.2 64.5 103.8 56.5C95.4 63.0 86.2 69.2 76.0 74.6C55.4 85.6 38.8 89.2 31.6 84.0C27.2 80.8 25.4 74.2 25.6 66.2Z" fill="url(#ebSwoosh)"/>
+</svg>

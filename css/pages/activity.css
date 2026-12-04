@@ -1,0 +1,164 @@
+/* ==========================================================================
+   Page: Activity (pages/activity.html)
+   • Clickable PHP Ledger + Sub-Color Receipt Drawer
+   • Tri-Sub-Color Spending & E-Bulsa Save Progress Meters
+   ========================================================================== */
+
+.activity-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.tx-selectable {
+    cursor: pointer;
+    padding: 14px 12px;
+    margin: 0 -8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    transition:
+        background-color 0.16s var(--ease),
+        border-color 0.16s var(--ease),
+        transform 0.16s var(--ease);
+}
+
+.tx-selectable:hover {
+    background-color: rgba(33, 177, 255, 0.07);
+    border-color: rgba(33, 177, 255, 0.22);
+    transform: translateX(2px);
+}
+
+#tx-1:checked ~ .activity-layout label[for="tx-1"],
+#tx-2:checked ~ .activity-layout label[for="tx-2"],
+#tx-3:checked ~ .activity-layout label[for="tx-3"],
+#tx-4:checked ~ .activity-layout label[for="tx-4"] {
+    background-color: rgba(33, 177, 255, 0.13);
+    border-color: rgba(33, 177, 255, 0.50);
+    box-shadow: inset 3px 0 0 var(--bright-cyan);
+}
+
+/* Live Pure-CSS Receipt Drawer */
+.receipt-pane {
+    display: none;
+    flex-direction: column;
+    gap: 18px;
+}
+
+#tx-1:checked ~ .activity-layout .receipt-1,
+#tx-2:checked ~ .activity-layout .receipt-2,
+#tx-3:checked ~ .activity-layout .receipt-3,
+#tx-4:checked ~ .activity-layout .receipt-4 {
+    display: flex;
+    animation: receiptFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes receiptFadeIn {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 7px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+.receipt-total-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-sub-line);
+}
+
+.receipt-total-block small {
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+}
+
+.receipt-total-block strong {
+    font-family: var(--font-display);
+    font-size: 1.85rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+}
+
+.receipt-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 0.83rem;
+}
+
+.receipt-meta > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.receipt-meta dt {
+    color: var(--ink-muted);
+}
+
+.receipt-meta dd {
+    font-weight: 700;
+    color: var(--ink);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.receipt-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 4px;
+}
+
+.breakdown-list,
+.stash-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.breakdown-item,
+.stash-item {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.breakdown-head,
+.stash-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.85rem;
+}
+
+.breakdown-head span {
+    font-weight: 600;
+    color: var(--ink-secondary);
+}
+
+.breakdown-head strong,
+.stash-head strong {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.stash-head span {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 860px) {
+    .activity-layout {
+        grid-template-columns: 1fr;
+    }
+}

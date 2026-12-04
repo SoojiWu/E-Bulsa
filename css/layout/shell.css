@@ -1,0 +1,318 @@
+/* ==========================================================================
+   E-Bulsa — Desktop Application Shell & Obsidian Navigation Rail
+   Main Canvas : Deep Dark Black (#07090D)
+   Sub-Colors  : Bright Cyan (#21B1FF), Electric Yellow (#FFD800), Hot Magenta (#FF218C)
+   ========================================================================== */
+
+.app-shell {
+    width: 100%;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 244px minmax(0, 1fr);
+    position: relative;
+    background: linear-gradient(90deg, var(--bg-rail) 0 244px, var(--bg-canvas) 244px 100%);
+}
+
+/* ==================== LEFT NAVIGATION RAIL ==================== */
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 24px 16px 20px;
+    background-color: var(--bg-rail);
+    color: #F5F7FA;
+    z-index: 30;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 8px 26px;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    transition: opacity 0.16s var(--ease), transform 0.16s var(--ease);
+}
+
+.brand:hover {
+    opacity: 0.94;
+    transform: translateY(-1px);
+}
+
+.brand-lockup {
+    height: 42px;
+    width: auto;
+    display: block;
+}
+
+.mobile-brand .brand-lockup {
+    height: 32px;
+}
+
+body:has(#theme-toggle:checked) .mobile-brand {
+    padding: 4px 10px;
+    border-radius: 10px;
+    background: #070B16;
+}
+
+.mobile-close-btn,
+.mobile-menu-btn,
+.sidebar-backdrop {
+    display: none;
+}
+
+/* 5 Merged Navigation Links with Tri-Color Hover & Active Polish */
+.sidebar-nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: rgba(245, 247, 250, 0.64);
+    border: 1px solid transparent;
+    transition:
+        background-color 0.18s var(--ease),
+        color 0.18s var(--ease),
+        border-color 0.18s var(--ease),
+        transform 0.18s var(--ease);
+}
+
+.nav-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: rgba(245, 247, 250, 0.62);
+    transition: color 0.18s var(--ease), background-color 0.18s var(--ease), transform 0.18s var(--ease);
+}
+
+.nav-icon svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
+
+.nav-icon .icon-stroke {
+    stroke: currentColor;
+    stroke-width: 1.85;
+    fill: none;
+}
+
+.nav-icon .icon-glass-fill {
+    fill: currentColor;
+    fill-opacity: 0.10;
+}
+
+.nav-item:hover {
+    color: #FFFFFF;
+    background-color: rgba(33, 177, 255, 0.08);
+    border-color: rgba(33, 177, 255, 0.22);
+    transform: translateX(2px);
+}
+
+.nav-item:hover .nav-icon {
+    color: var(--bright-cyan);
+    background-color: rgba(33, 177, 255, 0.14);
+}
+
+/* Active Tab: Crisp Dark Pill + Hot Magenta (#FF218C) Active Icon */
+.nav-item.active {
+    color: #FFFFFF;
+    font-weight: 700;
+    background-color: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 33, 140, 0.34);
+    transform: none;
+}
+
+.nav-item.active .nav-icon {
+    color: var(--hot-magenta);
+    background-color: rgba(255, 33, 140, 0.16);
+}
+
+.nav-item.active .nav-icon .icon-glass-fill {
+    fill: var(--hot-magenta);
+    fill-opacity: 0.24;
+}
+
+/* Sidebar Footer */
+.sidebar-footer {
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sidebar-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+
+.sidebar-user:hover {
+    background-color: rgba(255, 216, 0, 0.07);
+    border-color: rgba(255, 216, 0, 0.24);
+}
+
+.user-initials {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--bright-cyan) 0%, #0E8AD6 100%);
+    color: #07090D;
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.user-copy {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    min-width: 0;
+}
+
+.user-copy strong {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #FFFFFF;
+}
+
+.user-copy small {
+    font-size: 0.74rem;
+    color: rgba(245, 247, 250, 0.50);
+}
+
+/* Surface Mode Switch */
+.theme-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    font-size: 0.79rem;
+    font-weight: 500;
+    color: rgba(245, 247, 250, 0.58);
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.16s var(--ease);
+}
+
+.theme-switch:hover {
+    color: #FFFFFF;
+}
+
+.switch-track {
+    width: 34px;
+    height: 19px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.16);
+    padding: 2px;
+    display: inline-flex;
+    align-items: center;
+    transition: background-color 0.2s var(--ease);
+}
+
+.switch-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    transition: transform 0.2s var(--ease);
+}
+
+#theme-toggle:checked ~ .app-shell .switch-track {
+    background: var(--bright-cyan);
+}
+
+#theme-toggle:checked ~ .app-shell .switch-thumb {
+    transform: translateX(15px);
+}
+
+/* ==================== WORKSPACE (DEEP DARK BLACK #07090D) ==================== */
+.workspace {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+    overflow-x: clip;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-canvas);
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body:has(#theme-toggle:checked) .workspace {
+    border-left-color: rgba(14, 17, 22, 0.10);
+}
+
+.page-ambient-art {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: min(820px, 78%);
+    height: 440px;
+    background-image: url("../../assets/editorial-blend.png");
+    background-size: cover;
+    background-position: right top;
+    opacity: 0.92;
+    pointer-events: none;
+    z-index: 0;
+    -webkit-mask-image: radial-gradient(ellipse 86% 85% at 86% 8%, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.45) 58%, transparent 90%);
+    mask-image: radial-gradient(ellipse 86% 85% at 86% 8%, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.45) 58%, transparent 90%);
+}
+
+body:has(#theme-toggle:checked) .page-ambient-art {
+    opacity: 0.08;
+}
+
+.page-main {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 14px 48px 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.page-header h1 {
+    font-family: var(--font-display);
+    font-size: 1.78rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    color: var(--ink);
+}

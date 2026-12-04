@@ -1,0 +1,202 @@
+/* ==========================================================================
+   Page: Send & Pay (pages/payments.html)
+   • Hot Magenta (#FF218C) Active Tab Icons & Primary "Send" / "Pay" CTAs
+   • Sub-Color Panels & Interactive Hover Highlights
+   ========================================================================== */
+
+.payments-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+#pay-tab-send:checked ~ .tabs-bar:not(.has-glider) label[for="pay-tab-send"],
+#pay-tab-fund:checked ~ .tabs-bar:not(.has-glider) label[for="pay-tab-fund"],
+#pay-tab-bills:checked ~ .tabs-bar:not(.has-glider) label[for="pay-tab-bills"] {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--ink);
+}
+
+#pay-tab-send:checked ~ .tabs-bar.has-glider label[for="pay-tab-send"],
+#pay-tab-fund:checked ~ .tabs-bar.has-glider label[for="pay-tab-fund"],
+#pay-tab-bills:checked ~ .tabs-bar.has-glider label[for="pay-tab-bills"] {
+    color: var(--ink);
+    background-color: transparent;
+}
+
+body:has(#theme-toggle:checked) #pay-tab-send:checked ~ .tabs-bar.has-glider label[for="pay-tab-send"],
+body:has(#theme-toggle:checked) #pay-tab-fund:checked ~ .tabs-bar.has-glider label[for="pay-tab-fund"],
+body:has(#theme-toggle:checked) #pay-tab-bills:checked ~ .tabs-bar.has-glider label[for="pay-tab-bills"] {
+    color: #FFFFFF;
+}
+
+#pay-tab-send:checked ~ .tabs-bar label[for="pay-tab-send"] svg,
+#pay-tab-fund:checked ~ .tabs-bar label[for="pay-tab-fund"] svg,
+#pay-tab-bills:checked ~ .tabs-bar label[for="pay-tab-bills"] svg {
+    stroke: var(--hot-magenta);
+}
+
+.tab-panel {
+    display: none;
+}
+
+#pay-tab-send:checked ~ .panel-send,
+#pay-tab-fund:checked ~ .panel-fund,
+#pay-tab-bills:checked ~ .panel-bills {
+    display: block;
+    animation: tabPanelReveal 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tabPanelReveal {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 8px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+.transfer-layout,
+.bills-qr-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.contact-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.contact-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 10px;
+    margin: 0 -10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.16s var(--ease), transform 0.16s var(--ease);
+}
+
+.contact-row:hover {
+    background-color: rgba(33, 177, 255, 0.10);
+    transform: translateX(3px);
+}
+
+.contact-row + .contact-row {
+    border-top: 1px solid var(--border-sub-line);
+}
+
+.contact-row strong {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.contact-row small {
+    font-size: 0.77rem;
+    color: var(--ink-muted);
+}
+
+.request-link-block {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-sub-line);
+}
+
+.request-link-block small {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+}
+
+.request-link-code {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--bright-cyan);
+    transition: color 0.16s var(--ease);
+}
+
+.request-link-code:hover {
+    color: var(--electric-yellow);
+}
+
+/* OTC Barcode Strip */
+.retail-ref-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.retail-ref-code {
+    font-family: var(--font-mono);
+    font-size: 1.08rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    margin: 4px 0;
+    color: var(--electric-yellow);
+}
+
+body:has(#theme-toggle:checked) .retail-ref-code {
+    color: var(--ink);
+}
+
+.barcode-lines {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 44px;
+    padding: 7px 14px;
+    background: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 8px;
+}
+
+.barcode-lines span {
+    display: block;
+    height: 100%;
+    width: 2px;
+    background: #0E1116;
+}
+
+.barcode-lines span:nth-child(3n) { width: 4px; }
+.barcode-lines span:nth-child(5n) { width: 1px; }
+
+.qr-code-svg {
+    width: 152px;
+    height: 152px;
+    padding: 12px;
+    background: #FFFFFF;
+    border-radius: var(--radius-md);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.qr-caption {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    line-height: 1.45;
+}
+
+.qr-caption strong {
+    color: var(--ink);
+}
+
+@media (max-width: 860px) {
+    .transfer-layout,
+    .bills-qr-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .retail-ref-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

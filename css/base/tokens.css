@@ -1,0 +1,103 @@
+/* ==========================================================================
+   E-Bulsa — Official Design System Tokens
+   • Main Background : Deep Dark Black (#07090D)
+   • Sub Colors (3)  : Bright Cyan (#21B1FF), Electric Yellow (#FFD800), Hot Magenta (#FF218C)
+   • Hover UX        : Cursor-tracked sub-color spotlight, luminous borders & tactile lift
+   ========================================================================== */
+
+:root {
+    /* Official 3 Brand Sub-Colors */
+    --bright-cyan: #21B1FF;
+    --bright-cyan-rgb: 33, 177, 255;
+
+    --electric-yellow: #FFD800;
+    --electric-yellow-rgb: 255, 216, 0;
+
+    --hot-magenta: #FF218C;
+    --hot-magenta-rgb: 255, 33, 140;
+
+    /* Primary Deep Dark Black Canvas & Elevated Surfaces */
+    --bg-canvas: #07090D;
+    --bg-rail: #040508;
+    --bg-sheet: #0E1219;
+    --bg-elevated: #131923;
+    --bg-input: #111620;
+    --bg-hover: rgba(33, 177, 255, 0.08);
+
+    /* Cool Sub-Surface Tint (Default Cyan, overridable via --spot-rgb) */
+    --spot-rgb: 33, 177, 255;
+    --bg-sub: #0D1520;
+    --bg-sub-sheen:
+        radial-gradient(120% 100% at 100% 0%, rgba(var(--spot-rgb), 0.13) 0%, rgba(var(--spot-rgb), 0) 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 100%),
+        #0D121A;
+
+    /* Primary Action & Accents */
+    --accent: var(--hot-magenta);
+    --accent-hover: #FF3B9A;
+    --accent-ink: #FFFFFF;
+    --accent-text: #FF4FA2;
+    --positive-text: var(--electric-yellow);
+
+    /* Crisp Light Ink on Deep Dark Black */
+    --ink: #F5F7FA;
+    --ink-secondary: rgba(245, 247, 250, 0.70);
+    --ink-muted: rgba(245, 247, 250, 0.46);
+
+    /* Structural Hairlines & Sub-Color Borders */
+    --border-ink: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --border-hairline: rgba(255, 255, 255, 0.07);
+    --border-sub-line: rgba(255, 255, 255, 0.09);
+
+    /* Deep Studio Shadows */
+    --shadow-offset: 0 14px 34px -12px rgba(0, 0, 0, 0.68);
+    --shadow-offset-sm: 0 6px 16px -6px rgba(0, 0, 0, 0.55);
+    --shadow-card: 0 26px 52px -12px rgba(0, 0, 0, 0.78);
+
+    /* Geometry */
+    --radius-xl: 20px;
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 9px;
+    --radius-pill: 999px;
+
+    /* Typography */
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+    /* Motion */
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Optional Light Surface Toggle */
+body:has(#theme-toggle:checked) {
+    --bg-canvas: #F3F5F8;
+    --bg-rail: #090C12;
+    --bg-sheet: #FFFFFF;
+    --bg-elevated: #EDF1F6;
+    --bg-input: #F7F9FC;
+    --bg-hover: rgba(33, 177, 255, 0.08);
+
+    --bg-sub: #FFFFFF;
+    --bg-sub-sheen:
+        radial-gradient(120% 100% at 100% 0%, rgba(var(--spot-rgb), 0.14) 0%, rgba(var(--spot-rgb), 0) 62%),
+        #FFFFFF;
+
+    --accent-text: #D40D6E;
+    --positive-text: #0B7EC4;
+
+    --ink: #0E1116;
+    --ink-secondary: rgba(14, 17, 22, 0.72);
+    --ink-muted: rgba(14, 17, 22, 0.50);
+
+    --border-ink: rgba(14, 17, 22, 0.12);
+    --border-strong: rgba(14, 17, 22, 0.22);
+    --border-hairline: rgba(14, 17, 22, 0.08);
+    --border-sub-line: rgba(14, 17, 22, 0.10);
+
+    --shadow-offset: 0 12px 28px -10px rgba(14, 17, 22, 0.10);
+    --shadow-offset-sm: 0 4px 12px -4px rgba(14, 17, 22, 0.08);
+    --shadow-card: 0 24px 48px -12px rgba(14, 17, 22, 0.22);
+}

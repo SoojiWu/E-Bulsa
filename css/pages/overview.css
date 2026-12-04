@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Page: Home / Overview (index.html)
+   • Left  : Interactive Google Wallet 2-Card Stack
+   • Right : Total E-Bulsa Balance (PHP) + Primary/Secondary Actions
+   • Below : Tri-Sub-Color Pockets (Cyan, Yellow, Magenta) & Activity
+   ========================================================================== */
+
+.hero-balance-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 456px) minmax(0, 1fr);
+    gap: 52px;
+    align-items: center;
+    padding: 4px 0 6px;
+}
+
+.hero-card-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.card-caption-bar {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.81rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    padding: 0 4px;
+}
+
+.hero-balance-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+}
+
+.balance-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.balance-kicker::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--bright-cyan);
+    box-shadow: 0 0 10px rgba(33, 177, 255, 0.75);
+}
+
+.balance-amount-display {
+    font-family: var(--font-display);
+    font-size: 3.45rem;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    color: var(--ink);
+}
+
+.balance-flow-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-sheet);
+    border: 1px solid var(--border-ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.2s var(--ease);
+}
+
+.balance-flow-pill:hover {
+    border-color: rgba(255, 216, 0, 0.45);
+}
+
+.balance-flow-pill strong {
+    color: var(--positive-text);
+    font-weight: 800;
+}
+
+.hero-cta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+/* 3 Sub-Color Pocket Cards (Cyan, Yellow, Magenta) */
+.secondary-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.pocket-stat-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.pocket-stat-card > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pocket-stat-card small {
+    font-family: var(--font-display);
+    font-size: 0.77rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+}
+
+.pocket-stat-card strong {
+    font-family: var(--font-display);
+    font-size: 1.44rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+}
+
+.pocket-stat-foot {
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: rgb(var(--spot-rgb));
+    padding-top: 10px;
+    border-top: 1px solid var(--border-sub-line);
+}
+
+body:has(#theme-toggle:checked) .sub-accent--yellow .pocket-stat-foot {
+    color: #9A7D00;
+}
+
+@media (max-width: 960px) {
+    .hero-balance-stage {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+    }
+
+    .secondary-cards-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .balance-amount-display {
+        font-size: 2.55rem;
+    }
+
+    .promo-banner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

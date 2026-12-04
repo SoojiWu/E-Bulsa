@@ -1,0 +1,425 @@
+/* ==========================================================================
+   E-Bulsa Cards & Left-Anchored Right-Fan Google Wallet Stack
+   • Physical Card : Deep Midnight Sapphire (card-surface.png) + Glowing Cyan Rim
+   • Virtual Card  : Electric Cyan-Azure Sibling (card-cyan.png) + Ice Rim
+   • Shared Brand  : Upright E-Bulsa Lockup, Brushed EMV Chip & Borderless Network Mark
+   ========================================================================== */
+
+.ebulsa-card {
+    position: relative;
+    width: 100%;
+    max-width: 456px;
+    aspect-ratio: 1.586 / 1;
+    padding: 23px 28px 24px;
+    border-radius: 18px;
+    background-color: #0848C2;
+    background-image: url("../../assets/card-cyan.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #FFFFFF;
+    border: 1.5px solid rgba(138, 238, 255, 0.78);
+    outline: 1px solid transparent;
+    box-shadow:
+        var(--shadow-card),
+        inset 0 1px 0 rgba(190, 248, 255, 0.68),
+        inset 0 0 14px rgba(56, 214, 255, 0.22);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    user-select: none;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    transform-style: preserve-3d;
+}
+
+/* Iconic Midnight Sapphire Physical Card (Exact Match to Brand Sheet) */
+.ebulsa-card--obsidian {
+    background-color: #030A26;
+    background-image: url("../../assets/card-surface.png");
+    color: #FFFFFF;
+    border: 1.5px solid rgba(48, 198, 255, 0.74);
+    box-shadow:
+        var(--shadow-card),
+        inset 0 1px 0 rgba(110, 224, 255, 0.62),
+        inset 0 0 16px rgba(24, 152, 255, 0.24);
+}
+
+.ebulsa-card-row {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+/* Card Top: Prominent Squircle Icon + Upright Bold "E-Bulsa" */
+.card-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.card-brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    filter: drop-shadow(0 4px 8px rgba(1, 6, 24, 0.48));
+}
+
+.card-brand-name {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 1.22rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #FFFFFF;
+    text-shadow: 0 2px 6px rgba(2, 8, 28, 0.36);
+}
+
+.card-brand-name span {
+    color: #8CF0FF;
+}
+
+.ebulsa-card--obsidian .card-brand-name span {
+    color: #24CCFF;
+}
+
+.card-contactless {
+    width: 24px;
+    height: 24px;
+    color: rgba(232, 242, 255, 0.86);
+}
+
+/* Metallic EMV Chip Row */
+.card-chip-row {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2px;
+}
+
+.card-emv-chip {
+    width: 52px;
+    height: 39px;
+    border-radius: 7px;
+    filter: drop-shadow(0 3px 6px rgba(2, 8, 28, 0.35));
+}
+
+.card-type-label {
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(5, 22, 68, 0.34);
+    border: 1px solid rgba(176, 242, 255, 0.38);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    font-family: var(--font-display);
+    font-size: 0.63rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #FFFFFF;
+}
+
+/* Spaced Card Digits */
+.card-number {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-mono);
+    font-size: 1.12rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #FFFFFF;
+    text-shadow: 0 2px 6px rgba(2, 8, 28, 0.45);
+    font-variant-numeric: tabular-nums;
+    margin-top: 6px;
+}
+
+.card-number--revealed {
+    display: none;
+}
+
+#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"] .card-number--masked,
+#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"] .card-number--masked {
+    display: none;
+}
+
+#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"] .card-number--revealed,
+#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"] .card-number--revealed {
+    display: block;
+}
+
+/* Card Footer: Holder, Expiry, CVV & Borderless Overlapping Network Circles */
+.card-meta-group {
+    display: flex;
+    align-items: flex-end;
+    gap: 28px;
+}
+
+.card-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.card-meta-item small {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: rgba(202, 220, 248, 0.74);
+}
+
+.card-meta-item span {
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #FFFFFF;
+    text-shadow: 0 1px 4px rgba(2, 8, 28, 0.40);
+}
+
+.card-cvv-value--revealed {
+    display: none;
+}
+
+#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"] .card-cvv-value--masked,
+#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"] .card-cvv-value--masked {
+    display: none;
+}
+
+#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"] .card-cvv-value--revealed,
+#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"] .card-cvv-value--revealed {
+    display: inline;
+}
+
+/* Borderless Translucent Warm-Gold + Crimson-Magenta Network Circles */
+.card-network {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+}
+
+.card-network span {
+    width: 31px;
+    height: 31px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #FFD400 0%, #FFB300 100%);
+    box-shadow: 0 4px 10px rgba(2, 8, 28, 0.32);
+}
+
+.card-network span + span {
+    margin-left: -11px;
+    background: linear-gradient(145deg, #FF2468 0%, #E61256 100%);
+    opacity: 0.92;
+}
+
+/* Specular Glare Overlay (Cursor-Reactive) */
+.card-glare {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: var(--glare-opacity, 0);
+    background: radial-gradient(
+        circle 260px at var(--glare-x, 50%) var(--glare-y, 25%),
+        rgba(140, 232, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.06) 46%,
+        transparent 74%
+    );
+}
+
+/* Frozen Card Veil */
+.card-frozen-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    background: rgba(4, 8, 20, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s var(--ease);
+}
+
+.card-frozen-veil strong {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #FFFFFF;
+}
+
+.card-frozen-veil small {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.68);
+}
+
+#freeze-card-toggle:checked ~ .app-shell [data-card-id="virtual"] .card-frozen-veil,
+#freeze-physical-toggle:checked ~ .app-shell [data-card-id="physical"] .card-frozen-veil {
+    opacity: 1;
+}
+
+/* ==================== GOOGLE WALLET 2-CARD STACK ==================== */
+.wallet-stack {
+    position: relative;
+    width: 100%;
+    max-width: 456px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Minimal Floating Close Button Only When Expanded */
+.wallet-stack-close {
+    position: absolute;
+    top: -4px;
+    right: -6px;
+    z-index: 8;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.86);
+    pointer-events: none;
+    transition:
+        opacity 0.2s var(--ease),
+        transform 0.22s var(--ease),
+        border-color 0.18s var(--ease),
+        color 0.18s var(--ease);
+}
+
+.wallet-stack-close svg {
+    width: 14px;
+    height: 14px;
+}
+
+.wallet-stack-close:hover {
+    border-color: var(--hot-magenta);
+    color: var(--hot-magenta);
+}
+
+.wallet-stack.is-expanded .wallet-stack-close {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+}
+
+/* Interactive Stage Container — Reserved Top Fan & Bottom Clearance */
+.wallet-stack-stage {
+    position: relative;
+    width: 100%;
+    padding-top: 62px;
+    padding-bottom: calc(26px + var(--stage-expand, 0px));
+    cursor: pointer;
+    outline: none;
+    perspective: 1200px;
+}
+
+.wallet-stack-stage:focus-visible {
+    border-radius: 22px;
+    box-shadow: 0 0 0 2px var(--bright-cyan);
+}
+
+/* Intrinsic Sizer Matching Card 1.586:1 Aspect Ratio */
+.wallet-stack-sizer {
+    width: 100%;
+    aspect-ratio: 1.586 / 1;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.wallet-stack-card {
+    position: absolute;
+    top: 62px;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    transform-origin: 50% 50%;
+    will-change: transform;
+}
+
+.wallet-stack-card[data-slot="front"] {
+    z-index: 3;
+    box-shadow:
+        0 -10px 28px rgba(0, 0, 0, 0.56),
+        0 24px 48px -12px rgba(0, 8, 32, 0.85),
+        0 0 22px -6px rgba(33, 177, 255, 0.28),
+        inset 0 1px 0 rgba(130, 232, 255, 0.65);
+}
+
+.wallet-stack-card[data-slot="back"] {
+    z-index: 2;
+}
+
+.wallet-stack.is-expanded .wallet-stack-card[data-slot="back"].is-approached {
+    border-color: #7CE8FF;
+}
+
+/* Pure-CSS Baseline Poses (Before JS Spring Engine Initializes) */
+.wallet-stack:not(.js-ready) .wallet-stack-card {
+    transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+
+.wallet-stack:not(.js-ready) .wallet-stack-card[data-slot="front"] {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+}
+
+.wallet-stack:not(.js-ready) .wallet-stack-card[data-slot="back"] {
+    transform: translate3d(0, -24px, 0) scale(0.955) rotate(0deg);
+}
+
+/* Left-Pinned Smooth Hover Fan Pure-CSS Fallback */
+.wallet-stack:not(.js-ready):not(.is-expanded) .wallet-stack-stage:hover .wallet-stack-card[data-slot="front"] {
+    transform: translate3d(2px, 6px, 0) rotateZ(1.8deg) rotateX(2.4deg) scale(1);
+}
+
+.wallet-stack:not(.js-ready):not(.is-expanded) .wallet-stack-stage:hover .wallet-stack-card[data-slot="back"] {
+    transform: translate3d(-4px, -39px, 0) rotateZ(-7.8deg) rotateX(3.6deg) scale(0.938);
+}
+
+/* JS Spring-Driven Mode */
+.wallet-stack.js-ready .wallet-stack-card {
+    transition: box-shadow 0.28s var(--ease), border-color 0.22s var(--ease), filter 0.24s var(--ease);
+}
+
+.wallet-stack.is-expanded .wallet-stack-card[data-slot="back"]:not(.is-approached) {
+    filter: brightness(0.92);
+}
+
+@media (max-width: 640px) {
+    .ebulsa-card {
+        padding: 20px 20px 22px;
+    }
+
+    .card-number {
+        font-size: 0.86rem;
+        letter-spacing: 0.08em;
+    }
+
+    .card-meta-group {
+        gap: 16px;
+    }
+
+    .wallet-stack-stage {
+        padding-top: 34px;
+        padding-bottom: calc(22px + var(--stage-expand, 0px));
+    }
+
+    .wallet-stack-card {
+        top: 34px;
+    }
+}

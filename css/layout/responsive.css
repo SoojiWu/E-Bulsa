@@ -1,0 +1,98 @@
+/* ==========================================================================
+   E-Bulsa — Global Responsive Layout & Reduced Motion
+   ========================================================================== */
+
+@media (max-width: 960px) {
+    .app-shell {
+        grid-template-columns: minmax(0, 1fr);
+        background: var(--bg-canvas);
+    }
+
+    .workspace {
+        border-left: none;
+    }
+
+    .topbar {
+        padding: 16px 24px 6px;
+    }
+
+    .topbar-context {
+        display: none;
+    }
+
+    .page-main {
+        padding: 14px 24px 56px;
+        gap: 26px;
+    }
+
+    .icon-btn.mobile-menu-btn,
+    .icon-btn.mobile-close-btn {
+        display: grid;
+    }
+
+    .mobile-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 268px;
+        height: 100vh;
+        transform: translateX(-105%);
+        transition: transform 0.26s var(--ease);
+        z-index: 60;
+        box-shadow: 16px 0 40px rgba(0, 0, 0, 0.35);
+    }
+
+    #mobile-nav-toggle:checked ~ .app-shell .sidebar {
+        transform: translateX(0);
+    }
+
+    #mobile-nav-toggle:checked ~ .app-shell .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(14, 17, 22, 0.52);
+        z-index: 50;
+    }
+}
+
+@media (max-width: 640px) {
+    .topbar {
+        padding: 14px 18px 6px;
+    }
+
+    .page-main {
+        padding: 12px 18px 48px;
+        gap: 22px;
+    }
+
+    .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .page-header h1 {
+        font-size: 1.55rem;
+    }
+
+    .two-col,
+    .field-row {
+        grid-template-columns: 1fr;
+    }
+
+    .privacy-toggle .label-hide,
+    .privacy-toggle .label-show {
+        display: none !important;
+    }
+
+    .privacy-toggle {
+        padding: 0 10px;
+    }
+}

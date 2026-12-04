@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Bulsa — Send &amp; Pay</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/logo-mark.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../stylesheet.css">
+    <link rel="stylesheet" href="../css/pages/payments.css">
+</head>
+<body>
+    <input type="checkbox" id="theme-toggle" class="state-control" aria-label="Toggle Light Surface">
+    <input type="checkbox" id="mobile-nav-toggle" class="state-control" aria-label="Toggle Navigation Menu">
+    <input type="checkbox" id="privacy-balance-toggle" class="state-control" aria-label="Hide Pocket Balances">
+    <input type="checkbox" id="notif-toggle" class="state-control" aria-label="Toggle Alerts Sheet">
+
+    <div class="app-shell">
+        <label for="mobile-nav-toggle" class="sidebar-backdrop" aria-hidden="true"></label>
+
+        <!-- ==================== LEFT NAVIGATION RAIL ==================== -->
+        <aside class="sidebar" aria-label="Primary Navigation">
+            <div class="sidebar-header">
+                <a href="../index.html" class="brand" aria-label="E-Bulsa Home">
+                    <img src="../assets/logo-ebulsa.svg" alt="E-Bulsa" class="brand-lockup">
+                </a>
+                <label for="mobile-nav-toggle" class="icon-btn mobile-close-btn" aria-label="Close navigation">
+                    <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/></svg>
+                </label>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="../index.html" class="nav-item">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <rect class="icon-glass-fill icon-stroke" x="3" y="3" width="7.5" height="9.5" rx="2"/>
+                            <rect class="icon-glass-fill icon-stroke" x="13.5" y="3" width="7.5" height="5.5" rx="2"/>
+                            <rect class="icon-glass-fill icon-stroke" x="13.5" y="11.5" width="7.5" height="9.5" rx="2"/>
+                            <rect class="icon-glass-fill icon-stroke" x="3" y="15.5" width="7.5" height="5.5" rx="2"/>
+                        </svg>
+                    </span>
+                    <span>Home</span>
+                </a>
+                <a href="payments.html" class="nav-item active" aria-current="page">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <circle class="icon-glass-fill" cx="12" cy="12" r="9"/>
+                            <path class="icon-stroke" d="M8 16L16 8M16 8H9.5M16 8v6.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span>Send &amp; Pay</span>
+                </a>
+                <a href="cards.html" class="nav-item">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <rect class="icon-glass-fill icon-stroke" x="2.5" y="5" width="19" height="14" rx="3"/>
+                            <path class="icon-stroke" d="M2.5 10h19M6.5 15h4" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span>Cards</span>
+                </a>
+                <a href="activity.html" class="nav-item">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <rect class="icon-glass-fill icon-stroke" x="4" y="3" width="16" height="18" rx="3"/>
+                            <path class="icon-stroke" d="M8 8.5h8M8 12.5h8M8 16.5h5" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span>Activity</span>
+                </a>
+                <a href="account.html" class="nav-item">
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <circle class="icon-glass-fill icon-stroke" cx="12" cy="8.5" r="3.75"/>
+                            <path class="icon-glass-fill icon-stroke" d="M5 19.5a7 7 0 0 1 14 0" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span>Account</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="account.html" class="sidebar-user">
+                    <span class="user-initials">AR</span>
+                    <span class="user-copy">
+                        <strong>Alex Rivera</strong>
+                        <small>@alex.ebulsa</small>
+                    </span>
+                </a>
+
+                <label for="theme-toggle" class="theme-switch">
+                    <span>Light mode</span>
+                    <span class="switch-track"><span class="switch-thumb"></span></span>
+                </label>
+            </div>
+        </aside>
+
+        <!-- ==================== MAIN WORKSPACE ==================== -->
+        <div class="workspace">
+            <div class="page-ambient-art" aria-hidden="true"></div>
+
+            <header class="topbar">
+                <div class="topbar-left">
+                    <label for="mobile-nav-toggle" class="icon-btn mobile-menu-btn" aria-label="Open navigation">
+                        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
+                    </label>
+                    <a href="../index.html" class="mobile-brand" aria-label="E-Bulsa Home">
+                        <img src="../assets/logo-ebulsa.svg" alt="E-Bulsa" class="brand-lockup">
+                    </a>
+                    <span class="topbar-context">Send &amp; Pay</span>
+                </div>
+
+                <div class="topbar-right">
+                    <label for="privacy-balance-toggle" class="privacy-toggle">
+                        <svg class="eye-open" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-closed" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-3.2 4.3M6.6 6.6A18.2 18.2 0 0 0 2 12s3.5 7 10 7a10.4 10.4 0 0 0 4.6-1.1" stroke-linecap="round"/></svg>
+                        <span class="label-hide">Hide balances</span>
+                        <span class="label-show">Show balances</span>
+                    </label>
+
+                    <div class="notif-wrap">
+                        <label for="notif-toggle" class="icon-btn" title="Notifications">
+                            <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <span class="notif-badge">2</span>
+                        </label>
+
+                        <div class="notif-sheet" role="region" aria-label="Notifications">
+                            <div class="notif-sheet-head">
+                                <span>Alerts</span>
+                                <a href="activity.html" class="text-link">Activity</a>
+                            </div>
+                            <div class="notif-item">
+                                <strong>+&#8369;4,500.00 received</strong>
+                                <small>Maya Rivera &middot; Dec 01</small>
+                            </div>
+                            <div class="notif-item">
+                                <strong>Meralco due Dec 08</strong>
+                                <small>&#8369;3,840.50 scheduled</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="page-main">
+                <div class="page-header">
+                    <h1>Send &amp; Pay</h1>
+                </div>
+
+                <div class="payments-tabs">
+                    <input type="radio" name="payments-tab" id="pay-tab-send" class="state-control" checked>
+                    <input type="radio" name="payments-tab" id="pay-tab-bills" class="state-control">
+                    <input type="radio" name="payments-tab" id="pay-tab-fund" class="state-control">
+
+                    <div class="tabs-bar" role="tablist">
+                        <label for="pay-tab-send" class="tab-label">
+                            <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <span>Send</span>
+                        </label>
+                        <label for="pay-tab-bills" class="tab-label" id="bills">
+                            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h6v6h-6z"/></svg>
+                            <span>Bills &amp; QR</span>
+                            <span class="inline-badge">2</span>
+                        </label>
+                        <label for="pay-tab-fund" class="tab-label" id="funding">
+                            <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg>
+                            <span>Cash in &amp; out</span>
+                        </label>
+                    </div>
+
+                    <!-- ==================== TAB 1: SEND ==================== -->
+                    <section class="tab-panel panel-send" aria-label="Send Money">
+                        <div class="transfer-layout">
+                            <form class="surface-sheet clean-form" action="#sent" method="get">
+                                <div class="field">
+                                    <label for="recipient">Recipient</label>
+                                    <div class="input-box">
+                                        <input type="text" id="recipient" value="0917 890 4421 · @maya.ebulsa" placeholder="Mobile or @username">
+                                    </div>
+                                </div>
+
+                                <div class="field-row">
+                                    <div class="field">
+                                        <label for="send-amount">Amount</label>
+                                        <div class="input-box">
+                                            <span class="input-prefix">&#8369;</span>
+                                            <input type="text" id="send-amount" value="1,500.00" inputmode="decimal">
+                                            <span class="input-unit">PHP</span>
+                                        </div>
+                                    </div>
+                                    <div class="field">
+                                        <label for="transfer-channel">Rail</label>
+                                        <div class="input-box">
+                                            <select id="transfer-channel" aria-label="Transfer rail">
+                                                <option value="express" selected>E-Bulsa Express</option>
+                                                <option value="instapay">InstaPay</option>
+                                                <option value="pesonet">PESONet</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="field">
+                                    <label for="transfer-note">Note</label>
+                                    <div class="input-box">
+                                        <input type="text" id="transfer-note" value="Dinner split" placeholder="Optional">
+                                    </div>
+                                </div>
+
+                                <div class="form-meta-line">
+                                    <span data-rail-meta>Instant &middot; Network fee</span>
+                                    <strong>&#8369;0.00</strong>
+                                </div>
+
+                                <button type="button" class="btn-primary btn-full">Send &#8369;1,500.00</button>
+                            </form>
+
+                            <aside class="bottom-sheet sub-accent--cyan" aria-label="Recent Contacts">
+                                <div class="sheet-handle" aria-hidden="true"></div>
+                                <div class="section-head">
+                                    <h2>Recent</h2>
+                                </div>
+                                <ul class="contact-list">
+                                    <li class="contact-row">
+                                        <div>
+                                            <strong>Maya Rivera</strong>
+                                            <small>0917 890 4421 &middot; @maya.ebulsa</small>
+                                        </div>
+                                        <span class="status-text">&#8369;1,500</span>
+                                    </li>
+                                    <li class="contact-row">
+                                        <div>
+                                            <strong>Jordan Lee</strong>
+                                            <small>0918 412 9083 &middot; @jordan.ebulsa</small>
+                                        </div>
+                                        <span class="status-text">&#8369;850</span>
+                                    </li>
+                                    <li class="contact-row">
+                                        <div>
+                                            <strong>Sam Kim</strong>
+                                            <small>0995 304 1172 &middot; @sam.ebulsa</small>
+                                        </div>
+                                        <span class="status-text">&#8369;2,200</span>
+                                    </li>
+                                </ul>
+
+                                <div class="request-link-block">
+                                    <small>Request link</small>
+                                    <code class="request-link-code">ebulsa.ph/pay/alex</code>
+                                </div>
+                            </aside>
+                        </div>
+                    </section>
+
+                    <!-- ==================== TAB 2: BILLS & QR ==================== -->
+                    <section class="tab-panel panel-bills" aria-label="Bills and QR Ph">
+                        <div class="bills-qr-layout">
+                            <div class="surface-sheet section-block">
+                                <div class="section-head">
+                                    <h2>Saved billers</h2>
+                                    <span class="section-sub">2 due</span>
+                                </div>
+                                <ul class="ledger-list">
+                                    <li class="ledger-row">
+                                        <div class="ledger-main">
+                                            <strong>Meralco</strong>
+                                            <small>CAN &bull;&bull;6041 &middot; Due Dec 08</small>
+                                        </div>
+                                        <div class="ledger-right">
+                                            <span class="amount sensitive-figure">&#8369;3,840.50</span>
+                                            <button type="button" class="btn-primary btn-sm">Pay</button>
+                                        </div>
+                                    </li>
+                                    <li class="ledger-row">
+                                        <div class="ledger-main">
+                                            <strong>Converge Fiber</strong>
+                                            <small>Acct &bull;&bull;1192 &middot; Due Dec 10</small>
+                                        </div>
+                                        <div class="ledger-right">
+                                            <span class="amount sensitive-figure">&#8369;1,699.00</span>
+                                            <button type="button" class="btn-primary btn-sm">Pay</button>
+                                        </div>
+                                    </li>
+                                    <li class="ledger-row">
+                                        <div class="ledger-main">
+                                            <strong>Globe 5G Load</strong>
+                                            <small>0917 555 0192 &middot; Go+99</small>
+                                        </div>
+                                        <div class="ledger-right">
+                                            <span class="amount">&#8369;99.00</span>
+                                            <button type="button" class="btn-secondary btn-sm">Buy</button>
+                                        </div>
+                                    </li>
+                                    <li class="ledger-row">
+                                        <div class="ledger-main">
+                                            <strong>Maynilad Water</strong>
+                                            <small>Acct &bull;&bull;8320</small>
+                                        </div>
+                                        <div class="ledger-right">
+                                            <span class="status-text status-text--accent">Paid</span>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <aside class="bottom-sheet sub-accent--yellow" aria-label="QR Ph Code">
+                                <div class="sheet-handle" aria-hidden="true"></div>
+                                <h2>QR Ph</h2>
+                                <svg class="qr-code-svg" viewBox="0 0 29 29" fill="#0E1116" aria-label="QR Ph code for @alex.ebulsa">
+                                    <path d="M1 1h7v7H1V1zm1 1v5h5V2H2zm1 1h3v3H3V3zm18-2h7v7h-7V1zm1 1v5h5V2h-5zm1 1h3v3h-3V3zM1 21h7v7H1v-7zm1 1v5h5v-5H2zm1 1h3v3H3v-3z"/>
+                                    <path d="M10 1h2v2h-2V1zm4 0h3v2h-3V1zm-3 3h2v3h-2V4zm4 1h2v2h-2V5zm3-2h1v4h-1V3zM1 10h3v2H1v-2zm5 0h4v2H6v-2zm6-1h2v4h-2V9zm4 1h3v2h-3v-2zm5 0h2v3h-2v-3zm4 0h3v2h-3v-2zM2 14h2v2H2v-2zm4 0h2v4H6v-4zm4 1h3v2h-3v-2zm5-1h2v3h-2v-3zm4 1h2v2h-2v-2zm4 0h4v2h-4v-2zM1 18h3v1H1v-1zm9 1h2v3h-2v-3zm4-1h3v2h-3v-2zm5 1h2v2h-2v-2zm5-1h3v3h-3v-3zM10 23h3v2h-3v-2zm5-1h2v4h-2v-4zm4 1h2v2h-2v-2zm4 0h4v2h-4v-2zM11 26h2v2h-2v-2zm7 0h3v2h-3v-2zm5 0h2v2h-2v-2z"/>
+                                    <rect x="13" y="13" width="3" height="3" rx="0.6" fill="#FF218C"/>
+                                </svg>
+                                <p class="qr-caption">Receive from any QR Ph bank or wallet &middot; <strong>@alex.ebulsa</strong></p>
+                            </aside>
+                        </div>
+                    </section>
+
+                    <!-- ==================== TAB 3: CASH IN & OUT ==================== -->
+                    <section class="tab-panel panel-fund" aria-label="Cash In and Out">
+                        <div class="section-block">
+                            <div class="surface-sheet section-block">
+                                <div class="section-head">
+                                    <h2>Linked banks</h2>
+                                    <span class="section-sub">&#8369;100,000 daily cap</span>
+                                </div>
+
+                                <ul class="ledger-list">
+                                    <li class="ledger-row">
+                                        <div class="ledger-main">
+                                            <strong>BPI Savings &bull;&bull;9184</strong>
+                                            <small>InstaPay &middot; Free</small>
+                                        </div>
+                                        <div class="ledger-right">
+                                            <button type="button" class="btn-primary btn-sm">Cash in</button>
+                                            <button type="button" class="btn-secondary btn-sm">Withdraw</button>
+                                        </div>
+                                    </li>
+                                    <li class="ledger-row">
+                                        <div class="ledger-main">
+                                            <strong>BDO Unibank &bull;&bull;4012</strong>
+                                            <small>Instant PHP</small>
+                                        </div>
+                                        <div class="ledger-right">
+                                            <button type="button" class="btn-secondary btn-sm">Cash in</button>
+                                            <button type="button" class="btn-secondary btn-sm">Withdraw</button>
+                                        </div>
+                                    </li>
+                                    <li class="ledger-row">
+                                        <div class="ledger-main">
+                                            <strong>UnionBank Debit &bull;&bull;7721</strong>
+                                            <small>Card top-up</small>
+                                        </div>
+                                        <div class="ledger-right">
+                                            <button type="button" class="btn-secondary btn-sm">Top up</button>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="bottom-sheet sub-accent--magenta">
+                                <div class="sheet-handle" aria-hidden="true"></div>
+                                <div class="retail-ref-row">
+                                    <div class="ledger-main">
+                                        <strong>Over-the-counter barcode</strong>
+                                        <div class="retail-ref-code">8841 &middot; 2904 &middot; 1120</div>
+                                        <small>7-Eleven &middot; Alfamart &middot; Cebuana</small>
+                                    </div>
+                                    <div class="barcode-lines" aria-hidden="true">
+                                        <span></span><span></span><span></span><span></span><span></span><span></span>
+                                        <span></span><span></span><span></span><span></span><span></span><span></span>
+                                        <span></span><span></span><span></span><span></span><span></span><span></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="../js/script.js"></script>
+</body>
+</html>
