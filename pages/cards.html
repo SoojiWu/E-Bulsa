@@ -13,7 +13,6 @@
 </head>
 <body>
     <!-- Global & Card Controls -->
-    <input type="checkbox" id="theme-toggle" class="state-control" aria-label="Toggle Light Surface">
     <input type="checkbox" id="mobile-nav-toggle" class="state-control" aria-label="Toggle Navigation Menu">
     <input type="checkbox" id="privacy-balance-toggle" class="state-control" aria-label="Hide Pocket Balances">
     <input type="checkbox" id="notif-toggle" class="state-control" aria-label="Toggle Alerts Sheet">
@@ -22,7 +21,15 @@
     <input type="checkbox" id="freeze-physical-toggle" class="state-control" aria-label="Freeze Physical Card">
     <input type="checkbox" id="reveal-physical-toggle" class="state-control" aria-label="Reveal Physical Card Details">
 
+    <script>try{if(new URLSearchParams(location.search).get('nosplash')==='1'){const sp=document.querySelector('.ebulsa-splash');if(sp)sp.style.display='none';}if(localStorage.getItem('ebulsa_hide_balances')==='1'){document.getElementById('privacy-balance-toggle').checked=true;}}catch(_){}</script>
+
     <div class="app-shell">
+        <div class="liquid-bg-stage" aria-hidden="true">
+            <span class="liquid-orb liquid-orb--cyan"></span>
+            <span class="liquid-orb liquid-orb--magenta"></span>
+            <span class="liquid-orb liquid-orb--gold"></span>
+            <span class="liquid-orb liquid-orb--azure"></span>
+        </div>
         <label for="mobile-nav-toggle" class="sidebar-backdrop" aria-hidden="true"></label>
 
         <!-- ==================== LEFT NAVIGATION RAIL ==================== -->
@@ -94,11 +101,6 @@
                         <small>@alex.ebulsa</small>
                     </span>
                 </a>
-
-                <label for="theme-toggle" class="theme-switch">
-                    <span>Light mode</span>
-                    <span class="switch-track"><span class="switch-thumb"></span></span>
-                </label>
             </div>
         </aside>
 
@@ -193,19 +195,32 @@
                                     </div>
 
                                     <div class="card-chip-row">
-                                        <svg class="card-emv-chip" viewBox="0 0 54 40" fill="none" aria-hidden="true">
+                                        <svg class="card-emv-chip card-emv-chip--virtual" viewBox="0 0 54 40" fill="none" aria-hidden="true">
                                             <defs>
                                                 <linearGradient id="chipCardV" x1="0" y1="0" x2="54" y2="40" gradientUnits="userSpaceOnUse">
-                                                    <stop offset="0%" stop-color="#F7F9FC"/>
-                                                    <stop offset="48%" stop-color="#D7DEE8"/>
-                                                    <stop offset="100%" stop-color="#B6C0CE"/>
+                                                    <stop offset="0%" stop-color="#B8F7FF" stop-opacity="0.46"/>
+                                                    <stop offset="48%" stop-color="#1EA8FF" stop-opacity="0.28"/>
+                                                    <stop offset="100%" stop-color="#063591" stop-opacity="0.54"/>
+                                                </linearGradient>
+                                                <linearGradient id="chipCardVSheen" x1="4" y1="2" x2="48" y2="38" gradientUnits="userSpaceOnUse">
+                                                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.42"/>
+                                                    <stop offset="50%" stop-color="#7EEFFF" stop-opacity="0.06"/>
+                                                    <stop offset="100%" stop-color="#8CF4FF" stop-opacity="0.28"/>
                                                 </linearGradient>
                                             </defs>
-                                            <rect x="0.75" y="0.75" width="52.5" height="38.5" rx="6.5" fill="url(#chipCardV)" stroke="#8C99AC" stroke-width="1"/>
-                                            <rect x="19" y="8.5" width="16" height="23" rx="5" fill="none" stroke="#5A6678" stroke-opacity="0.68" stroke-width="1.15"/>
-                                            <path d="M27 1v7.5M27 31.5V39M1 14h18M35 14h18M1 26h18M35 26h18" stroke="#5A6678" stroke-opacity="0.65" stroke-width="1.1"/>
+                                            <rect x="0.75" y="0.75" width="52.5" height="38.5" rx="7" fill="url(#chipCardV)" stroke="#B8F7FF" stroke-opacity="0.92" stroke-width="1.2"/>
+                                            <rect x="1.5" y="1.5" width="51" height="37" rx="6.2" fill="url(#chipCardVSheen)"/>
+                                            <rect x="18.5" y="9.5" width="17" height="21" rx="4.5" fill="#8CF4FF" fill-opacity="0.16" stroke="#D2FBFF" stroke-opacity="0.9" stroke-width="1.2"/>
+                                            <rect x="23" y="14" width="8" height="12" rx="2.2" fill="#C8FAFF" fill-opacity="0.38" stroke="#EEFEFF" stroke-width="1"/>
+                                            <path d="M7 14h11.5M7 20h11.5M7 26h11.5M35.5 14H47M35.5 20H47M35.5 26H47M27 1.5v8M27 30.5v8" stroke="#C4F9FF" stroke-opacity="0.82" stroke-width="1.15" stroke-linecap="round"/>
+                                            <circle cx="7" cy="14" r="1.35" fill="#EEFEFF"/>
+                                            <circle cx="7" cy="20" r="1.35" fill="#EEFEFF"/>
+                                            <circle cx="7" cy="26" r="1.35" fill="#EEFEFF"/>
+                                            <circle cx="47" cy="14" r="1.35" fill="#EEFEFF"/>
+                                            <circle cx="47" cy="20" r="1.35" fill="#EEFEFF"/>
+                                            <circle cx="47" cy="26" r="1.35" fill="#EEFEFF"/>
                                         </svg>
-                                        <span class="card-type-label">Virtual</span>
+                                        <span class="card-type-label card-type-label--virtual">Virtual Card</span>
                                     </div>
 
                                     <p class="card-number card-number--masked">4921 &nbsp;&bull;&bull;&bull;&bull; &nbsp;&bull;&bull;&bull;&bull; &nbsp;8842</p>
@@ -256,18 +271,22 @@
                                     </div>
 
                                     <div class="card-chip-row">
-                                        <svg class="card-emv-chip" viewBox="0 0 54 40" fill="none" aria-hidden="true">
+                                        <svg class="card-emv-chip card-emv-chip--physical" viewBox="0 0 54 40" fill="none" aria-hidden="true">
                                             <defs>
                                                 <linearGradient id="chipCardP" x1="0" y1="0" x2="54" y2="40" gradientUnits="userSpaceOnUse">
-                                                    <stop offset="0%" stop-color="#F6F8FB"/>
-                                                    <stop offset="50%" stop-color="#D4DBE5"/>
-                                                    <stop offset="100%" stop-color="#B0BAC8"/>
+                                                    <stop offset="0%" stop-color="#FFF9E8"/>
+                                                    <stop offset="28%" stop-color="#EAD298"/>
+                                                    <stop offset="52%" stop-color="#FFF3D4"/>
+                                                    <stop offset="78%" stop-color="#C7A663"/>
+                                                    <stop offset="100%" stop-color="#E3C789"/>
                                                 </linearGradient>
                                             </defs>
-                                            <rect x="0.75" y="0.75" width="52.5" height="38.5" rx="6.5" fill="url(#chipCardP)" stroke="#8C99AC" stroke-width="1"/>
-                                            <rect x="19" y="8.5" width="16" height="23" rx="5" fill="none" stroke="#4D5868" stroke-opacity="0.72" stroke-width="1.15"/>
-                                            <path d="M27 1v7.5M27 31.5V39M1 14h18M35 14h18M1 26h18M35 26h18" stroke="#4D5868" stroke-opacity="0.68" stroke-width="1.1"/>
+                                            <rect x="0.75" y="0.75" width="52.5" height="38.5" rx="6.5" fill="url(#chipCardP)" stroke="#9E7E3D" stroke-width="1.1"/>
+                                            <rect x="1.75" y="1.75" width="50.5" height="36.5" rx="5.6" fill="none" stroke="#FFFDF5" stroke-opacity="0.55" stroke-width="0.75"/>
+                                            <rect x="19" y="8.5" width="16" height="23" rx="4.8" fill="none" stroke="#6B5120" stroke-opacity="0.74" stroke-width="1.2"/>
+                                            <path d="M27 1v7.5M27 31.5V39M1 14h18M35 14h18M1 26h18M35 26h18" stroke="#6B5120" stroke-opacity="0.70" stroke-width="1.15"/>
                                         </svg>
+                                        <span class="card-type-label card-type-label--physical">Physical Card</span>
                                     </div>
 
                                     <p class="card-number card-number--masked">5380 &nbsp;&bull;&bull;&bull;&bull; &nbsp;&bull;&bull;&bull;&bull; &nbsp;1049</p>
@@ -403,6 +422,7 @@
         </div>
     </div>
 
+    <script src="../js/liquid-glass.js"></script>
     <script src="../js/script.js"></script>
 </body>
 </html>

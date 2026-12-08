@@ -1,8 +1,7 @@
 /* ==========================================================================
    E-Bulsa — Main Entry Stylesheet
-   • Electric Yellow (#FFD800) : Main Background
-   • Bright Cyan     (#21B1FF) : Sub Background (Cards, Banners, Bottom Sheets)
-   • Hot Magenta     (#FF218C) : Accent / Extra (CTAs, Active Icons, Badges)
+   • Deep Dark Black (#07090D) + Apple Liquid Glass Light Mode
+   • Sub-Colors : Bright Cyan (#21B1FF), Electric Yellow (#FFD800), Hot Magenta (#FF218C)
    ========================================================================== */
 
 @import url("css/base/tokens.css");
@@ -12,3 +11,4 @@
 @import url("css/components/ui.css");
 @import url("css/components/card.css");
 @import url("css/layout/responsive.css");
+@import url("css/components/liquid-glass.css");

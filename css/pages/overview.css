@@ -143,10 +143,6 @@
     border-top: 1px solid var(--border-sub-line);
 }
 
-body:has(#theme-toggle:checked) .sub-accent--yellow .pocket-stat-foot {
-    color: #9A7D00;
-}
-
 @media (max-width: 960px) {
     .hero-balance-stage {
         grid-template-columns: minmax(0, 1fr);

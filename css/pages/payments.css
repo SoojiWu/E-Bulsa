@@ -24,16 +24,10 @@
     background-color: transparent;
 }
 
-body:has(#theme-toggle:checked) #pay-tab-send:checked ~ .tabs-bar.has-glider label[for="pay-tab-send"],
-body:has(#theme-toggle:checked) #pay-tab-fund:checked ~ .tabs-bar.has-glider label[for="pay-tab-fund"],
-body:has(#theme-toggle:checked) #pay-tab-bills:checked ~ .tabs-bar.has-glider label[for="pay-tab-bills"] {
-    color: #FFFFFF;
-}
-
 #pay-tab-send:checked ~ .tabs-bar label[for="pay-tab-send"] svg,
 #pay-tab-fund:checked ~ .tabs-bar label[for="pay-tab-fund"] svg,
 #pay-tab-bills:checked ~ .tabs-bar label[for="pay-tab-bills"] svg {
-    stroke: var(--hot-magenta);
+    stroke: #7CF4FF;
 }
 
 .tab-panel {
@@ -143,10 +137,6 @@ body:has(#theme-toggle:checked) #pay-tab-bills:checked ~ .tabs-bar.has-glider la
     letter-spacing: 0.06em;
     margin: 4px 0;
     color: var(--electric-yellow);
-}
-
-body:has(#theme-toggle:checked) .retail-ref-code {
-    color: var(--ink);
 }
 
 .barcode-lines {

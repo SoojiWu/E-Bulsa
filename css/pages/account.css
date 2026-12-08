@@ -35,13 +35,6 @@
     flex-shrink: 0;
 }
 
-body:has(#theme-toggle:checked) .brand-plate-img {
-    padding: 8px 14px;
-    border-radius: 12px;
-    background: #070B16;
-    height: 58px;
-}
-
 .profile-dl {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

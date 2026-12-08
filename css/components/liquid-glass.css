@@ -1,0 +1,804 @@
+/* ==========================================================================
+   E-Bulsa — Always-On Apple Liquid Glass & Moving Card-Palette Theme
+   • Palette  : Midnight Sapphire (#030A26), Royal Cobalt (#0D62F2), Ice Cyan (#28D4FF)
+   • Backdrop : 60fps HTML5 Canvas Moving Silk Waves + Diagonal Card Light Beams
+   • Optics   : SVG <feDisplacementMap> Refraction + 135deg Fresnel Specular Rims
+   ========================================================================== */
+
+html {
+    color-scheme: dark;
+}
+
+body {
+    background-color: #020618;
+    color: #F7FBFF;
+}
+
+.ebulsa-splash {
+    background:
+        radial-gradient(circle at 74% 24%, rgba(40, 212, 255, 0.28), transparent 50%),
+        radial-gradient(circle at 22% 76%, rgba(13, 98, 242, 0.32), transparent 52%),
+        linear-gradient(145deg, #02081D 0%, #061A50 52%, #030B26 100%);
+}
+
+.ebulsa-splash::after {
+    background: linear-gradient(90deg, #0D62F2 0%, #28D4FF 52%, #8CF6FF 100%);
+}
+
+/* ==================== 1. LIVE MOVING CARD-PALETTE WAVE STAGE ==================== */
+.app-shell {
+    background:
+        url("../../assets/card-wave-backdrop.svg") center top / cover fixed no-repeat,
+        linear-gradient(145deg, #010410 0%, #030B26 48%, #020618 100%);
+}
+
+@media (min-width: 961px) {
+    .app-shell {
+        grid-template-columns: 248px minmax(0, 1fr);
+    }
+}
+
+.liquid-bg-stage {
+    display: block;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+}
+
+.liquid-wave-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.liquid-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(68px);
+    opacity: 0.28;
+    mix-blend-mode: screen;
+    will-change: transform;
+}
+
+.liquid-orb--cyan {
+    width: 520px;
+    height: 520px;
+    top: -120px;
+    left: 18%;
+    background: radial-gradient(circle, rgba(40, 212, 255, 0.42) 0%, rgba(40, 212, 255, 0) 70%);
+    animation: liquidDriftA 18s ease-in-out infinite alternate;
+}
+
+.liquid-orb--magenta {
+    width: 480px;
+    height: 480px;
+    top: 8%;
+    right: -90px;
+    background: radial-gradient(circle, rgba(20, 128, 255, 0.38) 0%, rgba(13, 98, 242, 0) 70%);
+    animation: liquidDriftB 22s ease-in-out infinite alternate;
+}
+
+.liquid-orb--gold {
+    width: 440px;
+    height: 440px;
+    bottom: -100px;
+    left: 44%;
+    background: radial-gradient(circle, rgba(84, 232, 255, 0.28) 0%, rgba(13, 98, 242, 0) 70%);
+    animation: liquidDriftA 24s ease-in-out infinite alternate-reverse;
+}
+
+.liquid-orb--azure {
+    width: 460px;
+    height: 460px;
+    bottom: 6%;
+    left: -80px;
+    background: radial-gradient(circle, rgba(13, 98, 242, 0.40) 0%, rgba(6, 26, 80, 0) 70%);
+    animation: liquidDriftB 20s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes liquidDriftA {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(56px, 42px, 0) scale(1.10); }
+}
+
+@keyframes liquidDriftB {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-52px, 36px, 0) scale(1.08); }
+}
+
+.app-shell .workspace {
+    background-color: transparent;
+    border-left: none;
+    z-index: 1;
+}
+
+.app-shell .page-ambient-art {
+    background-image:
+        radial-gradient(ellipse 74% 70% at 84% 12%, rgba(40, 212, 255, 0.16) 0%, rgba(13, 98, 242, 0.12) 48%, transparent 90%);
+    opacity: 1;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+/* ==================== 2. SHARED APPLE FRESNEL RIM & LIVE POINTER SPECULAR ==================== */
+.app-shell :is(.sub-card, .promo-banner, .surface-sheet, .bottom-sheet, .btn-secondary, .balance-flow-pill) {
+    position: relative;
+}
+
+/* Curved Non-Uniform 135deg Ice-Cyan & White Specular Rim */
+.app-shell :is(.sub-card, .promo-banner, .surface-sheet, .bottom-sheet, .btn-secondary, .balance-flow-pill)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.25px;
+    background: linear-gradient(
+        135deg,
+        rgba(224, 250, 255, 0.86) 0%,
+        rgba(84, 212, 255, 0.24) 36%,
+        rgba(24, 128, 255, 0.12) 60%,
+        rgba(156, 238, 255, 0.68) 100%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Cursor-Tracked VisionOS / iOS 26 Wet Ice-Cyan Surface Gleam */
+.app-shell :is(.sub-card, .promo-banner, .surface-sheet, .bottom-sheet, .btn-secondary)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+        300px circle at var(--lg-x, 22%) var(--lg-y, 12%),
+        rgba(176, 244, 255, 0.24) 0%,
+        rgba(56, 198, 255, 0.08) 40%,
+        transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 0.26s var(--ease);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.app-shell :is(.sub-card, .promo-banner, .surface-sheet, .bottom-sheet, .btn-secondary).lg-hovered::after {
+    opacity: 1;
+}
+
+.app-shell :is(.sub-card, .promo-banner, .surface-sheet, .bottom-sheet) > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* ==================== 3. FULL-HEIGHT EDGE-CONNECTED SAPPHIRE LIQUID GLASS SIDEBAR ==================== */
+.app-shell .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(3, 11, 38, 0.34) 0%,
+        rgba(4, 16, 52, 0.24) 84%,
+        rgba(84, 214, 255, 0.14) 100%
+    );
+    backdrop-filter: blur(10px) saturate(175%) brightness(1.03);
+    -webkit-backdrop-filter: blur(10px) saturate(175%) brightness(1.03);
+    color: #F7FBFF;
+    border: none;
+    border-right: 1px solid rgba(196, 244, 255, 0.42);
+    box-shadow:
+        18px 0 44px -12px rgba(1, 5, 22, 0.72),
+        inset -1.5px 0 2px rgba(232, 252, 255, 0.62),
+        inset -18px 0 26px -12px rgba(56, 212, 255, 0.20);
+}
+
+/* Luminous Vertical Fresnel Specular Edge Along Right Seam */
+.app-shell .sidebar::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 1.25px;
+    background: linear-gradient(
+        180deg,
+        rgba(224, 250, 255, 0.82) 0%,
+        rgba(64, 204, 255, 0.24) 45%,
+        rgba(156, 238, 255, 0.64) 100%
+    );
+    pointer-events: none;
+}
+
+@media (max-width: 960px) {
+    .app-shell .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        height: 100vh;
+        height: 100dvh;
+        margin: 0;
+        border-radius: 0;
+        background: linear-gradient(180deg, rgba(10, 42, 114, 0.84) 0%, rgba(3, 12, 42, 0.90) 100%);
+    }
+
+    #mobile-nav-toggle:checked ~ .app-shell .sidebar-backdrop {
+        background: rgba(2, 8, 28, 0.56);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+    }
+}
+.app-shell .nav-item {
+    color: rgba(214, 236, 255, 0.76);
+    border-radius: 999px;
+    padding: 10px 14px;
+}
+
+.app-shell .nav-icon {
+    color: rgba(200, 232, 255, 0.74);
+    border-radius: 999px;
+    background: rgba(140, 220, 255, 0.10);
+    box-shadow: inset 0 1px 1px rgba(214, 248, 255, 0.34);
+}
+
+.app-shell .nav-item:hover {
+    color: #FFFFFF;
+    background: linear-gradient(180deg, rgba(140, 224, 255, 0.22) 0%, rgba(16, 84, 212, 0.20) 100%);
+    border-color: rgba(176, 240, 255, 0.42);
+    box-shadow:
+        0 8px 20px -6px rgba(1, 8, 32, 0.45),
+        inset 0 1.5px 1px rgba(224, 250, 255, 0.56);
+}
+
+.app-shell .nav-item:hover .nav-icon {
+    color: #6CEEFF;
+    background: rgba(40, 212, 255, 0.20);
+}
+
+/* Active Nav Pill: Glowing Card-Azure Water-Droplet Capsule */
+.app-shell .nav-item.active {
+    color: #FFFFFF;
+    background: linear-gradient(
+        180deg,
+        rgba(96, 208, 255, 0.20) 0%,
+        rgba(6, 36, 112, 0.48) 54%,
+        rgba(22, 118, 238, 0.22) 100%
+    );
+    border-color: rgba(196, 246, 255, 0.64);
+    box-shadow:
+        0 10px 24px -6px rgba(1, 8, 32, 0.55),
+        0 0 20px -4px rgba(40, 212, 255, 0.28),
+        inset 0 1.5px 1.5px rgba(232, 252, 255, 0.78),
+        inset 0 -4px 10px rgba(3, 18, 62, 0.42);
+}
+
+.app-shell .nav-item.active .nav-icon {
+    color: #7CF4FF;
+    background: linear-gradient(135deg, rgba(40, 212, 255, 0.30) 0%, rgba(13, 98, 242, 0.28) 100%);
+    box-shadow: inset 0 1px 1px rgba(224, 250, 255, 0.65);
+}
+
+.app-shell .nav-item.active .nav-icon .icon-glass-fill {
+    fill: #4CE6FF;
+    fill-opacity: 0.28;
+}
+
+.app-shell .sidebar-footer {
+    border-top: 1px solid rgba(164, 232, 255, 0.16);
+}
+
+.app-shell .sidebar-user {
+    border-radius: 16px;
+}
+
+.app-shell .sidebar-user:hover {
+    background: linear-gradient(135deg, rgba(140, 224, 255, 0.18) 0%, rgba(13, 82, 212, 0.20) 100%);
+    border-color: rgba(176, 240, 255, 0.42);
+    box-shadow: inset 0 1px 1px rgba(220, 250, 255, 0.48);
+}
+
+.app-shell .user-initials {
+    color: #030A24;
+    background: linear-gradient(135deg, #74F2FF 0%, #1CA6FF 100%);
+    box-shadow:
+        0 5px 14px -3px rgba(28, 166, 255, 0.48),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.82);
+}
+
+.app-shell .user-copy small {
+    color: rgba(182, 216, 255, 0.62);
+}
+
+/* ==================== 4. TOPBAR DROPLET PILLS & NOTIFICATION GLASS SHEET ==================== */
+.app-shell .topbar .icon-btn {
+    border-radius: 999px;
+}
+
+.app-shell .privacy-toggle,
+.app-shell .topbar .icon-btn {
+    background: linear-gradient(
+        180deg,
+        rgba(140, 228, 255, 0.14) 0%,
+        rgba(4, 16, 52, 0.22) 52%,
+        rgba(40, 164, 255, 0.14) 100%
+    );
+    backdrop-filter: blur(6px) saturate(175%) brightness(1.04);
+    -webkit-backdrop-filter: blur(6px) saturate(175%) brightness(1.04);
+    border: 1px solid rgba(196, 244, 255, 0.44);
+    box-shadow:
+        0 10px 24px -6px rgba(1, 6, 24, 0.52),
+        inset 0 1.5px 2px rgba(236, 252, 255, 0.74),
+        inset 0 0 14px rgba(96, 220, 255, 0.12);
+    color: rgba(236, 248, 255, 0.94);
+}
+
+.app-shell .privacy-toggle:hover,
+.app-shell .topbar .icon-btn:hover {
+    background: linear-gradient(
+        180deg,
+        rgba(168, 238, 255, 0.28) 0%,
+        rgba(14, 72, 188, 0.38) 100%
+    );
+    border-color: rgba(206, 248, 255, 0.72);
+    color: #84F4FF;
+    box-shadow:
+        0 14px 28px -6px rgba(20, 148, 255, 0.36),
+        inset 0 1.5px 1.5px rgba(240, 254, 255, 0.85);
+}
+
+#privacy-balance-toggle:checked ~ .app-shell .privacy-toggle {
+    background: linear-gradient(180deg, rgba(48, 206, 255, 0.84) 0%, rgba(13, 98, 242, 0.82) 100%);
+    border-color: rgba(214, 250, 255, 0.80);
+    color: #FFFFFF;
+    box-shadow:
+        0 12px 26px -6px rgba(20, 148, 255, 0.48),
+        inset 0 2px 1.5px rgba(240, 254, 255, 0.82);
+}
+
+.app-shell .notif-badge {
+    background: linear-gradient(135deg, #FF3888 0%, #E61264 100%);
+    border-color: rgba(220, 250, 255, 0.78);
+    box-shadow: 0 4px 12px rgba(255, 36, 104, 0.52);
+}
+
+.app-shell .notif-sheet {
+    border-radius: 22px;
+    background: linear-gradient(
+        155deg,
+        rgba(18, 72, 178, 0.58) 0%,
+        rgba(4, 18, 58, 0.76) 100%
+    );
+    backdrop-filter: blur(18px) saturate(200%) brightness(1.02);
+    -webkit-backdrop-filter: blur(18px) saturate(200%) brightness(1.02);
+    border: 1px solid rgba(182, 242, 255, 0.48);
+    box-shadow:
+        0 26px 54px -12px rgba(1, 5, 20, 0.78),
+        inset 1.5px 1.5px 2px rgba(224, 250, 255, 0.62),
+        inset -1px -1px 2px rgba(64, 208, 255, 0.34);
+}
+
+/* ==================== 5. WALLET CARD STACK HALO & LIQUID DROPLET BUTTONS ==================== */
+.app-shell .wallet-stack-card[data-slot="front"] {
+    box-shadow:
+        0 -8px 24px rgba(1, 6, 24, 0.55),
+        0 28px 56px -12px rgba(1, 5, 20, 0.86),
+        0 0 32px -6px rgba(40, 212, 255, 0.34),
+        inset 0 1.5px 0 rgba(196, 248, 255, 0.76);
+}
+
+.app-shell .wallet-stack-close {
+    background: rgba(12, 48, 128, 0.54);
+    backdrop-filter: blur(10px) saturate(190%);
+    -webkit-backdrop-filter: blur(10px) saturate(190%);
+    border: 1px solid rgba(186, 242, 255, 0.56);
+    box-shadow: 0 8px 18px -4px rgba(1, 6, 24, 0.62), inset 0 1.5px 1px rgba(224, 250, 255, 0.68);
+    color: #F7FBFF;
+}
+
+.app-shell .balance-flow-pill {
+    background: linear-gradient(
+        180deg,
+        rgba(164, 236, 255, 0.16) 0%,
+        rgba(5, 22, 68, 0.20) 52%,
+        rgba(48, 172, 255, 0.15) 100%
+    );
+    backdrop-filter: blur(6px) saturate(175%) brightness(1.04);
+    -webkit-backdrop-filter: blur(6px) saturate(175%) brightness(1.04);
+    border: 1px solid rgba(196, 244, 255, 0.42);
+    box-shadow:
+        0 10px 24px -8px rgba(1, 6, 24, 0.52),
+        inset 0 1.5px 2px rgba(236, 252, 255, 0.72),
+        inset 0 0 14px rgba(84, 214, 255, 0.12);
+}
+
+/* Primary Card-Matched Electric Azure-Sapphire Liquid Glass Jewel CTA */
+.app-shell .btn-primary {
+    border-radius: 999px;
+    background: linear-gradient(
+        180deg,
+        rgba(56, 214, 255, 0.90) 0%,
+        rgba(13, 98, 242, 0.86) 56%,
+        rgba(24, 152, 255, 0.92) 100%
+    );
+    border: 1px solid rgba(204, 248, 255, 0.72);
+    color: #FFFFFF;
+    text-shadow: 0 1px 3px rgba(2, 12, 44, 0.38);
+    box-shadow:
+        0 14px 30px -6px rgba(14, 114, 248, 0.56),
+        0 4px 12px -2px rgba(40, 212, 255, 0.28),
+        inset 0 2px 2px rgba(236, 252, 255, 0.86),
+        inset 0 -4px 10px rgba(3, 22, 82, 0.45);
+    transition:
+        transform 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.35),
+        background 0.2s var(--ease),
+        box-shadow 0.22s var(--ease),
+        border-color 0.2s var(--ease);
+}
+
+.app-shell .btn-primary:hover {
+    transform: translateY(-2px) scale(1.02);
+    background: linear-gradient(
+        180deg,
+        rgba(84, 226, 255, 0.94) 0%,
+        rgba(18, 114, 252, 0.90) 56%,
+        rgba(38, 168, 255, 0.95) 100%
+    );
+    border-color: rgba(232, 252, 255, 0.92);
+    box-shadow:
+        0 18px 36px -6px rgba(24, 148, 255, 0.66),
+        inset 0 2px 2px #FFFFFF,
+        inset 0 -4px 10px rgba(3, 22, 82, 0.36);
+}
+
+/* Secondary Pure Sapphire-Crystal Water-Droplet Capsule Buttons */
+.app-shell .btn-secondary {
+    border-radius: 999px;
+    background: linear-gradient(
+        180deg,
+        rgba(148, 232, 255, 0.16) 0%,
+        rgba(4, 16, 52, 0.22) 52%,
+        rgba(36, 152, 255, 0.16) 100%
+    );
+    backdrop-filter: blur(6px) saturate(175%) brightness(1.04);
+    -webkit-backdrop-filter: blur(6px) saturate(175%) brightness(1.04);
+    border: 1px solid rgba(196, 244, 255, 0.44);
+    color: #F7FBFF;
+    box-shadow:
+        0 10px 22px -6px rgba(1, 6, 24, 0.52),
+        inset 0 1.5px 2px rgba(236, 252, 255, 0.78),
+        inset 0 0 14px rgba(84, 214, 255, 0.14);
+    transition:
+        transform 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.35),
+        background 0.2s var(--ease),
+        border-color 0.2s var(--ease),
+        color 0.2s var(--ease),
+        box-shadow 0.22s var(--ease);
+}
+
+.app-shell .btn-secondary:hover {
+    transform: translateY(-2px) scale(1.03);
+    background: linear-gradient(
+        180deg,
+        rgba(176, 242, 255, 0.32) 0%,
+        rgba(16, 84, 212, 0.38) 100%
+    );
+    border-color: rgba(216, 250, 255, 0.82);
+    color: #FFFFFF;
+    box-shadow:
+        0 14px 28px -6px rgba(28, 166, 255, 0.38),
+        inset 0 2px 1.5px rgba(240, 254, 255, 0.88);
+}
+
+.app-shell .btn-secondary--yellow:hover {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 224, 82, 0.28) 0%,
+        rgba(18, 68, 168, 0.40) 100%
+    );
+    border-color: rgba(255, 228, 112, 0.78);
+    color: #FFF4B8;
+    box-shadow:
+        0 14px 28px -6px rgba(255, 212, 0, 0.28),
+        inset 0 2px 1.5px rgba(255, 248, 208, 0.82);
+}
+
+/* ==================== 6. PURE REFRACTIVE SAPPHIRE-GLASS CARDS, BANNERS & SHEETS ==================== */
+.app-shell .promo-banner {
+    border-radius: 999px;
+    background:
+        linear-gradient(95deg, rgba(56, 214, 255, 0.12) 0%, rgba(13, 98, 242, 0.08) 54%, rgba(255, 212, 0, 0.06) 100%),
+        linear-gradient(155deg, rgba(136, 228, 255, 0.10) 0%, rgba(3, 12, 42, 0.20) 54%, rgba(24, 118, 236, 0.12) 100%);
+    backdrop-filter: blur(6px) saturate(175%) brightness(1.04);
+    -webkit-backdrop-filter: blur(6px) saturate(175%) brightness(1.04);
+    border: 1px solid rgba(196, 244, 255, 0.42);
+    box-shadow:
+        0 20px 44px -12px rgba(1, 6, 24, 0.56),
+        inset 1.5px 1.5px 2.5px rgba(236, 252, 255, 0.68),
+        inset -1.5px -1.5px 2.5px rgba(84, 218, 255, 0.38),
+        inset 0 0 22px rgba(72, 208, 255, 0.12);
+}
+
+.app-shell .promo-banner:hover {
+    border-color: rgba(220, 250, 255, 0.72);
+    box-shadow:
+        0 24px 50px -12px rgba(13, 110, 248, 0.34),
+        inset 1.5px 1.5px 2.5px rgba(244, 254, 255, 0.82),
+        inset -1.5px -1.5px 2.5px rgba(112, 230, 255, 0.48);
+}
+
+.app-shell .promo-tag {
+    background: linear-gradient(145deg, #FFE44D 0%, #FFB800 100%);
+    color: #030A24;
+    border: 1px solid rgba(255, 252, 220, 0.72);
+    box-shadow:
+        0 4px 12px -2px rgba(255, 196, 0, 0.36),
+        inset 0 1px 1px rgba(255, 255, 255, 0.85);
+}
+
+/* Pocket Cards & Accent Sub-Cards: Clear Optical Center + Curved Meniscus Rim Glow */
+.app-shell .sub-card {
+    border-radius: 26px;
+    background:
+        radial-gradient(115% 95% at 100% 0%, rgba(var(--spot-rgb), 0.14) 0%, rgba(var(--spot-rgb), 0) 62%),
+        linear-gradient(155deg, rgba(136, 228, 255, 0.10) 0%, rgba(3, 12, 42, 0.20) 52%, rgba(24, 118, 236, 0.12) 100%);
+    backdrop-filter: blur(7px) saturate(175%) brightness(1.04);
+    -webkit-backdrop-filter: blur(7px) saturate(175%) brightness(1.04);
+    border: 1px solid rgba(196, 244, 255, 0.40);
+    box-shadow:
+        0 22px 46px -12px rgba(1, 6, 24, 0.58),
+        0 6px 18px -6px rgba(var(--spot-rgb), 0.16),
+        inset 1.5px 1.5px 2.5px rgba(236, 252, 255, 0.70),
+        inset -1.5px -1.5px 2.5px rgba(84, 218, 255, 0.36),
+        inset 0 0 24px rgba(72, 208, 255, 0.11);
+}
+
+.app-shell .sub-card:hover {
+    border-color: rgba(220, 250, 255, 0.72);
+    box-shadow:
+        0 28px 54px -12px rgba(1, 6, 24, 0.68),
+        0 10px 26px -8px rgba(var(--spot-rgb), 0.28),
+        inset 1.5px 1.5px 2.5px rgba(244, 254, 255, 0.84),
+        inset -1.5px -1.5px 2.5px rgba(112, 230, 255, 0.48),
+        inset 0 0 28px rgba(84, 218, 255, 0.16);
+}
+
+/* Structural Ledger Sheets & Side Drawers: Clear Center + Edge Meniscus Rim */
+.app-shell .surface-sheet {
+    border-radius: 26px;
+    background: linear-gradient(
+        155deg,
+        rgba(128, 224, 255, 0.09) 0%,
+        rgba(3, 12, 42, 0.22) 52%,
+        rgba(20, 108, 224, 0.11) 100%
+    );
+    backdrop-filter: blur(8px) saturate(175%) brightness(1.03);
+    -webkit-backdrop-filter: blur(8px) saturate(175%) brightness(1.03);
+    border: 1px solid rgba(192, 242, 255, 0.38);
+    box-shadow:
+        0 24px 50px -14px rgba(1, 6, 24, 0.60),
+        inset 1.5px 1.5px 2.5px rgba(232, 252, 255, 0.64),
+        inset -1.5px -1.5px 2.5px rgba(84, 218, 255, 0.32),
+        inset 0 0 26px rgba(72, 208, 255, 0.10);
+}
+
+.app-shell .surface-sheet:hover {
+    border-color: rgba(212, 248, 255, 0.56);
+}
+
+.app-shell .bottom-sheet {
+    border-radius: 26px;
+    background:
+        radial-gradient(120% 95% at 100% 0%, rgba(var(--spot-rgb), 0.14) 0%, rgba(var(--spot-rgb), 0) 62%),
+        linear-gradient(155deg, rgba(136, 228, 255, 0.10) 0%, rgba(3, 12, 42, 0.22) 52%, rgba(24, 118, 236, 0.12) 100%);
+    backdrop-filter: blur(8px) saturate(175%) brightness(1.03);
+    -webkit-backdrop-filter: blur(8px) saturate(175%) brightness(1.03);
+    border: 1px solid rgba(196, 244, 255, 0.38);
+    box-shadow:
+        0 24px 50px -14px rgba(1, 6, 24, 0.60),
+        0 6px 18px -6px rgba(var(--spot-rgb), 0.14),
+        inset 1.5px 1.5px 2.5px rgba(232, 252, 255, 0.66),
+        inset -1.5px -1.5px 2.5px rgba(84, 218, 255, 0.34),
+        inset 0 0 26px rgba(72, 208, 255, 0.10);
+}
+
+.app-shell .sheet-handle {
+    background: linear-gradient(90deg, #0D62F2, #28D4FF, #FFD400);
+}
+
+/* ==================== 7. SEGMENTED GLASS TABS, INPUTS & CONTROLS ==================== */
+.app-shell .tabs-bar {
+    border-radius: 999px;
+    padding: 5px;
+}
+
+.app-shell .tab-label {
+    border-radius: 999px;
+}
+
+.app-shell .tabs-bar,
+.app-shell .card-switcher-bar {
+    background: linear-gradient(180deg, rgba(5, 22, 66, 0.52) 0%, rgba(16, 72, 178, 0.28) 100%);
+    backdrop-filter: blur(8px) saturate(190%) brightness(1.02);
+    -webkit-backdrop-filter: blur(8px) saturate(190%) brightness(1.02);
+    border: 1px solid rgba(172, 236, 255, 0.32);
+    box-shadow:
+        0 10px 24px -8px rgba(1, 6, 24, 0.55),
+        inset 0 1.5px 3px rgba(1, 8, 32, 0.42),
+        inset 0 -1px 0 rgba(196, 244, 255, 0.34);
+}
+
+.app-shell .tabs-glider,
+.app-shell .card-switcher-pill.is-active {
+    border-radius: 999px;
+    background: linear-gradient(
+        180deg,
+        rgba(164, 238, 255, 0.30) 0%,
+        rgba(14, 88, 228, 0.36) 56%,
+        rgba(52, 192, 255, 0.24) 100%
+    );
+    border: 1px solid rgba(206, 248, 255, 0.68);
+    color: #FFFFFF;
+    box-shadow:
+        0 6px 16px -4px rgba(1, 8, 32, 0.55),
+        0 0 16px -4px rgba(40, 212, 255, 0.28),
+        inset 0 1.5px 1.5px rgba(236, 252, 255, 0.78);
+}
+
+#pay-tab-send:checked ~ .tabs-bar label[for="pay-tab-send"] svg,
+#pay-tab-fund:checked ~ .tabs-bar label[for="pay-tab-fund"] svg,
+#pay-tab-bills:checked ~ .tabs-bar label[for="pay-tab-bills"] svg {
+    stroke: #7CF4FF;
+}
+
+/* Recessed Sapphire-Crystal Inputs & Native Selects */
+.app-shell .input-box {
+    border-radius: 13px;
+    background: linear-gradient(180deg, rgba(3, 14, 46, 0.56) 0%, rgba(10, 40, 108, 0.38) 100%);
+    border: 1px solid rgba(164, 232, 255, 0.30);
+    box-shadow:
+        inset 0 1.5px 4px rgba(1, 6, 24, 0.52),
+        inset 0 -1px 0 rgba(196, 244, 255, 0.28);
+}
+
+.app-shell .input-box:hover {
+    background: linear-gradient(180deg, rgba(6, 22, 68, 0.58) 0%, rgba(16, 62, 156, 0.42) 100%);
+    border-color: rgba(186, 242, 255, 0.58);
+}
+
+.app-shell .input-box:focus-within {
+    background: rgba(6, 24, 74, 0.66);
+    border-color: #4CE6FF;
+    box-shadow:
+        0 0 0 4px rgba(40, 212, 255, 0.22),
+        inset 0 1px 1px rgba(214, 248, 255, 0.36);
+}
+
+.app-shell .input-box select option {
+    background-color: #05143E;
+    color: #F7FBFF;
+}
+
+/* iOS 26 Card-Azure Glossy Switches & Meters */
+.app-shell .toggle-switch {
+    background-color: rgba(4, 16, 52, 0.56);
+    border-color: rgba(164, 232, 255, 0.34);
+    box-shadow:
+        inset 0 1.5px 3px rgba(1, 6, 24, 0.55),
+        0 1px 0 rgba(196, 244, 255, 0.24);
+}
+
+.app-shell .toggle-switch:has(input:checked),
+#freeze-card-toggle:checked ~ .app-shell label[for="freeze-card-toggle"].toggle-switch,
+#reveal-card-toggle:checked ~ .app-shell label[for="reveal-card-toggle"].toggle-switch,
+#freeze-physical-toggle:checked ~ .app-shell label[for="freeze-physical-toggle"].toggle-switch,
+#reveal-physical-toggle:checked ~ .app-shell label[for="reveal-physical-toggle"].toggle-switch {
+    background: linear-gradient(135deg, #38D6FF 0%, #0D62F2 100%);
+    border-color: rgba(208, 248, 255, 0.74);
+    box-shadow:
+        0 4px 14px -2px rgba(20, 148, 255, 0.48),
+        inset 0 1.5px 1px rgba(236, 252, 255, 0.68);
+}
+
+.app-shell .toggle-knob {
+    background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #DFF4FF 100%);
+    box-shadow: 0 2px 6px rgba(1, 6, 24, 0.45), inset 0 1px 0.5px #FFFFFF;
+}
+
+.app-shell input[type="range"] {
+    accent-color: #28D4FF;
+}
+
+.app-shell .meter-track {
+    background-color: rgba(3, 14, 46, 0.52);
+    box-shadow:
+        inset 0 1px 2px rgba(1, 6, 24, 0.52),
+        0 1px 0 rgba(182, 238, 255, 0.16);
+}
+
+.app-shell .meter-fill {
+    background: linear-gradient(90deg, #0D62F2 0%, #28D4FF 100%);
+}
+
+.app-shell .meter-fill--cyan {
+    background: linear-gradient(90deg, #28D4FF 0%, #8CF6FF 100%);
+}
+
+.app-shell .meter-fill--yellow {
+    background: linear-gradient(90deg, #FFB800 0%, #FFE44D 100%);
+}
+
+/* Ledger Hover & Selected Transaction Glass Row */
+.app-shell .ledger-row:hover,
+.app-shell .contact-row:hover,
+.app-shell .tx-selectable:hover {
+    background-color: rgba(56, 198, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(204, 248, 255, 0.24);
+}
+
+#tx-1:checked ~ .activity-layout label[for="tx-1"],
+#tx-2:checked ~ .activity-layout label[for="tx-2"],
+#tx-3:checked ~ .activity-layout label[for="tx-3"],
+#tx-4:checked ~ .activity-layout label[for="tx-4"] {
+    background: linear-gradient(90deg, rgba(40, 212, 255, 0.22) 0%, rgba(13, 98, 242, 0.18) 100%);
+    border-color: rgba(164, 238, 255, 0.54);
+    box-shadow:
+        inset 3px 0 0 #4CE6FF,
+        inset 0 1px 1px rgba(224, 250, 255, 0.36);
+}
+
+/* ==================== 8. CARD-HARMONIZED JEWEL ACCENT TYPOGRAPHY ==================== */
+.app-shell .sub-accent--cyan .pocket-stat-foot,
+.app-shell .status-text--accent,
+.app-shell .mono-value,
+.app-shell .request-link-code,
+.app-shell .range-head strong,
+.app-shell .amount--credit {
+    color: #74F2FF;
+}
+
+.app-shell .sub-accent--yellow .pocket-stat-foot,
+.app-shell .input-prefix,
+.app-shell .input-unit {
+    color: #FFE047;
+}
+
+.app-shell .sub-accent--magenta .pocket-stat-foot {
+    color: #FF6CA8;
+}
+
+.app-shell .text-link {
+    color: rgba(224, 242, 255, 0.86);
+    text-decoration-color: #28D4FF;
+}
+
+.app-shell .text-link:hover {
+    color: #FFFFFF;
+    text-decoration-color: #8CF6FF;
+}
+
+/* Floating Dynamic Island Sapphire-Glass Toast */
+.ebulsa-toast {
+    background: linear-gradient(155deg, rgba(18, 78, 192, 0.68) 0%, rgba(5, 20, 62, 0.78) 100%);
+    backdrop-filter: blur(14px) saturate(195%) brightness(1.02);
+    -webkit-backdrop-filter: blur(14px) saturate(195%) brightness(1.02);
+    color: #F7FBFF;
+    border: 1px solid rgba(186, 244, 255, 0.58);
+    box-shadow:
+        0 20px 42px -8px rgba(1, 5, 20, 0.76),
+        inset 0 1.5px 1.5px rgba(228, 252, 255, 0.72);
+}
+
+.ebulsa-toast-dot {
+    background: #5CE8FF;
+    box-shadow: 0 0 0 3px rgba(40, 212, 255, 0.28);
+}

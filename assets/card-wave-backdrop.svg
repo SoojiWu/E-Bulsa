@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1200" width="1920" height="1200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="cbBase" x1="0" y1="0" x2="1920" y2="1200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#010410"/>
+      <stop offset="40%" stop-color="#030B26"/>
+      <stop offset="74%" stop-color="#06184A"/>
+      <stop offset="100%" stop-color="#020618"/>
+    </linearGradient>
+    <radialGradient id="cbGlowTop" cx="0.80" cy="0.20" r="0.50">
+      <stop offset="0%" stop-color="#1488FF" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#093696" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#030A26" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cbGlowLeft" cx="0.14" cy="0.78" r="0.46">
+      <stop offset="0%" stop-color="#0A3AA6" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#061C58" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#020618" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cbWave1" x1="0" y1="120" x2="1920" y2="680" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#082878" stop-opacity="0.36"/>
+      <stop offset="52%" stop-color="#0D56D8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#24C6FF" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="cbWave2" x1="180" y1="940" x2="1860" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#04133E" stop-opacity="0.52"/>
+      <stop offset="56%" stop-color="#0A3AA6" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#1DA8FF" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1200" fill="url(#cbBase)"/>
+  <rect width="1920" height="1200" fill="url(#cbGlowTop)"/>
+  <rect width="1920" height="1200" fill="url(#cbGlowLeft)"/>
+  <path d="M-120 320 C 340 60, 760 520, 1240 240 C 1560 60, 1780 250, 2040 120 L 2040 -60 L -120 -60 Z" fill="url(#cbWave1)"/>
+  <path d="M-140 820 C 360 470, 820 910, 1320 560 C 1620 350, 1820 490, 2060 340 L 2060 1260 L -140 1260 Z" fill="url(#cbWave2)"/>
+</svg>

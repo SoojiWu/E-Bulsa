@@ -220,7 +220,6 @@
     color: #FFFFFF;
 }
 
-body:has(#theme-toggle:checked)#privacy-balance-toggle:checked ~ .app-shell .privacy-toggle,
 #privacy-balance-toggle:checked ~ .app-shell .privacy-toggle {
     background: var(--hot-magenta);
     color: #FFFFFF;

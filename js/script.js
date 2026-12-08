@@ -13,7 +13,6 @@
     const isReduced = () => false;
 
     const STORAGE_KEYS = {
-        lightMode: 'ebulsa_light_surface',
         privacy: 'ebulsa_hide_balances',
         activeCard: 'ebulsa_active_card',
         splashSeen: 'ebulsa_splash_seen'
@@ -70,20 +69,9 @@
                 }, 1080);
             }
         }
-
-        const themeToggle = document.getElementById('theme-toggle');
         const privacyToggle = document.getElementById('privacy-balance-toggle');
 
         try {
-            if (themeToggle) {
-                themeToggle.checked = localStorage.getItem(STORAGE_KEYS.lightMode) === '1';
-                themeToggle.addEventListener('change', () => {
-                    try {
-                        localStorage.setItem(STORAGE_KEYS.lightMode, themeToggle.checked ? '1' : '0');
-                    } catch (_) { /* ignore */ }
-                });
-            }
-
             if (privacyToggle) {
                 privacyToggle.checked = localStorage.getItem(STORAGE_KEYS.privacy) === '1';
                 privacyToggle.addEventListener('change', () => {

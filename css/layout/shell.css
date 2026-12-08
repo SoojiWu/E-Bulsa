@@ -55,12 +55,6 @@
     height: 32px;
 }
 
-body:has(#theme-toggle:checked) .mobile-brand {
-    padding: 4px 10px;
-    border-radius: 10px;
-    background: #070B16;
-}
-
 .mobile-close-btn,
 .mobile-menu-btn,
 .sidebar-backdrop {
@@ -245,14 +239,6 @@ body:has(#theme-toggle:checked) .mobile-brand {
     transition: transform 0.2s var(--ease);
 }
 
-#theme-toggle:checked ~ .app-shell .switch-track {
-    background: var(--bright-cyan);
-}
-
-#theme-toggle:checked ~ .app-shell .switch-thumb {
-    transform: translateX(15px);
-}
-
 /* ==================== WORKSPACE (DEEP DARK BLACK #07090D) ==================== */
 .workspace {
     position: relative;
@@ -263,10 +249,6 @@ body:has(#theme-toggle:checked) .mobile-brand {
     flex-direction: column;
     background-color: var(--bg-canvas);
     border-left: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-body:has(#theme-toggle:checked) .workspace {
-    border-left-color: rgba(14, 17, 22, 0.10);
 }
 
 .page-ambient-art {
@@ -283,10 +265,6 @@ body:has(#theme-toggle:checked) .workspace {
     z-index: 0;
     -webkit-mask-image: radial-gradient(ellipse 86% 85% at 86% 8%, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.45) 58%, transparent 90%);
     mask-image: radial-gradient(ellipse 86% 85% at 86% 8%, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.45) 58%, transparent 90%);
-}
-
-body:has(#theme-toggle:checked) .page-ambient-art {
-    opacity: 0.08;
 }
 
 .page-main {

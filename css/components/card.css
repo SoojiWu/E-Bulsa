@@ -93,13 +93,14 @@
     color: rgba(232, 242, 255, 0.86);
 }
 
-/* Metallic EMV Chip Row */
+/* EMV & Digital Chip Row + Card Type Labels */
 .card-chip-row {
     position: relative;
     z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     margin-top: 2px;
 }
 
@@ -107,22 +108,73 @@
     width: 52px;
     height: 39px;
     border-radius: 7px;
+    flex-shrink: 0;
     filter: drop-shadow(0 3px 6px rgba(2, 8, 28, 0.35));
 }
 
+.card-emv-chip--virtual {
+    filter:
+        drop-shadow(0 3px 8px rgba(3, 18, 62, 0.36))
+        drop-shadow(0 0 10px rgba(124, 240, 255, 0.28));
+}
+
+.card-emv-chip--physical {
+    filter: drop-shadow(0 4px 8px rgba(1, 5, 20, 0.52));
+}
+
 .card-type-label {
-    padding: 3px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
     border-radius: var(--radius-pill);
     background: rgba(5, 22, 68, 0.34);
-    border: 1px solid rgba(176, 242, 255, 0.38);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    border: 1px solid rgba(176, 242, 255, 0.42);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     font-family: var(--font-display);
-    font-size: 0.63rem;
+    font-size: 0.62rem;
     font-weight: 800;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
     color: #FFFFFF;
+    white-space: nowrap;
+}
+
+.card-type-label::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.card-type-label--virtual {
+    background: linear-gradient(155deg, rgba(168, 244, 255, 0.26) 0%, rgba(6, 38, 108, 0.46) 100%);
+    border-color: rgba(198, 248, 255, 0.66);
+    box-shadow:
+        0 4px 12px rgba(3, 18, 62, 0.28),
+        inset 0 1px 1px rgba(236, 253, 255, 0.62);
+    color: #F4FDFF;
+}
+
+.card-type-label--virtual::before {
+    background: #8CF6FF;
+    box-shadow: 0 0 6px rgba(140, 246, 255, 0.9);
+}
+
+.card-type-label--physical {
+    background: linear-gradient(155deg, rgba(48, 172, 255, 0.16) 0%, rgba(3, 11, 36, 0.68) 100%);
+    border-color: rgba(126, 218, 255, 0.46);
+    box-shadow:
+        0 4px 12px rgba(1, 5, 20, 0.46),
+        inset 0 1px 1px rgba(196, 240, 255, 0.38);
+    color: #EEF7FF;
+}
+
+.card-type-label--physical::before {
+    background: #F3D285;
+    box-shadow: 0 0 6px rgba(243, 210, 133, 0.65);
 }
 
 /* Spaced Card Digits */

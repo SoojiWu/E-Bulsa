@@ -60,12 +60,6 @@
     color: var(--ink);
 }
 
-body:has(#theme-toggle:checked) .card-switcher-pill.is-active {
-    background: #0E1116;
-    border-color: #0E1116;
-    color: #FFFFFF;
-}
-
 .pill-swatch {
     width: 8px;
     height: 8px;

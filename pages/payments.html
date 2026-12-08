@@ -12,12 +12,19 @@
     <link rel="stylesheet" href="../css/pages/payments.css">
 </head>
 <body>
-    <input type="checkbox" id="theme-toggle" class="state-control" aria-label="Toggle Light Surface">
     <input type="checkbox" id="mobile-nav-toggle" class="state-control" aria-label="Toggle Navigation Menu">
     <input type="checkbox" id="privacy-balance-toggle" class="state-control" aria-label="Hide Pocket Balances">
     <input type="checkbox" id="notif-toggle" class="state-control" aria-label="Toggle Alerts Sheet">
 
+    <script>try{if(new URLSearchParams(location.search).get('nosplash')==='1'){const sp=document.querySelector('.ebulsa-splash');if(sp)sp.style.display='none';}if(localStorage.getItem('ebulsa_hide_balances')==='1'){document.getElementById('privacy-balance-toggle').checked=true;}}catch(_){}</script>
+
     <div class="app-shell">
+        <div class="liquid-bg-stage" aria-hidden="true">
+            <span class="liquid-orb liquid-orb--cyan"></span>
+            <span class="liquid-orb liquid-orb--magenta"></span>
+            <span class="liquid-orb liquid-orb--gold"></span>
+            <span class="liquid-orb liquid-orb--azure"></span>
+        </div>
         <label for="mobile-nav-toggle" class="sidebar-backdrop" aria-hidden="true"></label>
 
         <!-- ==================== LEFT NAVIGATION RAIL ==================== -->
@@ -89,11 +96,6 @@
                         <small>@alex.ebulsa</small>
                     </span>
                 </a>
-
-                <label for="theme-toggle" class="theme-switch">
-                    <span>Light mode</span>
-                    <span class="switch-track"><span class="switch-thumb"></span></span>
-                </label>
             </div>
         </aside>
 
@@ -382,6 +384,7 @@
         </div>
     </div>
 
+    <script src="../js/liquid-glass.js"></script>
     <script src="../js/script.js"></script>
 </body>
 </html>
