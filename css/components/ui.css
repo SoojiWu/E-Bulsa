@@ -122,15 +122,6 @@
         box-shadow 0.22s var(--ease);
 }
 
-.sub-card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(var(--spot-rgb), 0.62);
-    box-shadow:
-        inset 0 2px 0 rgb(var(--spot-rgb)),
-        0 18px 38px -14px rgba(var(--spot-rgb), 0.28),
-        var(--shadow-offset);
-}
-
 /* Promo Banner (Uniting Cyan, Yellow & Magenta Accents) */
 .promo-banner {
     display: flex;
@@ -146,12 +137,6 @@
     box-shadow: var(--shadow-offset);
     color: var(--ink);
     transition: border-color 0.22s var(--ease), transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
-}
-
-.promo-banner:hover {
-    transform: translateY(-2px);
-    border-color: rgba(255, 216, 0, 0.55);
-    box-shadow: 0 14px 32px -12px rgba(33, 177, 255, 0.25);
 }
 
 .promo-copy {
@@ -195,10 +180,6 @@
     transition: border-color 0.22s var(--ease), box-shadow 0.22s var(--ease);
 }
 
-.bottom-sheet:hover {
-    border-color: rgba(var(--spot-rgb), 0.48);
-}
-
 .sheet-handle {
     width: 38px;
     height: 4px;
@@ -216,10 +197,6 @@
     box-shadow: var(--shadow-offset);
     padding: 22px 24px;
     transition: border-color 0.22s var(--ease);
-}
-
-.surface-sheet:hover {
-    border-color: rgba(33, 177, 255, 0.28);
 }
 
 /* ==================== SECTIONS & HEADINGS ==================== */
@@ -439,10 +416,6 @@
     margin: 0 -10px;
     border-radius: var(--radius-sm);
     transition: background-color 0.16s var(--ease), transform 0.16s var(--ease);
-}
-
-.ledger-row:hover {
-    background-color: rgba(33, 177, 255, 0.06);
 }
 
 .ledger-row + .ledger-row {

@@ -443,7 +443,6 @@
 
                 const fanTarget = (!isExpanded && isHoveringCards) ? 1 : 0;
                 const rearPeekTarget = (isExpanded && isHoveringCards && hoveredCardEl === backCheck) ? 1 : 0;
-                const glareTarget = isHoveringCards ? 0.78 : 0;
                 const nxTarget = isHoveringCards ? rawNX : 0;
                 const nyTarget = isHoveringCards ? rawNY : 0;
 
@@ -452,15 +451,6 @@
                 [env.rearPeek, env.vRearPeek] = smoothDamp(env.rearPeek, rearPeekTarget, env.vRearPeek, 0.11, dt);
                 [env.nx, env.vNx] = smoothDamp(env.nx, nxTarget, env.vNx, 0.13, dt);
                 [env.ny, env.vNy] = smoothDamp(env.ny, nyTarget, env.vNy, 0.13, dt);
-                [env.glare, env.vGlare] = smoothDamp(env.glare, glareTarget, env.vGlare, 0.14, dt);
-
-                const glareX = ((env.nx + 0.5) * 100).toFixed(1) + '%';
-                const glareY = ((env.ny + 0.5) * 100).toFixed(1) + '%';
-                cardEls.forEach((c) => {
-                    c.style.setProperty('--glare-x', glareX);
-                    c.style.setProperty('--glare-y', glareY);
-                    c.style.setProperty('--glare-opacity', env.glare.toFixed(3));
-                });
 
                 const { targets, stageExpandTarget, backEl } = computeTargetsFromEnvelopes();
                 let settled = true;
@@ -470,7 +460,6 @@
                     Math.abs(stageExpandTarget - env.expand) > 0.05 ||
                     Math.abs(fanTarget - env.fan) > 0.002 ||
                     Math.abs(rearPeekTarget - env.rearPeek) > 0.002 ||
-                    Math.abs(glareTarget - env.glare) > 0.003 ||
                     Math.abs(nxTarget - env.nx) > 0.002 ||
                     Math.abs(nyTarget - env.ny) > 0.002
                 ) {

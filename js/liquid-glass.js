@@ -564,54 +564,8 @@
         });
     }
 
-    function initSpecularPointerTracking() {
-        const SPECULAR_SELECTOR =
-            '.sub-card, .promo-banner, .surface-sheet, .bottom-sheet, .btn-secondary, .privacy-toggle, .nav-item, .sidebar-user';
-
-        let activeSurface = null;
-        let pointerRaf = 0;
-        let lastEvent = null;
-
-        function applyPointerGleam() {
-            pointerRaf = 0;
-            if (!lastEvent || !activeSurface) return;
-            const rect = activeSurface.getBoundingClientRect();
-            if (!rect.width || !rect.height) return;
-            const x = lastEvent.clientX - rect.left;
-            const y = lastEvent.clientY - rect.top;
-            activeSurface.style.setProperty('--lg-x', `${x.toFixed(1)}px`);
-            activeSurface.style.setProperty('--lg-y', `${y.toFixed(1)}px`);
-        }
-
-        document.addEventListener('pointermove', (e) => {
-            if (e.pointerType === 'touch') return;
-            const surface = e.target.closest ? e.target.closest(SPECULAR_SELECTOR) : null;
-
-            if (surface !== activeSurface) {
-                if (activeSurface) activeSurface.classList.remove('lg-hovered');
-                activeSurface = surface;
-                if (activeSurface) activeSurface.classList.add('lg-hovered');
-            }
-
-            if (activeSurface) {
-                lastEvent = e;
-                if (!pointerRaf) {
-                    pointerRaf = window.requestAnimationFrame(applyPointerGleam);
-                }
-            }
-        }, { passive: true });
-
-        document.addEventListener('pointerleave', () => {
-            if (activeSurface) {
-                activeSurface.classList.remove('lg-hovered');
-                activeSurface = null;
-            }
-        }, { passive: true });
-    }
-
     function init() {
         initMovingCardWaveBackdrop();
-        initSpecularPointerTracking();
         window.requestAnimationFrame(enableAllGlass);
 
         document.querySelectorAll('input[name="payments-tab"], #notif-toggle, #mobile-nav-toggle').forEach((ctrl) => {

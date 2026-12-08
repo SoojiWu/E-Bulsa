@@ -270,19 +270,9 @@
     opacity: 0.92;
 }
 
-/* Specular Glare Overlay (Cursor-Reactive) */
+/* Specular Glare Overlay Disabled */
 .card-glare {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-    opacity: var(--glare-opacity, 0);
-    background: radial-gradient(
-        circle 260px at var(--glare-x, 50%) var(--glare-y, 25%),
-        rgba(140, 232, 255, 0.24) 0%,
-        rgba(255, 255, 255, 0.06) 46%,
-        transparent 74%
-    );
+    display: none;
 }
 
 /* Frozen Card Veil */
