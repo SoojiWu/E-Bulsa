@@ -12,6 +12,9 @@
     <link rel="stylesheet" href="../css/pages/payments.css">
 </head>
 <body>
+    <div class="ebulsa-splash" aria-hidden="true">
+        <img src="../assets/logo-ebulsa.svg" alt="">
+    </div>
     <input type="checkbox" id="mobile-nav-toggle" class="state-control" aria-label="Toggle Navigation Menu">
     <input type="checkbox" id="privacy-balance-toggle" class="state-control" aria-label="Hide Pocket Balances">
     <input type="checkbox" id="notif-toggle" class="state-control" aria-label="Toggle Alerts Sheet">
@@ -90,10 +93,10 @@
 
             <div class="sidebar-footer">
                 <a href="account.html" class="sidebar-user">
-                    <span class="user-initials">AR</span>
+                    <span class="user-initials">EB</span>
                     <span class="user-copy">
-                        <strong>Alex Rivera</strong>
-                        <small>@alex.ebulsa</small>
+                        <strong>E-Bulsa User</strong>
+                        <small>@user.ebulsa</small>
                     </span>
                 </a>
             </div>
@@ -125,7 +128,7 @@
                     <div class="notif-wrap">
                         <label for="notif-toggle" class="icon-btn" title="Notifications">
                             <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            <span class="notif-badge">2</span>
+                            <span class="notif-badge" style="display:none;">0</span>
                         </label>
 
                         <div class="notif-sheet" role="region" aria-label="Notifications">
@@ -134,12 +137,8 @@
                                 <a href="activity.html" class="text-link">Activity</a>
                             </div>
                             <div class="notif-item">
-                                <strong>+&#8369;4,500.00 received</strong>
-                                <small>Maya Rivera &middot; Dec 01</small>
-                            </div>
-                            <div class="notif-item">
-                                <strong>Meralco due Dec 08</strong>
-                                <small>&#8369;3,840.50 scheduled</small>
+                                <strong>No alerts yet</strong>
+                                <small>Your E-Bulsa activity will appear here.</small>
                             </div>
                         </div>
                     </div>
@@ -164,7 +163,7 @@
                         <label for="pay-tab-bills" class="tab-label" id="bills">
                             <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h6v6h-6z"/></svg>
                             <span>Bills &amp; QR</span>
-                            <span class="inline-badge">2</span>
+                            <span class="inline-badge" style="display:none;">0</span>
                         </label>
                         <label for="pay-tab-fund" class="tab-label" id="funding">
                             <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg>
@@ -179,7 +178,7 @@
                                 <div class="field">
                                     <label for="recipient">Recipient</label>
                                     <div class="input-box">
-                                        <input type="text" id="recipient" value="0917 890 4421 · @maya.ebulsa" placeholder="Mobile or @username">
+                                        <input type="text" id="recipient" value="" placeholder="Mobile or @username">
                                     </div>
                                 </div>
 
@@ -188,7 +187,7 @@
                                         <label for="send-amount">Amount</label>
                                         <div class="input-box">
                                             <span class="input-prefix">&#8369;</span>
-                                            <input type="text" id="send-amount" value="1,500.00" inputmode="decimal">
+                                            <input type="text" id="send-amount" value="0.00" inputmode="decimal">
                                             <span class="input-unit">PHP</span>
                                         </div>
                                     </div>
@@ -207,7 +206,7 @@
                                 <div class="field">
                                     <label for="transfer-note">Note</label>
                                     <div class="input-box">
-                                        <input type="text" id="transfer-note" value="Dinner split" placeholder="Optional">
+                                        <input type="text" id="transfer-note" value="" placeholder="Optional">
                                     </div>
                                 </div>
 
@@ -216,7 +215,7 @@
                                     <strong>&#8369;0.00</strong>
                                 </div>
 
-                                <button type="button" class="btn-primary btn-full">Send &#8369;1,500.00</button>
+                                <button type="button" class="btn-primary btn-full">Send &#8369;0.00</button>
                             </form>
 
                             <aside class="bottom-sheet sub-accent--cyan" aria-label="Recent Contacts">
@@ -230,27 +229,27 @@
                                             <strong>Maya Rivera</strong>
                                             <small>0917 890 4421 &middot; @maya.ebulsa</small>
                                         </div>
-                                        <span class="status-text">&#8369;1,500</span>
+                                        <span class="status-text">&#8369;0.00</span>
                                     </li>
                                     <li class="contact-row">
                                         <div>
                                             <strong>Jordan Lee</strong>
                                             <small>0918 412 9083 &middot; @jordan.ebulsa</small>
                                         </div>
-                                        <span class="status-text">&#8369;850</span>
+                                        <span class="status-text">&#8369;0.00</span>
                                     </li>
                                     <li class="contact-row">
                                         <div>
                                             <strong>Sam Kim</strong>
                                             <small>0995 304 1172 &middot; @sam.ebulsa</small>
                                         </div>
-                                        <span class="status-text">&#8369;2,200</span>
+                                        <span class="status-text">&#8369;0.00</span>
                                     </li>
                                 </ul>
 
                                 <div class="request-link-block">
                                     <small>Request link</small>
-                                    <code class="request-link-code">ebulsa.ph/pay/alex</code>
+                                    <code class="request-link-code">ebulsa.ph/pay/user</code>
                                 </div>
                             </aside>
                         </div>
@@ -262,7 +261,7 @@
                             <div class="surface-sheet section-block">
                                 <div class="section-head">
                                     <h2>Saved billers</h2>
-                                    <span class="section-sub">2 due</span>
+                                    <span class="section-sub">0 due</span>
                                 </div>
                                 <ul class="ledger-list">
                                     <li class="ledger-row">
@@ -271,7 +270,7 @@
                                             <small>CAN &bull;&bull;6041 &middot; Due Dec 08</small>
                                         </div>
                                         <div class="ledger-right">
-                                            <span class="amount sensitive-figure">&#8369;3,840.50</span>
+                                            <span class="amount sensitive-figure">&#8369;0.00</span>
                                             <button type="button" class="btn-primary btn-sm">Pay</button>
                                         </div>
                                     </li>
@@ -281,7 +280,7 @@
                                             <small>Acct &bull;&bull;1192 &middot; Due Dec 10</small>
                                         </div>
                                         <div class="ledger-right">
-                                            <span class="amount sensitive-figure">&#8369;1,699.00</span>
+                                            <span class="amount sensitive-figure">&#8369;0.00</span>
                                             <button type="button" class="btn-primary btn-sm">Pay</button>
                                         </div>
                                     </li>
@@ -291,7 +290,7 @@
                                             <small>0917 555 0192 &middot; Go+99</small>
                                         </div>
                                         <div class="ledger-right">
-                                            <span class="amount">&#8369;99.00</span>
+                                            <span class="amount">&#8369;0.00</span>
                                             <button type="button" class="btn-secondary btn-sm">Buy</button>
                                         </div>
                                     </li>
@@ -301,21 +300,26 @@
                                             <small>Acct &bull;&bull;8320</small>
                                         </div>
                                         <div class="ledger-right">
-                                            <span class="status-text status-text--accent">Paid</span>
+                                            <span class="amount sensitive-figure">&#8369;0.00</span>
+                                            <button type="button" class="btn-primary btn-sm">Pay</button>
                                         </div>
                                     </li>
                                 </ul>
                             </div>
 
-                            <aside class="bottom-sheet sub-accent--yellow" aria-label="QR Ph Code">
+                            <aside class="bottom-sheet sub-accent--yellow" aria-label="E-Bulsa Website QR Code">
                                 <div class="sheet-handle" aria-hidden="true"></div>
-                                <h2>QR Ph</h2>
-                                <svg class="qr-code-svg" viewBox="0 0 29 29" fill="#0E1116" aria-label="QR Ph code for @alex.ebulsa">
-                                    <path d="M1 1h7v7H1V1zm1 1v5h5V2H2zm1 1h3v3H3V3zm18-2h7v7h-7V1zm1 1v5h5V2h-5zm1 1h3v3h-3V3zM1 21h7v7H1v-7zm1 1v5h5v-5H2zm1 1h3v3H3v-3z"/>
-                                    <path d="M10 1h2v2h-2V1zm4 0h3v2h-3V1zm-3 3h2v3h-2V4zm4 1h2v2h-2V5zm3-2h1v4h-1V3zM1 10h3v2H1v-2zm5 0h4v2H6v-2zm6-1h2v4h-2V9zm4 1h3v2h-3v-2zm5 0h2v3h-2v-3zm4 0h3v2h-3v-2zM2 14h2v2H2v-2zm4 0h2v4H6v-4zm4 1h3v2h-3v-2zm5-1h2v3h-2v-3zm4 1h2v2h-2v-2zm4 0h4v2h-4v-2zM1 18h3v1H1v-1zm9 1h2v3h-2v-3zm4-1h3v2h-3v-2zm5 1h2v2h-2v-2zm5-1h3v3h-3v-3zM10 23h3v2h-3v-2zm5-1h2v4h-2v-4zm4 1h2v2h-2v-2zm4 0h4v2h-4v-2zM11 26h2v2h-2v-2zm7 0h3v2h-3v-2zm5 0h2v2h-2v-2z"/>
-                                    <rect x="13" y="13" width="3" height="3" rx="0.6" fill="#FF218C"/>
-                                </svg>
-                                <p class="qr-caption">Receive from any QR Ph bank or wallet &middot; <strong>@alex.ebulsa</strong></p>
+                                <div class="section-head">
+                                    <h2>E-Bulsa Website QR</h2>
+                                    <span class="section-sub">Scannable</span>
+                                </div>
+                                <svg class="qr-code-svg" data-ebulsa-qr viewBox="0 0 29 29" aria-label="Scannable E-Bulsa Website QR Code"></svg>
+                                <p class="qr-caption">Official E-Bulsa web link &middot; <strong data-ebulsa-site-url>ebulsa.app</strong></p>
+                                <div class="qr-actions-row">
+                                    <button type="button" class="btn-secondary btn-sm" id="qr-copy-link-btn">Copy link</button>
+                                    <button type="button" class="btn-secondary btn-sm" id="qr-download-png-btn">Download QR</button>
+                                    <button type="button" class="btn-secondary btn-sm" id="qr-set-url-btn">Set URL</button>
+                                </div>
                             </aside>
                         </div>
                     </section>
@@ -367,7 +371,7 @@
                                 <div class="retail-ref-row">
                                     <div class="ledger-main">
                                         <strong>Over-the-counter barcode</strong>
-                                        <div class="retail-ref-code">8841 &middot; 2904 &middot; 1120</div>
+                                        <div class="retail-ref-code">0000 &middot; 0000 &middot; 0000</div>
                                         <small>7-Eleven &middot; Alfamart &middot; Cebuana</small>
                                     </div>
                                     <div class="barcode-lines" aria-hidden="true">
@@ -385,6 +389,10 @@
     </div>
 
     <script src="../js/liquid-glass.js"></script>
-    <script src="../js/script.js"></script>
+    <script src="../js/core/wallet-store.js"></script>
+    <script src="../js/components/splash-loader.js"></script>
+    <script src="../js/components/qr-generator.js"></script>
+    <script src="../js/components/shell-ui.js"></script>
+    <script src="../js/pages/payments.js"></script>
 </body>
 </html>

@@ -12,6 +12,9 @@
     <link rel="stylesheet" href="../css/pages/cards.css">
 </head>
 <body>
+    <div class="ebulsa-splash" aria-hidden="true">
+        <img src="../assets/logo-ebulsa.svg" alt="">
+    </div>
     <!-- Global & Card Controls -->
     <input type="checkbox" id="mobile-nav-toggle" class="state-control" aria-label="Toggle Navigation Menu">
     <input type="checkbox" id="privacy-balance-toggle" class="state-control" aria-label="Hide Pocket Balances">
@@ -95,10 +98,10 @@
 
             <div class="sidebar-footer">
                 <a href="account.html" class="sidebar-user">
-                    <span class="user-initials">AR</span>
+                    <span class="user-initials">EB</span>
                     <span class="user-copy">
-                        <strong>Alex Rivera</strong>
-                        <small>@alex.ebulsa</small>
+                        <strong>E-Bulsa User</strong>
+                        <small>@user.ebulsa</small>
                     </span>
                 </a>
             </div>
@@ -130,7 +133,7 @@
                     <div class="notif-wrap">
                         <label for="notif-toggle" class="icon-btn" title="Notifications">
                             <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            <span class="notif-badge">2</span>
+                            <span class="notif-badge" style="display:none;">0</span>
                         </label>
 
                         <div class="notif-sheet" role="region" aria-label="Notifications">
@@ -139,12 +142,8 @@
                                 <a href="activity.html" class="text-link">Activity</a>
                             </div>
                             <div class="notif-item">
-                                <strong>+&#8369;4,500.00 received</strong>
-                                <small>Maya Rivera &middot; Dec 01</small>
-                            </div>
-                            <div class="notif-item">
-                                <strong>Meralco due Dec 08</strong>
-                                <small>&#8369;3,840.50 scheduled</small>
+                                <strong>No alerts yet</strong>
+                                <small>Your E-Bulsa activity will appear here.</small>
                             </div>
                         </div>
                     </div>
@@ -163,11 +162,11 @@
                         <div class="card-switcher-bar" role="tablist" aria-label="Select Card">
                             <button type="button" class="card-switcher-pill is-active" data-select-card="physical" role="tab" aria-selected="true">
                                 <span class="pill-swatch pill-swatch--obsidian" aria-hidden="true"></span>
-                                <span>Physical &bull;&bull;1049</span>
+                                <span>Physical &bull;&bull;0000</span>
                             </button>
                             <button type="button" class="card-switcher-pill" data-select-card="virtual" role="tab" aria-selected="false">
                                 <span class="pill-swatch pill-swatch--cyan" aria-hidden="true"></span>
-                                <span>Virtual &bull;&bull;8842</span>
+                                <span>Virtual &bull;&bull;0000</span>
                             </button>
                         </div>
 
@@ -180,7 +179,7 @@
                                 <div class="wallet-stack-sizer" aria-hidden="true"></div>
 
                                 <!-- Card 1: Electric Azure Virtual Debit Card -->
-                                <article class="ebulsa-card wallet-stack-card" data-card-id="virtual" data-card-title="Virtual Debit · ••8842" data-card-sub="Online &amp; Tap-to-Pay" data-slot="back" aria-label="E-Bulsa Virtual Debit Card">
+                                <article class="ebulsa-card wallet-stack-card" data-card-id="virtual" data-card-title="Virtual Debit · ••0000" data-card-sub="Online &amp; Tap-to-Pay" data-slot="back" aria-label="E-Bulsa Virtual Debit Card">
                                     <span class="card-glare" aria-hidden="true"></span>
 
                                     <div class="ebulsa-card-row">
@@ -223,14 +222,14 @@
                                         <span class="card-type-label card-type-label--virtual">Virtual Card</span>
                                     </div>
 
-                                    <p class="card-number card-number--masked">4921 &nbsp;&bull;&bull;&bull;&bull; &nbsp;&bull;&bull;&bull;&bull; &nbsp;8842</p>
-                                    <p class="card-number card-number--revealed">4921 &nbsp;8410 &nbsp;3296 &nbsp;8842</p>
+                                    <p class="card-number card-number--masked">4921 &nbsp;&bull;&bull;&bull;&bull; &nbsp;&bull;&bull;&bull;&bull; &nbsp;0000</p>
+                                    <p class="card-number card-number--revealed">4921 &nbsp;0000 &nbsp;0000 &nbsp;0000</p>
 
                                     <div class="ebulsa-card-row">
                                         <div class="card-meta-group">
                                             <div class="card-meta-item">
                                                 <small>Cardholder</small>
-                                                <span>ALEX RIVERA</span>
+                                                <span>E-BULSA USER</span>
                                             </div>
                                             <div class="card-meta-item">
                                                 <small>Expires</small>
@@ -239,7 +238,7 @@
                                             <div class="card-meta-item">
                                                 <small>CVV</small>
                                                 <span class="card-cvv-value--masked">&bull;&bull;&bull;</span>
-                                                <span class="card-cvv-value--revealed">739</span>
+                                                <span class="card-cvv-value--revealed">000</span>
                                             </div>
                                         </div>
 
@@ -256,7 +255,7 @@
                                 </article>
 
                                 <!-- Card 2: Iconic Midnight Sapphire Physical Card -->
-                                <article class="ebulsa-card ebulsa-card--obsidian wallet-stack-card" data-card-id="physical" data-card-title="Physical Debit · ••1049" data-card-sub="BancNet &amp; Visa ATMs" data-slot="front" aria-label="Physical E-Bulsa Card">
+                                <article class="ebulsa-card ebulsa-card--obsidian wallet-stack-card" data-card-id="physical" data-card-title="Physical Debit · ••0000" data-card-sub="BancNet &amp; Visa ATMs" data-slot="front" aria-label="Physical E-Bulsa Card">
                                     <span class="card-glare" aria-hidden="true"></span>
 
                                     <div class="ebulsa-card-row">
@@ -289,14 +288,14 @@
                                         <span class="card-type-label card-type-label--physical">Physical Card</span>
                                     </div>
 
-                                    <p class="card-number card-number--masked">5380 &nbsp;&bull;&bull;&bull;&bull; &nbsp;&bull;&bull;&bull;&bull; &nbsp;1049</p>
-                                    <p class="card-number card-number--revealed">5380 &nbsp;6120 &nbsp;9844 &nbsp;1049</p>
+                                    <p class="card-number card-number--masked">5380 &nbsp;&bull;&bull;&bull;&bull; &nbsp;&bull;&bull;&bull;&bull; &nbsp;0000</p>
+                                    <p class="card-number card-number--revealed">5380 &nbsp;0000 &nbsp;0000 &nbsp;0000</p>
 
                                     <div class="ebulsa-card-row">
                                         <div class="card-meta-group">
                                             <div class="card-meta-item">
                                                 <small>Cardholder</small>
-                                                <span>ALEX RIVERA</span>
+                                                <span>E-BULSA USER</span>
                                             </div>
                                             <div class="card-meta-item">
                                                 <small>Expires</small>
@@ -305,7 +304,7 @@
                                             <div class="card-meta-item">
                                                 <small>CVV</small>
                                                 <span class="card-cvv-value--masked">&bull;&bull;&bull;</span>
-                                                <span class="card-cvv-value--revealed">418</span>
+                                                <span class="card-cvv-value--revealed">000</span>
                                             </div>
                                         </div>
 
@@ -327,7 +326,7 @@
                     <!-- ==================== RIGHT: SYNCED ACTIVE CARD CONTROLS ==================== -->
                     <div class="cards-controls-column">
                         <div class="active-card-head">
-                            <h2 data-active-card-title>Physical Debit &middot; &bull;&bull;1049</h2>
+                            <h2 data-active-card-title>Physical Debit &middot; &bull;&bull;0000</h2>
                             <span data-active-card-sub>BancNet &amp; Visa ATMs</span>
                         </div>
 
@@ -360,9 +359,9 @@
                             <div class="range-row">
                                 <div class="range-head">
                                     <span>Monthly limit</span>
-                                    <strong class="sensitive-figure" data-range-output="virtual-limit">&#8369;35,000 / &#8369;100,000</strong>
+                                    <strong class="sensitive-figure" data-range-output="virtual-limit">&#8369;0 / &#8369;100,000</strong>
                                 </div>
-                                <input type="range" min="5000" max="100000" step="1000" value="35000" data-range-id="virtual-limit" data-range-suffix=" / ₱100,000" aria-label="Monthly spend limit">
+                                <input type="range" min="0" max="100000" step="1000" value="0" data-range-id="virtual-limit" data-range-suffix=" / ₱100,000" aria-label="Monthly spend limit">
                             </div>
                         </div>
 
@@ -403,9 +402,9 @@
                             <div class="range-row">
                                 <div class="range-head">
                                     <span>Daily ATM cap</span>
-                                    <strong class="sensitive-figure" data-range-output="physical-limit">&#8369;20,000 / &#8369;50,000</strong>
+                                    <strong class="sensitive-figure" data-range-output="physical-limit">&#8369;0 / &#8369;50,000</strong>
                                 </div>
-                                <input type="range" min="2000" max="50000" step="1000" value="20000" data-range-id="physical-limit" data-range-suffix=" / ₱50,000" aria-label="Daily ATM withdrawal cap">
+                                <input type="range" min="0" max="50000" step="1000" value="0" data-range-id="physical-limit" data-range-suffix=" / ₱50,000" aria-label="Daily ATM withdrawal cap">
                             </div>
                         </div>
                     </div>
@@ -423,6 +422,11 @@
     </div>
 
     <script src="../js/liquid-glass.js"></script>
-    <script src="../js/script.js"></script>
+    <script src="../js/core/wallet-store.js"></script>
+    <script src="../js/components/splash-loader.js"></script>
+    <script src="../js/components/qr-generator.js"></script>
+    <script src="../js/components/shell-ui.js"></script>
+    <script src="../js/components/wallet-cards.js"></script>
+    <script src="../js/pages/cards.js"></script>
 </body>
 </html>

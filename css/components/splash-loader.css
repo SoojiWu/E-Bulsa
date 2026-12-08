@@ -1,0 +1,333 @@
+/* ==========================================================================
+   E-Bulsa — Kinetic Brand Loading Screen & Circle Iris Portal Reveal
+   • Animates the official E-Bulsa Squircle, Gold EMV Chip, Swoosh & Wordmark
+   • Punches a 60fps expanding Circular Iris Portal with a glowing Cyan Ring
+   ========================================================================== */
+
+.ebulsa-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    background:
+        radial-gradient(circle 460px at 50% 48%, rgba(22, 132, 255, 0.24) 0%, rgba(7, 28, 86, 0.14) 48%, transparent 76%),
+        radial-gradient(circle at 76% 20%, rgba(40, 212, 255, 0.18), transparent 48%),
+        radial-gradient(circle at 22% 80%, rgba(13, 98, 242, 0.22), transparent 52%),
+        linear-gradient(145deg, #010410 0%, #030B26 52%, #020618 100%);
+    color: #F7FBFF;
+    overflow: hidden;
+    pointer-events: auto;
+    /* Override legacy fade-out from reset.css so JS Circle Iris Reveal controls dismissal */
+    animation: none !important;
+    --iris-x: 50%;
+    --iris-y: 50%;
+    --iris-r: 0px;
+}
+
+.ebulsa-splash::after {
+    display: none !important;
+}
+
+.ebulsa-splash.is-iris-opening {
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(
+        circle at var(--iris-x) var(--iris-y),
+        transparent calc(var(--iris-r) - 1px),
+        #000000 calc(var(--iris-r) + 2px)
+    );
+    mask-image: radial-gradient(
+        circle at var(--iris-x) var(--iris-y),
+        transparent calc(var(--iris-r) - 1px),
+        #000000 calc(var(--iris-r) + 2px)
+    );
+}
+
+.ebulsa-splash.is-hidden {
+    display: none !important;
+}
+
+/* Ambient Orbital Pulse Rings Behind E-Bulsa Lockup */
+.ebulsa-splash-orbit {
+    position: absolute;
+    width: 340px;
+    height: 340px;
+    border-radius: 50%;
+    border: 1px solid rgba(112, 226, 255, 0.18);
+    box-shadow:
+        0 0 60px rgba(18, 124, 255, 0.16),
+        inset 0 0 40px rgba(40, 212, 255, 0.08);
+    animation: ebOrbitPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+    pointer-events: none;
+}
+
+.ebulsa-splash-orbit--outer {
+    width: 520px;
+    height: 520px;
+    border-color: rgba(56, 188, 255, 0.10);
+    animation-duration: 2.8s;
+    animation-direction: alternate-reverse;
+}
+
+@keyframes ebOrbitPulse {
+    0%   { transform: scale(0.92) rotate(0deg); opacity: 0.45; }
+    100% { transform: scale(1.06) rotate(12deg); opacity: 0.90; }
+}
+
+/* Main Kinetic SVG Brand Stage */
+.ebulsa-splash-stage {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
+}
+
+.ebulsa-splash.is-iris-opening .ebulsa-splash-stage {
+    transform: scale(1.10);
+    opacity: 0;
+}
+
+.ebulsa-kinetic-svg {
+    width: min(330px, 78vw);
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 18px 38px rgba(1, 6, 24, 0.78));
+}
+
+/* Staggered Vector Part Animations */
+.eb-k-squircle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ebSquirclePop 0.68s cubic-bezier(0.18, 1.15, 0.36, 1) both;
+}
+
+.eb-k-monogram {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ebMonogramRise 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.eb-k-chip {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ebChipSnap 0.54s cubic-bezier(0.18, 1.28, 0.36, 1) 0.28s both;
+}
+
+.eb-k-swoosh {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: ebSwooshSweep 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+.eb-k-letter {
+    opacity: 0;
+    animation: ebLetterReveal 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--d, 0.32s);
+}
+
+.eb-k-arc {
+    clip-path: inset(0 100% 0 0);
+    animation: ebArcDraw 0.66s cubic-bezier(0.22, 1, 0.36, 1) 0.56s forwards;
+}
+
+.eb-k-dot {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: ebDotDrop 0.52s cubic-bezier(0.18, 1.35, 0.36, 1) 0.82s forwards;
+}
+
+@keyframes ebSquirclePop {
+    0%   { opacity: 0; transform: scale(0.54) rotate(-8deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes ebMonogramRise {
+    0%   { opacity: 0; transform: translateY(12px) scale(0.88); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ebChipSnap {
+    0%   { opacity: 0; transform: scale(0.2) rotate(-18deg); filter: brightness(1.8); }
+    70%  { opacity: 1; filter: brightness(1.35); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); filter: brightness(1); }
+}
+
+@keyframes ebSwooshSweep {
+    0%   { opacity: 0; transform: scaleX(0.25) translateX(-14px); }
+    100% { opacity: 1; transform: scaleX(1) translateX(0); }
+}
+
+@keyframes ebLetterReveal {
+    0%   { opacity: 0; transform: translate(0, 18px); }
+    100% { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes ebArcDraw {
+    0%   { clip-path: inset(0 100% 0 0); opacity: 0.3; }
+    100% { clip-path: inset(0 0% 0 0); opacity: 1; }
+}
+
+@keyframes ebDotDrop {
+    0%   { opacity: 0; transform: translateY(-16px) scale(0.3); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Liquid Progress Track & Status Label */
+.ebulsa-splash-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.ebulsa-splash-bar {
+    width: 148px;
+    height: 3.5px;
+    border-radius: 999px;
+    background: rgba(140, 224, 255, 0.14);
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(1, 6, 24, 0.6);
+}
+
+.ebulsa-splash-bar-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0D62F2 0%, #28D4FF 55%, #FFE047 100%);
+    transform-origin: left center;
+    animation: ebBarFill 1.18s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+@keyframes ebBarFill {
+    0%   { transform: scaleX(0.04); }
+    100% { transform: scaleX(1); }
+}
+
+.ebulsa-splash-caption {
+    font-family: var(--font-display);
+    font-size: 0.71rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(182, 224, 255, 0.68);
+    animation: ebCaptionFade 0.5s ease 0.35s both;
+}
+
+@keyframes ebCaptionFade {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Glowing Cyan Shockwave Ring Riding the Circle Iris Portal Edge! */
+.ebulsa-iris-ring {
+    position: fixed;
+    left: var(--iris-x, 50%);
+    top: var(--iris-y, 50%);
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    border: 2.5px solid rgba(140, 244, 255, 0.90);
+    box-shadow:
+        0 0 36px 4px rgba(40, 212, 255, 0.62),
+        inset 0 0 28px 2px rgba(40, 212, 255, 0.42);
+    pointer-events: none;
+    z-index: 10000;
+    opacity: 0;
+}
+
+.ebulsa-iris-ring.is-active {
+    opacity: 1;
+}
+
+/* Outbound Circle Wipe Portal (on Login / Sign Up / Logout click) */
+.ebulsa-circle-wipe {
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    pointer-events: all;
+    background:
+        radial-gradient(circle at var(--wipe-x, 50%) var(--wipe-y, 50%), rgba(40, 212, 255, 0.26) 0%, transparent 52%),
+        linear-gradient(145deg, #010410 0%, #041036 54%, #020618 100%);
+    clip-path: circle(0px at var(--wipe-x, 50%) var(--wipe-y, 50%));
+    transition: clip-path 0.62s cubic-bezier(0.65, 0, 0.35, 1);
+    display: grid;
+    place-items: center;
+}
+
+.ebulsa-circle-wipe.is-expanding {
+    clip-path: circle(150vmax at var(--wipe-x, 50%) var(--wipe-y, 50%));
+}
+
+.ebulsa-circle-wipe img {
+    height: 52px;
+    width: auto;
+    opacity: 0;
+    transform: scale(0.88);
+    transition: opacity 0.28s ease 0.18s, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+}
+
+.ebulsa-circle-wipe.is-expanding img {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* ==================== CONNECTED GLASS DIALOG & ZERO-STATE HELPERS ==================== */
+.ebulsa-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: rgba(1, 5, 20, 0.62);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    animation: ebModalFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ebulsa-modal-backdrop.is-closing {
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.ebulsa-modal-card {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    background: linear-gradient(155deg, rgba(16, 68, 174, 0.46) 0%, rgba(3, 12, 42, 0.86) 100%) !important;
+    border: 1px solid rgba(196, 244, 255, 0.48) !important;
+    box-shadow:
+        0 28px 60px -12px rgba(1, 5, 20, 0.88),
+        inset 1.5px 1.5px 2px rgba(232, 252, 255, 0.68) !important;
+}
+
+.ebulsa-modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+@keyframes ebModalFadeIn {
+    from { opacity: 0; transform: scale(0.97); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+.qr-actions-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}

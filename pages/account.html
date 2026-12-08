@@ -12,6 +12,9 @@
     <link rel="stylesheet" href="../css/pages/account.css">
 </head>
 <body>
+    <div class="ebulsa-splash" aria-hidden="true">
+        <img src="../assets/logo-ebulsa.svg" alt="">
+    </div>
     <input type="checkbox" id="mobile-nav-toggle" class="state-control" aria-label="Toggle Navigation Menu">
     <input type="checkbox" id="privacy-balance-toggle" class="state-control" aria-label="Hide Pocket Balances">
     <input type="checkbox" id="notif-toggle" class="state-control" aria-label="Toggle Alerts Sheet">
@@ -90,10 +93,10 @@
 
             <div class="sidebar-footer">
                 <a href="account.html" class="sidebar-user">
-                    <span class="user-initials">AR</span>
+                    <span class="user-initials">EB</span>
                     <span class="user-copy">
-                        <strong>Alex Rivera</strong>
-                        <small>@alex.ebulsa</small>
+                        <strong>E-Bulsa User</strong>
+                        <small>@user.ebulsa</small>
                     </span>
                 </a>
             </div>
@@ -125,7 +128,7 @@
                     <div class="notif-wrap">
                         <label for="notif-toggle" class="icon-btn" title="Notifications">
                             <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            <span class="notif-badge">2</span>
+                            <span class="notif-badge" style="display:none;">0</span>
                         </label>
 
                         <div class="notif-sheet" role="region" aria-label="Notifications">
@@ -134,12 +137,8 @@
                                 <a href="activity.html" class="text-link">Activity</a>
                             </div>
                             <div class="notif-item">
-                                <strong>+&#8369;4,500.00 received</strong>
-                                <small>Maya Rivera &middot; Dec 01</small>
-                            </div>
-                            <div class="notif-item">
-                                <strong>Meralco due Dec 08</strong>
-                                <small>&#8369;3,840.50 scheduled</small>
+                                <strong>No alerts yet</strong>
+                                <small>Your E-Bulsa activity will appear here.</small>
                             </div>
                         </div>
                     </div>
@@ -149,15 +148,15 @@
             <main class="page-main">
                 <div class="page-header">
                     <h1>Account</h1>
-                    <button type="button" class="btn-primary">Contact support</button>
+                    <div class="qr-actions-row"><button type="button" class="btn-secondary" id="logout-btn">Log out</button><button type="button" class="btn-primary" id="contact-support-btn">Contact support</button></div>
                 </div>
 
                 <!-- ==================== PROFILE CARD ==================== -->
                 <section class="sub-card sub-accent--cyan" aria-label="Profile">
                     <div class="account-brand-strip">
                         <div class="account-identity">
-                            <h2>Alex Rivera</h2>
-                            <p>@alex.ebulsa &middot; 0917 890 4421 &middot; Verified</p>
+                            <h2>E-Bulsa User</h2>
+                            <p>@user.ebulsa &middot; 0900 000 0000 &middot; Verified</p>
                         </div>
                         <img src="../assets/logo-ebulsa.svg" alt="E-Bulsa" class="brand-plate-img">
                     </div>
@@ -165,11 +164,11 @@
                     <dl class="profile-dl">
                         <div>
                             <dt>Pocket ID</dt>
-                            <dd class="mono-value">EB9f2e8a41c09b3e77d</dd>
+                            <dd class="mono-value">EB00000000000000000</dd>
                         </div>
                         <div>
                             <dt>Tier</dt>
-                            <dd>Verified &middot; &#8369;500,000/mo</dd>
+                            <dd>Verified &middot; &#8369;0.00 maintenance</dd>
                         </div>
                         <div>
                             <dt>Trusted devices</dt>
@@ -212,9 +211,9 @@
                         <div class="range-row">
                             <div class="range-head">
                                 <span>Daily transfer cap</span>
-                                <strong class="sensitive-figure">&#8369;50,000 / day</strong>
+                                <strong class="sensitive-figure">&#8369;0 / day</strong>
                             </div>
-                            <input type="range" min="5000" max="100000" step="1000" value="50000" data-range-suffix=" / day" aria-label="Daily transfer cap">
+                            <input type="range" min="0" max="100000" step="1000" value="0" data-range-suffix=" / day" aria-label="Daily transfer cap">
                         </div>
                     </div>
                 </section>
@@ -224,28 +223,18 @@
                     <div class="sheet-handle" aria-hidden="true"></div>
                     <div class="section-head">
                         <h2>Disputes</h2>
-                        <span class="section-sub">1 open</span>
+                        <span class="section-sub">0 open</span>
                     </div>
 
                     <ul class="ledger-list">
                         <li class="ledger-row">
                             <div class="ledger-main">
-                                <strong>#DSP-4091 &middot; Duplicate terminal charge</strong>
-                                <small>Nov 29 &middot; Beep Transit</small>
+                                <strong>No open disputes</strong>
+                                <small>Reported transactions from Activity appear here</small>
                             </div>
                             <div class="ledger-right">
-                                <span class="status-text status-text--accent">Provisional credit</span>
-                                <span class="amount sensitive-figure">&#8369;185.00</span>
-                            </div>
-                        </li>
-                        <li class="ledger-row">
-                            <div class="ledger-main">
-                                <strong>#DSP-4058 &middot; OTC cash-in delay</strong>
-                                <small>Nov 14 &middot; Refunded</small>
-                            </div>
-                            <div class="ledger-right">
-                                <span class="status-text">Resolved</span>
-                                <span class="amount sensitive-figure">&#8369;2,000.00</span>
+                                <span class="status-text">All clear</span>
+                                <span class="amount sensitive-figure">&#8369;0.00</span>
                             </div>
                         </li>
                     </ul>
@@ -255,6 +244,10 @@
     </div>
 
     <script src="../js/liquid-glass.js"></script>
-    <script src="../js/script.js"></script>
+    <script src="../js/core/wallet-store.js"></script>
+    <script src="../js/components/splash-loader.js"></script>
+    <script src="../js/components/qr-generator.js"></script>
+    <script src="../js/components/shell-ui.js"></script>
+    <script src="../js/pages/account.js"></script>
 </body>
 </html>

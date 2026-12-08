@@ -1,0 +1,209 @@
+/* ==========================================================================
+   Page: Standard Login & Sign Up (pages/auth.html)
+   • Fits cleanly within 100dvh with zero vertical scrolling on desktop/laptops
+   ========================================================================== */
+
+html:has(.auth-shell),
+body:has(.auth-shell) {
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.app-shell.auth-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+}
+
+.auth-center-wrap {
+    position: relative;
+    z-index: 1;
+    height: 100dvh;
+    width: 100%;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 460px;
+    padding: 22px 26px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.auth-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+}
+
+.auth-logo {
+    height: 34px;
+    width: auto;
+    margin-bottom: 2px;
+}
+
+.auth-header h1 {
+    font-family: var(--font-display);
+    font-size: 1.28rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #FFFFFF;
+}
+
+.auth-header p {
+    font-size: 0.81rem;
+    color: rgba(196, 220, 248, 0.74);
+}
+
+.auth-card .tabs-bar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 4px;
+}
+
+.auth-card button.tab-label {
+    background: transparent;
+    border: none;
+    appearance: none;
+    -webkit-appearance: none;
+    justify-content: center;
+    padding: 7px 12px;
+    font-size: 0.84rem;
+}
+
+.auth-card button.tab-label.is-active {
+    color: #FFFFFF;
+}
+
+.auth-form {
+    display: none;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.auth-form.is-active {
+    display: flex;
+}
+
+.auth-card .field {
+    gap: 4px;
+}
+
+.auth-card .field label {
+    font-size: 0.77rem;
+}
+
+.auth-card .field-row {
+    gap: 11px;
+}
+
+.auth-card .input-box {
+    height: 40px;
+    padding: 0 12px;
+}
+
+.auth-card .input-box input {
+    font-size: 0.87rem;
+}
+
+.auth-card .btn-primary.btn-full {
+    padding: 10px 20px;
+    margin-top: 2px;
+}
+
+.pw-toggle-btn {
+    background: transparent;
+    border: none;
+    padding: 0 2px;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: rgba(164, 224, 255, 0.82);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.pw-toggle-btn:hover {
+    color: #FFFFFF;
+}
+
+.auth-row-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.8rem;
+}
+
+.auth-remember {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: rgba(206, 226, 250, 0.82);
+    cursor: pointer;
+    user-select: none;
+}
+
+.auth-remember input {
+    width: 14px;
+    height: 14px;
+    accent-color: #21B1FF;
+    cursor: pointer;
+}
+
+button.text-link {
+    background: transparent;
+    border: none;
+    padding: 0;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.auth-feedback {
+    display: none;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.auth-feedback.is-error {
+    display: block;
+    background: rgba(255, 38, 118, 0.16);
+    border: 1px solid rgba(255, 112, 168, 0.52);
+    color: #FFD6E6;
+}
+
+.auth-switch-line {
+    text-align: center;
+    font-size: 0.8rem;
+    color: rgba(192, 216, 246, 0.74);
+}
+
+@media (max-height: 540px), (max-width: 520px) {
+    html:has(.auth-shell),
+    body:has(.auth-shell),
+    .app-shell.auth-shell {
+        height: auto;
+        overflow-y: auto;
+    }
+
+    .auth-center-wrap {
+        height: auto;
+        min-height: 100dvh;
+    }
+
+    .auth-card .field-row {
+        grid-template-columns: 1fr;
+    }
+}

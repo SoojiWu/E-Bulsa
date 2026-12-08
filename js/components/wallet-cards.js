@@ -1,30 +1,12 @@
-/* ==========================================================================
-   E-Bulsa — C² Analytical SmoothDamp Hover-Fan & 3D Wallet Stack Engine
-   • Frame-rate invariant Padé critically-damped springs (zero overshoot/jitter)
-   • Cascaded S-curve hover envelope (zero frame-1 jerk on hover in/out)
-   • Card-accurate hit bounds with hysteresis (empty stage padding never misfires)
-   • Left-pinned upward right-fan + Zero-overlap 3D click-to-focus shuffle
-   ========================================================================== */
-
-(() => {
+/*!
+ * E-Bulsa — Connected C² Analytical SmoothDamp Hover-Fan & 3D Wallet Stack Component
+ * • Frame-rate invariant Padé critically-damped springs (zero overshoot/jitter)
+ * • Synchronizes live cardholder name, last-4 digits, 16-digit PAN, CVV, active slot & frozen veil across pages
+ */
+(function (global) {
     'use strict';
 
-    // Keep interactive wallet animations active even when Windows "Animation effects" OS toggle is off
-    const isReduced = () => false;
-
-    const STORAGE_KEYS = {
-        privacy: 'ebulsa_hide_balances',
-        activeCard: 'ebulsa_active_card',
-        splashSeen: 'ebulsa_splash_seen'
-    };
-
-    const formatPHP = (num, decimals = 0) => {
-        const safe = Number.isFinite(num) ? num : 0;
-        return '\u20B1' + safe.toLocaleString('en-PH', {
-            minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals
-        });
-    };
+    const ACTIVE_CARD_KEY = 'ebulsa_active_card';
 
     const lerp = (a, b, t) => a + (b - a) * t;
     const sCurve = (t) => {
@@ -34,10 +16,6 @@
     const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
     const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-    /**
-     * Exact analytical critically-damped spring (Padé approximant).
-     * Unconditionally stable across 30Hz–240Hz with zero overshoot.
-     */
     function smoothDamp(current, target, velocity, smoothTime, dt) {
         const st = Math.max(0.0001, smoothTime);
         const omega = 2 / st;
@@ -50,117 +28,174 @@
         return [nextPos, nextVel];
     }
 
-    /* ==================== 1. SPLASH & PERSISTENT PREFERENCES ==================== */
-    function initSplashAndState() {
-        const splash = document.querySelector('.ebulsa-splash');
-        if (splash) {
-            try {
-                if (sessionStorage.getItem(STORAGE_KEYS.splashSeen) === '1' || isReduced()) {
-                    splash.style.display = 'none';
-                } else {
-                    sessionStorage.setItem(STORAGE_KEYS.splashSeen, '1');
-                    window.setTimeout(() => {
-                        splash.style.display = 'none';
-                    }, 1080);
-                }
-            } catch (_) {
-                window.setTimeout(() => {
-                    splash.style.display = 'none';
-                }, 1080);
-            }
-        }
-        const privacyToggle = document.getElementById('privacy-balance-toggle');
+    function formatMaskedPan(prefix, last4) {
+        return `${prefix} \u00A0\u2022\u2022\u2022\u2022 \u00A0\u2022\u2022\u2022\u2022 \u00A0${last4}`;
+    }
 
+    function formatRevealedPan(rawPan) {
+        const digits = String(rawPan || '').replace(/\D/g, '');
+        if (digits.length !== 16) return String(rawPan || '');
+        return `${digits.slice(0, 4)} \u00A0${digits.slice(4, 8)} \u00A0${digits.slice(8, 12)} \u00A0${digits.slice(12, 16)}`;
+    }
+
+    const stackControllers = [];
+
+    function syncExternalCardUI(frontCardId, sourceCardEl, persistToStore) {
         try {
-            if (privacyToggle) {
-                privacyToggle.checked = localStorage.getItem(STORAGE_KEYS.privacy) === '1';
-                privacyToggle.addEventListener('change', () => {
-                    try {
-                        localStorage.setItem(STORAGE_KEYS.privacy, privacyToggle.checked ? '1' : '0');
-                    } catch (_) { /* ignore */ }
-                });
+            localStorage.setItem(ACTIVE_CARD_KEY, frontCardId);
+        } catch (_) { /* ignore */ }
+
+        if (persistToStore && global.EBulsaStore) {
+            const u = global.EBulsaStore.getActiveUser();
+            if (u && u.cards && u.cards.activeCard !== frontCardId) {
+                global.EBulsaStore.updateCardSettings('activeCard', frontCardId);
             }
-        } catch (_) {
-            /* Storage unavailable */
-        }
-    }
-
-    /* ==================== 2. FLOATING TOAST FEEDBACK ==================== */
-    let toastEl = null;
-    let toastTimer = 0;
-
-    function showToast(message) {
-        if (!toastEl) {
-            toastEl = document.createElement('div');
-            toastEl.className = 'ebulsa-toast';
-            toastEl.setAttribute('role', 'status');
-            toastEl.setAttribute('aria-live', 'polite');
-            toastEl.innerHTML = '<span class="ebulsa-toast-dot" aria-hidden="true"></span><span class="ebulsa-toast-text"></span>';
-            document.body.appendChild(toastEl);
         }
 
-        const textNode = toastEl.querySelector('.ebulsa-toast-text');
-        if (textNode) {
-            textNode.textContent = message;
-        }
+        document.querySelectorAll('[data-select-card]').forEach((pill) => {
+            const match = pill.getAttribute('data-select-card') === frontCardId;
+            pill.classList.toggle('is-active', match);
+            pill.setAttribute('aria-selected', match ? 'true' : 'false');
+        });
 
-        window.clearTimeout(toastTimer);
-        toastEl.classList.add('is-visible');
-        toastTimer = window.setTimeout(() => {
-            toastEl.classList.remove('is-visible');
-        }, 2500);
-    }
+        document.querySelectorAll('[data-controls-for]').forEach((pane) => {
+            const match = pane.getAttribute('data-controls-for') === frontCardId;
+            pane.classList.toggle('is-active', match);
+        });
 
-    /* ==================== 3. C² SMOOTH HOVER-FAN & 3D WALLET STACK ==================== */
-    function initWalletStacks() {
-        const stacks = document.querySelectorAll('[data-wallet-stack]');
-        if (!stacks.length) return;
-
-        const switcherPills = document.querySelectorAll('[data-select-card]');
-        const controlPanes = document.querySelectorAll('[data-controls-for]');
         const activeTitleEl = document.querySelector('[data-active-card-title]');
         const activeSubEl = document.querySelector('[data-active-card-sub]');
         const activeCaptionEls = document.querySelectorAll('[data-active-card-caption]');
 
-        let savedCardId = 'physical';
-        try {
-            const stored = localStorage.getItem(STORAGE_KEYS.activeCard);
-            if (stored === 'virtual' || stored === 'physical') {
-                savedCardId = stored;
+        if (sourceCardEl) {
+            const title = sourceCardEl.getAttribute('data-card-title');
+            const sub = sourceCardEl.getAttribute('data-card-sub');
+            const caption = sourceCardEl.getAttribute('data-card-caption');
+
+            if (activeTitleEl && title) activeTitleEl.textContent = title;
+            if (activeSubEl && sub) activeSubEl.textContent = sub;
+            if (caption && activeCaptionEls.length) {
+                activeCaptionEls.forEach((el) => {
+                    el.textContent = caption;
+                });
             }
-        } catch (_) { /* default physical */ }
+        }
+    }
 
-        const stackControllers = [];
+    function hydrateCardsFromStore(overrideHolderName) {
+        const user = global.EBulsaStore ? global.EBulsaStore.getActiveUser() : null;
+        const holder = overrideHolderName
+            ? String(overrideHolderName).toUpperCase()
+            : (user && user.cardholderName ? user.cardholderName : 'GUEST CARDHOLDER');
 
-        function syncExternalCardUI(frontCardId, sourceCardEl) {
+        const vCard = user && user.cards && user.cards.virtual ? user.cards.virtual : {
+            last4: '0000',
+            fullNumber: '4921 0000 0000 0000',
+            expiry: '09/29',
+            cvv: '000',
+            frozen: false
+        };
+        const pCard = user && user.cards && user.cards.physical ? user.cards.physical : {
+            last4: '0000',
+            fullNumber: '5380 0000 0000 0000',
+            expiry: '11/29',
+            cvv: '000',
+            frozen: false
+        };
+
+        const freezeVirtualToggle = document.getElementById('freeze-card-toggle');
+        const freezePhysicalToggle = document.getElementById('freeze-physical-toggle');
+        if (freezeVirtualToggle) freezeVirtualToggle.checked = Boolean(vCard.frozen);
+        if (freezePhysicalToggle) freezePhysicalToggle.checked = Boolean(pCard.frozen);
+
+        document.querySelectorAll('.ebulsa-card[data-card-id="virtual"]').forEach((cardEl) => {
+            const vCaption = `Virtual Debit \u00B7 \u2022\u2022${vCard.last4}`;
+            cardEl.setAttribute('data-card-caption', vCaption);
+            cardEl.setAttribute('data-card-title', vCaption);
+
+            const maskedEl = cardEl.querySelector('.card-number--masked') || cardEl.querySelector('.card-number:not(.card-number--revealed)');
+            const revealedEl = cardEl.querySelector('.card-number--revealed');
+            if (maskedEl) maskedEl.textContent = formatMaskedPan('4921', vCard.last4);
+            if (revealedEl) revealedEl.textContent = formatRevealedPan(vCard.fullNumber);
+
+            const metaItems = cardEl.querySelectorAll('.card-meta-item');
+            if (metaItems[0]) {
+                const span = metaItems[0].querySelector('span');
+                if (span) span.textContent = holder;
+            }
+            if (metaItems[1]) {
+                const span = metaItems[1].querySelector('span');
+                if (span) span.textContent = vCard.expiry || '09/29';
+            }
+            const cvvRev = cardEl.querySelector('.card-cvv-value--revealed');
+            if (cvvRev) cvvRev.textContent = vCard.cvv || '000';
+
+            const veil = cardEl.querySelector('.card-frozen-veil');
+            if (veil && !freezeVirtualToggle) {
+                veil.style.opacity = vCard.frozen ? '1' : '';
+            }
+        });
+
+        document.querySelectorAll('.ebulsa-card[data-card-id="physical"]').forEach((cardEl) => {
+            const pCaption = `Physical Debit \u00B7 \u2022\u2022${pCard.last4}`;
+            cardEl.setAttribute('data-card-caption', pCaption);
+            cardEl.setAttribute('data-card-title', pCaption);
+
+            const maskedEl = cardEl.querySelector('.card-number--masked') || cardEl.querySelector('.card-number:not(.card-number--revealed)');
+            const revealedEl = cardEl.querySelector('.card-number--revealed');
+            if (maskedEl) maskedEl.textContent = formatMaskedPan('5380', pCard.last4);
+            if (revealedEl) revealedEl.textContent = formatRevealedPan(pCard.fullNumber);
+
+            const metaItems = cardEl.querySelectorAll('.card-meta-item');
+            if (metaItems[0]) {
+                const span = metaItems[0].querySelector('span');
+                if (span) span.textContent = holder;
+            }
+            if (metaItems[1]) {
+                const span = metaItems[1].querySelector('span');
+                if (span) span.textContent = pCard.expiry || '11/29';
+            }
+            const cvvRev = cardEl.querySelector('.card-cvv-value--revealed');
+            if (cvvRev) cvvRev.textContent = pCard.cvv || '000';
+
+            const veil = cardEl.querySelector('.card-frozen-veil');
+            if (veil && !freezePhysicalToggle) {
+                veil.style.opacity = pCard.frozen ? '1' : '';
+            }
+        });
+
+        document.querySelectorAll('[data-select-card="physical"]').forEach((pill) => {
+            const label = pill.querySelector('span:last-child');
+            if (label) label.textContent = `Physical \u2022\u2022${pCard.last4}`;
+        });
+        document.querySelectorAll('[data-select-card="virtual"]').forEach((pill) => {
+            const label = pill.querySelector('span:last-child');
+            if (label) label.textContent = `Virtual \u2022\u2022${vCard.last4}`;
+        });
+
+        document.querySelectorAll('[data-wallet-stack]').forEach((stackEl) => {
+            const frontEl = stackEl.querySelector('.wallet-stack-card[data-slot="front"]');
+            if (frontEl) {
+                syncExternalCardUI(frontEl.getAttribute('data-card-id') || 'physical', frontEl, false);
+            }
+        });
+    }
+    function initWalletStacks() {
+        hydrateCardsFromStore();
+
+        const stacks = document.querySelectorAll('[data-wallet-stack]');
+        if (!stacks.length) return;
+
+        const user = global.EBulsaStore ? global.EBulsaStore.getActiveUser() : null;
+        let savedCardId = (user && user.cards && (user.cards.activeCard === 'virtual' || user.cards.activeCard === 'physical'))
+            ? user.cards.activeCard
+            : 'physical';
+
+        if (!user) {
             try {
-                localStorage.setItem(STORAGE_KEYS.activeCard, frontCardId);
-            } catch (_) { /* ignore */ }
-
-            switcherPills.forEach((pill) => {
-                const match = pill.getAttribute('data-select-card') === frontCardId;
-                pill.classList.toggle('is-active', match);
-                pill.setAttribute('aria-selected', match ? 'true' : 'false');
-            });
-
-            controlPanes.forEach((pane) => {
-                const match = pane.getAttribute('data-controls-for') === frontCardId;
-                pane.classList.toggle('is-active', match);
-            });
-
-            if (sourceCardEl) {
-                const title = sourceCardEl.getAttribute('data-card-title');
-                const sub = sourceCardEl.getAttribute('data-card-sub');
-                const caption = sourceCardEl.getAttribute('data-card-caption');
-
-                if (activeTitleEl && title) activeTitleEl.textContent = title;
-                if (activeSubEl && sub) activeSubEl.textContent = sub;
-                if (caption && activeCaptionEls.length) {
-                    activeCaptionEls.forEach((el) => {
-                        el.textContent = caption;
-                    });
-                }
-            }
+                const stored = localStorage.getItem(ACTIVE_CARD_KEY);
+                if (stored === 'virtual' || stored === 'physical') savedCardId = stored;
+            } catch (_) { /* default physical */ }
         }
 
         stacks.forEach((stackEl) => {
@@ -179,9 +214,8 @@
             stackEl.setAttribute('data-active-card', frontId);
 
             const initialFrontEl = cardEls.find((c) => c.getAttribute('data-card-id') === frontId) || cardEls[0];
-            syncExternalCardUI(frontId, initialFrontEl);
+            syncExternalCardUI(frontId, initialFrontEl, false);
 
-            // Cache stage & card metrics outside rAF (zero synchronous layout thrash)
             let cachedCardHeight = (sizer && sizer.offsetHeight) ? sizer.offsetHeight : 286;
             let cachedCardWidth = (sizer && sizer.offsetWidth) ? sizer.offsetWidth : 456;
             if ('ResizeObserver' in window && sizer) {
@@ -205,26 +239,16 @@
                     y: isFront ? 0 : -22,
                     z: isFront ? 0 : -8,
                     scale: isFront ? 1 : 0.955,
-                    rotZ: 0,
-                    rotX: 0,
-                    rotY: 0,
-                    vx: 0,
-                    vy: 0,
-                    vz: 0,
-                    vScale: 0,
-                    vRotZ: 0,
-                    vRotX: 0,
-                    vRotY: 0
+                    rotZ: 0, rotX: 0, rotY: 0,
+                    vx: 0, vy: 0, vz: 0, vScale: 0, vRotZ: 0, vRotX: 0, vRotY: 0
                 });
             });
 
-            // Pre-filtered continuous envelopes for silky C² ease-in / ease-out
             const env = {
                 fan: 0, vFan: 0,
                 rearPeek: 0, vRearPeek: 0,
                 nx: 0, vNx: 0,
                 ny: 0, vNy: 0,
-                glare: 0, vGlare: 0,
                 expand: 0, vExpand: 0
             };
 
@@ -254,7 +278,7 @@
                 const frontEl = cardEls.find((c) => c.getAttribute('data-slot') === 'front') || cardEls[0];
                 const backEl = cardEls.find((c) => c !== frontEl) || cardEls[1];
 
-                const f = sCurve(env.fan); // C² S-curve shaped 0..1 fan blend
+                const f = sCurve(env.fan);
                 const peek = sCurve(env.rearPeek);
                 const microX = -env.ny * 2.4;
                 const microY = env.nx * 3.4;
@@ -265,9 +289,6 @@
                 if (!isExpanded) {
                     backEl.classList.remove('is-approached');
 
-                    // Continuous blend between Resting Stack (f = 0) and Right-Side Revealing Fan (f = 1):
-                    // Left side stays proportionally hinged; front tilts subtly (+1.8°) while rear fans
-                    // cleanly up behind it on the right (-7.8°, ~72px reveal) without exposing its bottom edge.
                     targets.set(frontEl, {
                         x: lerp(0, 2 * ratio, f) + env.nx * 2.0 * f,
                         y: lerp(0, 6 * ratio, f) + env.ny * 1.6 * f,
@@ -288,7 +309,6 @@
                         rotY: microY * 0.75 * f
                     });
                 } else {
-                    // Clean Horizontal Google Wallet Half-Stack (zero diagonal crookedness)
                     backEl.classList.toggle('is-approached', peek > 0.5);
 
                     targets.set(backEl, {
@@ -322,8 +342,6 @@
                 env.vRearPeek = 0;
                 env.nx = rawNX; env.vNx = 0;
                 env.ny = rawNY; env.vNy = 0;
-                env.glare = isHoveringCards ? 0.8 : 0;
-                env.vGlare = 0;
 
                 const { targets, stageExpandTarget } = computeTargetsFromEnvelopes();
                 env.expand = stageExpandTarget;
@@ -366,7 +384,7 @@
                         el.classList.remove('is-approached');
                     });
                     stackEl.setAttribute('data-active-card', frontId);
-                    syncExternalCardUI(frontId, anim.incomingEl);
+                    syncExternalCardUI(frontId, anim.incomingEl, true);
                 }
 
                 const endIn = anim.expanded
@@ -426,15 +444,7 @@
 
                 return { u, poseIn, poseOut };
             }
-
             function tick(now) {
-                if (isReduced()) {
-                    shuffleAnim = null;
-                    applyTransformsImmediate();
-                    rafId = null;
-                    return;
-                }
-
                 const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.033) : 0.016;
                 lastTime = now;
 
@@ -446,7 +456,6 @@
                 const nxTarget = isHoveringCards ? rawNX : 0;
                 const nyTarget = isHoveringCards ? rawNY : 0;
 
-                // Stage 1: Smooth C¹ envelope pre-filtering (starts at 0 velocity -> feeds Stage 2 for C² zero-jerk motion)
                 [env.fan, env.vFan] = smoothDamp(env.fan, fanTarget, env.vFan, fanTarget ? 0.085 : 0.12, dt);
                 [env.rearPeek, env.vRearPeek] = smoothDamp(env.rearPeek, rearPeekTarget, env.vRearPeek, 0.11, dt);
                 [env.nx, env.vNx] = smoothDamp(env.nx, nxTarget, env.vNx, 0.13, dt);
@@ -487,7 +496,6 @@
                         shuffleAnim = null;
                     }
                 } else {
-                    // Stage 2: Organic staggered card followers (rear card leads subtly at 0.21s, front cushions at 0.25s)
                     cardEls.forEach((el) => {
                         const t = targets.get(el);
                         const s = cardStates.get(el);
@@ -563,22 +571,7 @@
                 if (shuffleAnim) return;
                 const currentFront = cardEls.find((c) => c.getAttribute('data-slot') === 'front');
                 const incomingEl = cardEls.find((c) => c.getAttribute('data-card-id') === targetCardId);
-                if (!currentFront || !incomingEl || currentFront === incomingEl) {
-                    return;
-                }
-
-                if (isReduced()) {
-                    frontId = targetCardId;
-                    cardEls.forEach((el) => {
-                        const isFront = el.getAttribute('data-card-id') === frontId;
-                        el.setAttribute('data-slot', isFront ? 'front' : 'back');
-                        el.classList.remove('is-approached');
-                    });
-                    stackEl.setAttribute('data-active-card', frontId);
-                    syncExternalCardUI(frontId, incomingEl);
-                    applyTransformsImmediate();
-                    return;
-                }
+                if (!currentFront || !incomingEl || currentFront === incomingEl) return;
 
                 const sIn = cardStates.get(incomingEl);
                 const sOut = cardStates.get(currentFront);
@@ -598,7 +591,6 @@
                 ensureLoop();
             }
 
-            // Card-accurate hit detection with hysteresis so empty stage padding doesn't misfire
             stage.addEventListener('pointermove', (e) => {
                 if (e.pointerType === 'touch') return;
                 const rect = stage.getBoundingClientRect();
@@ -610,7 +602,6 @@
                 const cardHit = e.target.closest('.wallet-stack-card');
 
                 if (!isHoveringCards) {
-                    // Require actual card contact (or tight card box) to initiate hover fan
                     const inTightBox =
                         relX >= 0 &&
                         relX <= cachedCardWidth &&
@@ -620,7 +611,6 @@
                     if (!cardHit && !inTightBox) return;
                     isHoveringCards = true;
                 } else {
-                    // Generous hysteresis cushion while fanned prevents edge oscillation
                     const topAllowance = isExpanded ? -34 : -62;
                     const botAllowance = cachedCardHeight + (isExpanded ? env.expand + 18 : 22);
                     if (
@@ -699,293 +689,41 @@
                 } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
                     e.preventDefault();
                     const backEl = cardEls.find((c) => c.getAttribute('data-slot') === 'back');
-                    if (backEl) {
-                        swapToCard(backEl.getAttribute('data-card-id'));
-                    }
+                    if (backEl) swapToCard(backEl.getAttribute('data-card-id'));
                 } else if (e.key === 'Escape' && isExpanded) {
                     setExpanded(false);
                 }
             });
 
             window.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && isExpanded) {
-                    setExpanded(false);
-                }
+                if (e.key === 'Escape' && isExpanded) setExpanded(false);
             });
 
             applyTransformsImmediate();
-
-            stackControllers.push({
-                swapToCard
-            });
+            stackControllers.push({ swapToCard });
         });
 
-        switcherPills.forEach((pill) => {
+        document.querySelectorAll('[data-select-card]').forEach((pill) => {
             pill.addEventListener('click', () => {
                 const targetId = pill.getAttribute('data-select-card');
                 if (!targetId) return;
                 stackControllers.forEach((ctrl) => ctrl.swapToCard(targetId));
             });
         });
+
+        window.addEventListener('ebulsa:statechange', () => hydrateCardsFromStore());
     }
 
-    /* ==================== 5. GLIDING PILL TABS & DEEP-LINK HASHES ==================== */
-    function initGlidingTabs() {
-        const paymentsTabs = document.querySelector('.payments-tabs');
-        if (!paymentsTabs) return;
-
-        const tabsBar = paymentsTabs.querySelector('.tabs-bar');
-        const radios = Array.from(paymentsTabs.querySelectorAll('input[name="payments-tab"]'));
-        if (!tabsBar || !radios.length) return;
-
-        const glider = document.createElement('span');
-        glider.className = 'tabs-glider';
-        glider.setAttribute('aria-hidden', 'true');
-        tabsBar.prepend(glider);
-        tabsBar.classList.add('has-glider');
-
-        function syncGlider() {
-            const checked = radios.find((r) => r.checked) || radios[0];
-            if (!checked) return;
-            const activeLabel = tabsBar.querySelector(`label[for="${checked.id}"]`);
-            if (!activeLabel) return;
-
-            tabsBar.style.setProperty('--glider-x', `${activeLabel.offsetLeft}px`);
-            tabsBar.style.setProperty('--glider-w', `${activeLabel.offsetWidth}px`);
+    global.EBulsaCards = {
+        hydrateCardsFromStore,
+        swapToCard(cardId) {
+            stackControllers.forEach((ctrl) => ctrl.swapToCard(cardId));
         }
+    };
 
-        function applyHashTab() {
-            const hash = window.location.hash.replace('#', '').toLowerCase();
-            if (hash === 'bills') {
-                const billsRadio = document.getElementById('pay-tab-bills');
-                if (billsRadio) billsRadio.checked = true;
-            } else if (hash === 'funding') {
-                const fundRadio = document.getElementById('pay-tab-fund');
-                if (fundRadio) fundRadio.checked = true;
-            }
-            syncGlider();
-        }
-
-        radios.forEach((radio) => {
-            radio.addEventListener('change', syncGlider);
-        });
-
-        window.addEventListener('hashchange', applyHashTab);
-        window.addEventListener('resize', syncGlider, { passive: true });
-
-        applyHashTab();
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(syncGlider);
-        }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initWalletStacks);
+    } else {
+        initWalletStacks();
     }
-
-    /* ==================== 6. LIVE PHP FORMS, CONTACTS & RANGE SLIDERS ==================== */
-    function initLiveFormsAndSliders() {
-        const rangeRows = document.querySelectorAll('.range-row');
-        rangeRows.forEach((row) => {
-            const input = row.querySelector('input[type="range"]');
-            const output = row.querySelector('.range-head strong');
-            if (!input || !output) return;
-
-            const explicitSuffix = input.getAttribute('data-range-suffix');
-            const initialText = output.textContent || '';
-            const inferredSuffix = explicitSuffix !== null
-                ? explicitSuffix
-                : (initialText.includes('/') ? ' /' + initialText.split('/')[1] : '');
-
-            const updateRange = () => {
-                const val = Number(input.value);
-                output.textContent = formatPHP(val, 0) + inferredSuffix;
-            };
-
-            input.addEventListener('input', updateRange);
-        });
-
-        const recipientInput = document.getElementById('recipient');
-        const amountInput = document.getElementById('send-amount');
-        const channelSelect = document.getElementById('transfer-channel');
-        const railMeta = document.querySelector('[data-rail-meta]');
-        const feeStrong = document.querySelector('.form-meta-line strong');
-        const sendSubmitBtn = document.querySelector('.panel-send .btn-primary.btn-full');
-
-        function parseAmountValue(raw) {
-            const cleaned = String(raw || '').replace(/[^0-9.]/g, '');
-            const parsed = parseFloat(cleaned);
-            return Number.isFinite(parsed) ? parsed : 0;
-        }
-
-        function syncTransferSummary() {
-            if (!amountInput || !sendSubmitBtn) return;
-            const amount = parseAmountValue(amountInput.value);
-            let fee = 0;
-
-            if (channelSelect) {
-                const rail = channelSelect.value;
-                if (rail === 'instapay') {
-                    fee = 15;
-                    if (railMeta) railMeta.textContent = 'Instant \u00B7 InstaPay fee';
-                } else if (rail === 'pesonet') {
-                    fee = 0;
-                    if (railMeta) railMeta.textContent = 'Same-day \u00B7 PESONet fee';
-                } else {
-                    fee = 0;
-                    if (railMeta) railMeta.textContent = 'Instant \u00B7 Network fee';
-                }
-            }
-
-            if (feeStrong) {
-                feeStrong.textContent = formatPHP(fee, 2);
-            }
-            sendSubmitBtn.textContent = `Send ${formatPHP(amount + fee, 2)}`;
-        }
-
-        if (amountInput) {
-            amountInput.addEventListener('input', syncTransferSummary);
-            amountInput.addEventListener('blur', () => {
-                const val = parseAmountValue(amountInput.value);
-                if (val > 0) {
-                    amountInput.value = val.toLocaleString('en-PH', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2
-                    });
-                }
-                syncTransferSummary();
-            });
-        }
-
-        if (channelSelect) {
-            channelSelect.addEventListener('change', syncTransferSummary);
-        }
-
-        const contactRows = document.querySelectorAll('.contact-row');
-        contactRows.forEach((row) => {
-            row.addEventListener('click', () => {
-                const handleEl = row.querySelector('small');
-                const nameEl = row.querySelector('strong');
-                const amtEl = row.querySelector('.status-text');
-
-                if (recipientInput && handleEl) {
-                    recipientInput.value = handleEl.textContent.trim();
-                    const box = recipientInput.closest('.input-box');
-                    if (box) {
-                        box.classList.remove('field-pulse');
-                        void box.offsetWidth;
-                        box.classList.add('field-pulse');
-                    }
-                }
-
-                if (amountInput && amtEl) {
-                    const num = parseAmountValue(amtEl.textContent);
-                    if (num > 0) {
-                        amountInput.value = num.toLocaleString('en-PH', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2
-                        });
-                    }
-                }
-
-                syncTransferSummary();
-                if (nameEl) {
-                    showToast(`Recipient: ${nameEl.textContent.trim()}`);
-                }
-            });
-        });
-
-        if (sendSubmitBtn) {
-            sendSubmitBtn.addEventListener('click', () => {
-                const who = recipientInput ? recipientInput.value.split('\u00B7').pop().trim() : 'recipient';
-                showToast(`${sendSubmitBtn.textContent} queued for ${who}`);
-            });
-        }
-    }
-
-    /* ==================== 7. POPUP DISMISSAL, METERS & BUTTON FEEDBACK ==================== */
-    function initShellInteractions() {
-        const notifToggle = document.getElementById('notif-toggle');
-        const notifWrap = document.querySelector('.notif-wrap');
-        const mobileNavToggle = document.getElementById('mobile-nav-toggle');
-
-        document.addEventListener('click', (e) => {
-            if (notifToggle && notifToggle.checked && notifWrap && !notifWrap.contains(e.target)) {
-                notifToggle.checked = false;
-            }
-        });
-
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (notifToggle && notifToggle.checked) notifToggle.checked = false;
-                if (mobileNavToggle && mobileNavToggle.checked) mobileNavToggle.checked = false;
-            }
-        });
-
-        if (!isReduced()) {
-            const revealTargets = document.querySelectorAll(
-                '.page-header, .hero-balance-stage, .promo-banner, .secondary-cards-grid .sub-card, .surface-sheet, .bottom-sheet, .page-main > .sub-card'
-            );
-            revealTargets.forEach((el, idx) => {
-                el.style.setProperty('--stagger-delay', `${Math.min(idx * 36, 200)}ms`);
-                el.classList.add('js-reveal-item');
-            });
-
-            const meters = document.querySelectorAll('.meter-fill');
-            meters.forEach((meter) => {
-                meter.style.transform = 'scaleX(0)';
-            });
-
-            if ('IntersectionObserver' in window && meters.length) {
-                const io = new IntersectionObserver((entries) => {
-                    entries.forEach((entry) => {
-                        if (entry.isIntersecting) {
-                            entry.target.style.transform = 'scaleX(1)';
-                            io.unobserve(entry.target);
-                        }
-                    });
-                }, { threshold: 0.15 });
-
-                meters.forEach((meter) => io.observe(meter));
-            } else {
-                meters.forEach((meter) => {
-                    meter.style.transform = 'scaleX(1)';
-                });
-            }
-        }
-
-        document.querySelectorAll('button[type="button"]:not([data-select-card]):not([data-stack-collapse])').forEach((btn) => {
-            if (btn.classList.contains('btn-full') && btn.closest('.panel-send')) return;
-            btn.addEventListener('click', () => {
-                const custom = btn.getAttribute('data-toast-msg');
-                if (custom) {
-                    showToast(custom);
-                    return;
-                }
-                const label = (btn.textContent || '').trim();
-                const rowTitle = btn.closest('.ledger-row')?.querySelector('strong')?.textContent?.trim();
-                if (rowTitle) {
-                    showToast(`${label} — ${rowTitle}`);
-                } else if (label) {
-                    showToast(`${label} ready`);
-                }
-            });
-        });
-
-        const reqCode = document.querySelector('.request-link-code');
-        if (reqCode) {
-            reqCode.style.cursor = 'pointer';
-            reqCode.title = 'Copy link';
-            reqCode.addEventListener('click', () => {
-                const text = reqCode.textContent.trim();
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(`https://${text}`).catch(() => {});
-                }
-                showToast(`Copied https://${text}`);
-            });
-        }
-    }
-
-    /* ==================== BOOT ==================== */
-    initSplashAndState();
-    initWalletStacks();
-    initGlidingTabs();
-    initLiveFormsAndSliders();
-    initShellInteractions();
-})();
+})(window);

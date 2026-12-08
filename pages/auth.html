@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Bulsa — Log In or Sign Up</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/logo-mark.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../stylesheet.css">
+    <link rel="stylesheet" href="../css/pages/auth.css">
+</head>
+<body>
+    <div class="ebulsa-splash" aria-hidden="true">
+        <img src="../assets/logo-ebulsa.svg" alt="">
+    </div>
+    <script>try{if(new URLSearchParams(location.search).get('nosplash')==='1'){const sp=document.querySelector('.ebulsa-splash');if(sp)sp.style.display='none';}}catch(_){}</script>
+
+    <div class="app-shell auth-shell">
+        <div class="liquid-bg-stage" aria-hidden="true">
+            <span class="liquid-orb liquid-orb--cyan"></span>
+            <span class="liquid-orb liquid-orb--magenta"></span>
+            <span class="liquid-orb liquid-orb--gold"></span>
+            <span class="liquid-orb liquid-orb--azure"></span>
+        </div>
+
+        <main class="auth-center-wrap">
+            <section class="surface-sheet auth-card" aria-label="Authentication">
+                <div class="auth-header">
+                    <img src="../assets/logo-ebulsa.svg" alt="E-Bulsa" class="auth-logo">
+                    <h1 id="auth-heading">Welcome back</h1>
+                    <p id="auth-subheading">Log in to your E-Bulsa account</p>
+                </div>
+
+                <div class="tabs-bar" role="tablist" id="auth-tabs-bar">
+                    <span class="tabs-glider" aria-hidden="true"></span>
+                    <button type="button" class="tab-label is-active" role="tab" aria-selected="true" data-auth-tab="login">Log In</button>
+                    <button type="button" class="tab-label" role="tab" aria-selected="false" data-auth-tab="signup">Sign Up</button>
+                </div>
+
+                <!-- ==================== LOG IN FORM ==================== -->
+                <form class="auth-form is-active" id="login-form" novalidate>
+                    <div class="field">
+                        <label for="login-identifier">Email or mobile number</label>
+                        <div class="input-box">
+                            <input type="text" id="login-identifier" placeholder="Email or mobile number" autocomplete="username">
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="login-password">Password</label>
+                        <div class="input-box">
+                            <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password">
+                            <button type="button" class="pw-toggle-btn" data-toggle-pw="login-password">Show</button>
+                        </div>
+                    </div>
+
+                    <div class="auth-row-between">
+                        <label class="auth-remember">
+                            <input type="checkbox" id="login-remember" checked>
+                            <span>Remember me</span>
+                        </label>
+                        <button type="button" class="text-link" id="open-forgot-btn">Forgot password?</button>
+                    </div>
+
+                    <div class="auth-feedback" id="login-feedback" role="alert"></div>
+
+                    <button type="submit" class="btn-primary btn-full" id="login-submit-btn">Log In</button>
+
+                    <p class="auth-switch-line">
+                        Don't have an account?
+                        <button type="button" class="text-link" data-switch-auth="signup">Sign up</button>
+                    </p>
+                </form>
+
+                <!-- ==================== SIGN UP FORM ==================== -->
+                <form class="auth-form" id="signup-form" novalidate>
+                    <div class="field">
+                        <label for="signup-name">Full name</label>
+                        <div class="input-box">
+                            <input type="text" id="signup-name" placeholder="Juan Dela Cruz" autocomplete="name">
+                        </div>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="signup-email">Email</label>
+                            <div class="input-box">
+                                <input type="email" id="signup-email" placeholder="name@example.com" autocomplete="email">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="signup-mobile">Mobile number</label>
+                            <div class="input-box">
+                                <input type="tel" id="signup-mobile" placeholder="0917 123 4567" autocomplete="tel">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="signup-password">Password</label>
+                            <div class="input-box">
+                                <input type="password" id="signup-password" placeholder="Password" autocomplete="new-password">
+                                <button type="button" class="pw-toggle-btn" data-toggle-pw="signup-password">Show</button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="signup-confirm">Confirm password</label>
+                            <div class="input-box">
+                                <input type="password" id="signup-confirm" placeholder="Confirm" autocomplete="new-password">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="auth-feedback" id="signup-feedback" role="alert"></div>
+
+                    <button type="submit" class="btn-primary btn-full" id="signup-submit-btn">Sign Up</button>
+
+                    <p class="auth-switch-line">
+                        Already have an account?
+                        <button type="button" class="text-link" data-switch-auth="login">Log in</button>
+                    </p>
+                </form>
+
+                <!-- ==================== FORGOT PASSWORD FORM ==================== -->
+                <form class="auth-form" id="forgot-form" novalidate>
+                    <div class="field">
+                        <label for="forgot-identifier">Email or mobile number</label>
+                        <div class="input-box">
+                            <input type="text" id="forgot-identifier" placeholder="Registered email or mobile">
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="forgot-password">New password</label>
+                        <div class="input-box">
+                            <input type="password" id="forgot-password" placeholder="Enter new password" autocomplete="new-password">
+                            <button type="button" class="pw-toggle-btn" data-toggle-pw="forgot-password">Show</button>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="forgot-confirm">Confirm new password</label>
+                        <div class="input-box">
+                            <input type="password" id="forgot-confirm" placeholder="Confirm new password" autocomplete="new-password">
+                        </div>
+                    </div>
+
+                    <div class="auth-feedback" id="forgot-feedback" role="alert"></div>
+
+                    <button type="submit" class="btn-primary btn-full" id="forgot-submit-btn">Reset Password</button>
+
+                    <p class="auth-switch-line">
+                        <button type="button" class="text-link" data-switch-auth="login">Back to Log In</button>
+                    </p>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script src="../js/liquid-glass.js"></script>
+    <script src="../js/core/wallet-store.js"></script>
+    <script src="../js/components/splash-loader.js"></script>
+    <script src="../js/components/shell-ui.js"></script>
+    <script src="../js/pages/auth.js"></script>
+</body>
+</html>
