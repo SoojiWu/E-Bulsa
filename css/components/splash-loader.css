@@ -329,3 +329,227 @@ html.eb-low-end .ebulsa-splash-orbit {
     flex-wrap: wrap;
     gap: 8px;
 }
+
+/* ==================== FIRST-OPEN E-BULSA WEBSITE LOADING SCREEN ==================== */
+.ebulsa-boot-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background:
+        radial-gradient(circle 420px at 50% 44%, rgba(20, 128, 255, 0.24) 0%, rgba(6, 26, 82, 0.12) 52%, transparent 78%),
+        linear-gradient(145deg, #010410 0%, #030B26 52%, #020618 100%);
+    color: #F7FBFF;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.eb-boot-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    text-align: center;
+    max-width: 100%;
+}
+
+.eb-boot-emblem {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    display: grid;
+    place-items: center;
+}
+
+.eb-boot-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.eb-boot-ring--inner {
+    border: 1.5px solid rgba(124, 244, 255, 0.52);
+    box-shadow: 0 0 24px rgba(40, 212, 255, 0.28);
+}
+
+.eb-boot-ring--outer {
+    inset: -14px;
+    border: 1px solid rgba(255, 200, 87, 0.34);
+}
+
+.eb-boot-mark {
+    position: relative;
+    z-index: 2;
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    box-shadow: 0 16px 34px -8px rgba(13, 98, 242, 0.65);
+}
+
+.eb-boot-wordmark-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.eb-boot-wordmark {
+    height: 34px;
+    width: auto;
+    display: block;
+}
+
+.eb-boot-tagline {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(182, 224, 255, 0.68);
+}
+
+.eb-boot-track {
+    width: min(176px, 56vw);
+    height: 3.5px;
+    border-radius: 999px;
+    background: rgba(140, 224, 255, 0.14);
+    overflow: hidden;
+}
+
+.eb-boot-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    transform-origin: left center;
+    background: linear-gradient(90deg, #0D62F2 0%, #28D4FF 58%, #FFC857 100%);
+}
+
+/* ==================== SMOOTH LOGIN / SIGN-UP WELCOME TRANSITION ==================== */
+.ebulsa-welcome-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10060;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background:
+        radial-gradient(circle 420px at 50% 45%, rgba(13, 98, 242, 0.26) 0%, rgba(4, 18, 58, 0.14) 55%, transparent 80%),
+        linear-gradient(145deg, rgba(1, 4, 16, 0.94) 0%, rgba(3, 11, 38, 0.96) 52%, rgba(2, 6, 24, 0.98) 100%);
+    color: #F7FBFF;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.eb-welcome-card {
+    width: min(360px, 100%);
+    padding: 32px 26px;
+    border-radius: 26px;
+    background: linear-gradient(155deg, rgba(14, 54, 142, 0.42) 0%, rgba(3, 12, 42, 0.86) 100%);
+    border: 1px solid rgba(164, 236, 255, 0.36);
+    box-shadow:
+        0 28px 60px -12px rgba(0, 4, 20, 0.84),
+        inset 0 1px 1.5px rgba(224, 250, 255, 0.48);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+}
+
+.eb-welcome-emblem {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 4px;
+}
+
+.eb-welcome-halo {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(124, 244, 255, 0.50);
+    box-shadow: 0 0 28px rgba(40, 212, 255, 0.30);
+    pointer-events: none;
+}
+
+.eb-welcome-mark {
+    position: relative;
+    z-index: 2;
+    width: 66px;
+    height: 66px;
+    border-radius: 17px;
+    box-shadow: 0 14px 30px -8px rgba(13, 98, 242, 0.62);
+}
+
+.eb-welcome-check {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FFD37A 0%, #FFC857 100%);
+    color: #030A24;
+    border: 2px solid #030D2E;
+    box-shadow: 0 6px 16px rgba(255, 200, 87, 0.48);
+    display: grid;
+    place-items: center;
+}
+
+.eb-welcome-check svg {
+    width: 14px;
+    height: 14px;
+}
+
+.eb-welcome-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.22rem, 4.4vw, 1.44rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #FFFFFF;
+    line-height: 1.25;
+}
+
+.eb-welcome-sub {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: rgba(196, 224, 255, 0.78);
+    line-height: 1.4;
+}
+
+.eb-welcome-bar {
+    width: min(168px, 60%);
+    height: 3.5px;
+    margin-top: 8px;
+    border-radius: 999px;
+    background: rgba(140, 224, 255, 0.14);
+    overflow: hidden;
+}
+
+.eb-welcome-bar-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    transform-origin: left center;
+    background: linear-gradient(90deg, #0D62F2 0%, #28D4FF 56%, #FFC857 100%);
+}
+
+/* Seamless Arrival Curtain on Dashboard Right After Welcome Transition */
+.ebulsa-arrival-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 10040;
+    background: linear-gradient(145deg, #010410 0%, #030B26 52%, #020618 100%);
+    pointer-events: none;
+}

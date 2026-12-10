@@ -11,7 +11,7 @@
     let toastTimer = 0;
 
     function isAuthPage() {
-        return /\/auth\.html$/i.test(window.location.pathname.replace(/\\/g, '/'));
+        return /\/auth(\.html)?$/i.test(window.location.pathname.replace(/\\/g, '/'));
     }
 
     function getAuthPageUrl() {
@@ -926,6 +926,13 @@
                 icon: `<svg class="eb-tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eb-tab-fill" d="M5.5 19.5V5.6A1.6 1.6 0 0 1 7.1 4h7.8a1.6 1.6 0 0 1 1.6 1.6v4.6"/><line x1="8.6" y1="8.2" x2="13.4" y2="8.2"/><line x1="8.6" y1="11.6" x2="12" y2="11.6"/><circle cx="15.8" cy="15.8" r="4.2"/><path d="M15.8 13.8v2.1l1.4 0.9"/></svg>`
             },
             {
+                key: 'ecommerce',
+                label: '<span class="eb-lbl-full">E-Commerce</span><span class="eb-lbl-short">Shop</span>',
+                href: '#ecommerce',
+                comingSoon: 'ecommerce',
+                icon: `<svg class="eb-tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eb-tab-fill" d="M6 8h12l-1 11.2a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.8L6 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>`
+            },
+            {
                 key: 'account',
                 label: 'Account',
                 href: `${toPages}account.html`,
@@ -948,6 +955,9 @@
             if (isActive) {
                 link.setAttribute('aria-current', 'page');
             }
+            if (tab.comingSoon) {
+                link.setAttribute('data-coming-soon', tab.comingSoon);
+            }
             link.innerHTML = `<span class="eb-bottom-icon" aria-hidden="true">${tab.icon}</span><span class="eb-bottom-label">${tab.label}</span>`;
             inner.appendChild(link);
         });
@@ -956,11 +966,89 @@
         document.body.appendChild(nav);
     }
 
+    function openComingSoonDialog(featureKey, returnFocusEl) {
+        const existing = document.querySelector('.ebulsa-modal-backdrop');
+        if (existing) existing.remove();
+
+        const isEcom = featureKey === 'ecommerce';
+        const title = isEcom ? 'E-Commerce' : 'Coming Soon';
+        const copy = isEcom
+            ? 'Shop partner merchants and pay directly using your E-Bulsa wallet balance, partner cards, or instant QR checkout.'
+            : 'This E-Bulsa feature is currently under development.';
+
+        const prevFocus = returnFocusEl || document.activeElement;
+        const backdrop = document.createElement('div');
+        backdrop.className = 'ebulsa-modal-backdrop';
+        backdrop.innerHTML = `
+            <div class="surface-sheet ebulsa-modal-card eb-coming-soon-card" role="dialog" aria-modal="true" aria-labelledby="eb-cs-title">
+                <div class="eb-cs-icon-wrap" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 8h12l-1 11.2a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.8L6 8Z"/>
+                        <path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>
+                    </svg>
+                </div>
+                <span class="eb-cs-pill">Coming Soon!</span>
+                <h2 id="eb-cs-title" class="eb-cs-title">${escapeHTML(title)}</h2>
+                <p class="eb-cs-copy">${escapeHTML(copy)}</p>
+                <div class="eb-cs-actions">
+                    <button type="button" class="btn-primary" data-cs-close="1">Got it</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(backdrop);
+
+        const card = backdrop.querySelector('.eb-coming-soon-card');
+        if (card && typeof card.animate === 'function') {
+            try {
+                card.animate(
+                    [
+                        { opacity: 0, transform: 'translateY(12px) scale(0.96)' },
+                        { opacity: 1, transform: 'translateY(0) scale(1)' }
+                    ],
+                    { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                );
+            } catch (_) { /* ignore */ }
+        }
+
+        const closeBtn = backdrop.querySelector('[data-cs-close]');
+        if (closeBtn) closeBtn.focus();
+
+        function close() {
+            document.removeEventListener('keydown', onKey);
+            backdrop.classList.add('is-closing');
+            window.setTimeout(() => {
+                backdrop.remove();
+                if (prevFocus && typeof prevFocus.focus === 'function') {
+                    try { prevFocus.focus(); } catch (_) { /* ignore */ }
+                }
+            }, 160);
+        }
+
+        function onKey(e) {
+            if (e.key === 'Escape') close();
+        }
+
+        document.addEventListener('keydown', onKey);
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop || e.target.closest('[data-cs-close]')) {
+                close();
+            }
+        });
+    }
+
     function initShellInteractions() {
         const notifToggle = document.getElementById('notif-toggle');
         const notifWrap = document.querySelector('.notif-wrap');
 
         initMobileBottomNav();
+
+        document.addEventListener('click', (e) => {
+            const trigger = e.target.closest('[data-coming-soon]');
+            if (!trigger) return;
+            e.preventDefault();
+            openComingSoonDialog(trigger.getAttribute('data-coming-soon') || 'ecommerce', trigger);
+        });
 
         const rootEl = document.documentElement;
         if (rootEl) {

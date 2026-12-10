@@ -234,6 +234,73 @@ body,
     width: min(356px, calc(100vw - 24px));
 }
 
+/* ==================== E-BULSA COMING SOON MODAL ==================== */
+.eb-coming-soon-card {
+    max-width: 372px;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    padding: 28px 24px 24px;
+}
+
+.eb-cs-icon-wrap {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(145deg, rgba(40, 212, 255, 0.24) 0%, rgba(13, 98, 242, 0.34) 100%);
+    border: 1px solid rgba(124, 244, 255, 0.45);
+    color: #7CF4FF;
+    box-shadow: 0 12px 28px -8px rgba(13, 98, 242, 0.62);
+}
+
+.eb-cs-icon-wrap svg {
+    width: 28px;
+    height: 28px;
+}
+
+.eb-cs-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 200, 87, 0.16);
+    border: 1px solid rgba(255, 200, 87, 0.52);
+    color: #FFC857;
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.eb-cs-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.32rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+}
+
+.eb-cs-copy {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: rgba(196, 224, 255, 0.82);
+}
+
+.eb-cs-actions {
+    width: 100%;
+    margin-top: 6px;
+}
+
+.eb-cs-actions > button {
+    width: 100%;
+    justify-content: center;
+}
+
 /* ==================== E-BULSA MOBILE / TABLET / IPAD BOTTOM TAB BAR ==================== */
 .eb-bottom-nav {
     display: none;
@@ -321,11 +388,15 @@ body,
 
     .eb-bottom-nav-inner {
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         align-items: center;
-        max-width: 600px;
+        max-width: 680px;
         margin: 0 auto;
         gap: 2px;
+    }
+
+    .eb-lbl-short {
+        display: none;
     }
 
     .eb-bottom-tab {
@@ -520,7 +591,15 @@ body,
     }
 
     .eb-bottom-label {
-        font-size: 0.66rem;
+        font-size: 0.64rem;
+    }
+
+    .eb-lbl-full {
+        display: none;
+    }
+
+    .eb-lbl-short {
+        display: inline;
     }
 
     .app-shell .surface-sheet,

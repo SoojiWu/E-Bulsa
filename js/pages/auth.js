@@ -19,9 +19,14 @@
         el.classList.add('is-error');
     }
 
-    function enterWallet(btnEl) {
-        if (Splash && Splash.navigateWithCircle) {
-            Splash.navigateWithCircle('../index.html', btnEl);
+    function enterWallet(user, mode) {
+        const firstName = (user && user.firstName) || '';
+        if (Splash && typeof Splash.playWelcomeTransition === 'function') {
+            Splash.playWelcomeTransition({
+                url: '../index.html',
+                name: firstName,
+                mode: mode || 'login'
+            });
         } else {
             window.location.href = '../index.html';
         }
@@ -146,6 +151,7 @@
                 const remember = document.getElementById('login-remember')?.checked;
 
                 if (submitBtn) submitBtn.disabled = true;
+                let succeeded = false;
                 try {
                     const res = await Store.loginAccount(identifier, password);
                     if (!res.ok) {
@@ -158,10 +164,10 @@
                         else localStorage.removeItem('ebulsa_remember_id');
                     } catch (_) { /* ignore */ }
 
-                    if (Shell) Shell.showToast(`Welcome back, ${res.user.firstName}`);
-                    enterWallet(submitBtn);
+                    succeeded = true;
+                    enterWallet(res.user, 'login');
                 } finally {
-                    if (submitBtn) submitBtn.disabled = false;
+                    if (submitBtn && !succeeded) submitBtn.disabled = false;
                 }
             });
         }
@@ -186,6 +192,7 @@
                 }
 
                 if (submitBtn) submitBtn.disabled = true;
+                let succeeded = false;
                 try {
                     const res = await Store.registerAccount({
                         fullName,
@@ -204,10 +211,10 @@
                         localStorage.setItem('ebulsa_remember_id', email.trim() || mobile.trim());
                     } catch (_) { /* ignore */ }
 
-                    if (Shell) Shell.showToast('Account created!');
-                    enterWallet(submitBtn);
+                    succeeded = true;
+                    enterWallet(res.user, 'signup');
                 } finally {
-                    if (submitBtn) submitBtn.disabled = false;
+                    if (submitBtn && !succeeded) submitBtn.disabled = false;
                 }
             });
         }
@@ -229,6 +236,7 @@
                 }
 
                 if (submitBtn) submitBtn.disabled = true;
+                let succeeded = false;
                 try {
                     const res = await Store.resetPassword(identifier, newPw);
                     if (!res.ok) {
@@ -236,10 +244,10 @@
                         return;
                     }
 
-                    if (Shell) Shell.showToast('Password updated!');
-                    enterWallet(submitBtn);
+                    succeeded = true;
+                    enterWallet(res.user, 'reset');
                 } finally {
-                    if (submitBtn) submitBtn.disabled = false;
+                    if (submitBtn && !succeeded) submitBtn.disabled = false;
                 }
             });
         }
