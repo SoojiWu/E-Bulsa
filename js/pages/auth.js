@@ -131,15 +131,15 @@
             }
         } catch (_) { /* ignore */ }
 
-        // Keep Transaction PIN strictly numeric
-        const signupPinEl = document.getElementById('signup-pin');
-        if (signupPinEl) {
-            signupPinEl.addEventListener('input', () => {
-                signupPinEl.value = signupPinEl.value.replace(/\D/g, '').slice(0, 6);
+        // Keep Transaction PIN fields strictly numeric (4–6 digits)
+        [document.getElementById('login-pin'), document.getElementById('signup-pin')].forEach((pinEl) => {
+            if (!pinEl) return;
+            pinEl.addEventListener('input', () => {
+                pinEl.value = pinEl.value.replace(/\D/g, '').slice(0, 6);
             });
-        }
+        });
 
-        // 1. Log In Submit (async PBKDF2 verification)
+        // 1. Log In Submit (async PBKDF2 password + Transaction PIN verification)
         if (loginForm && Store) {
             loginForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -148,12 +148,13 @@
                 const submitBtn = document.getElementById('login-submit-btn');
                 const identifier = document.getElementById('login-identifier')?.value || '';
                 const password = document.getElementById('login-password')?.value || '';
+                const pin = document.getElementById('login-pin')?.value || '';
                 const remember = document.getElementById('login-remember')?.checked;
 
                 if (submitBtn) submitBtn.disabled = true;
                 let succeeded = false;
                 try {
-                    const res = await Store.loginAccount(identifier, password);
+                    const res = await Store.loginAccount(identifier, password, pin);
                     if (!res.ok) {
                         setFeedback(loginFeedback, res.error);
                         return;

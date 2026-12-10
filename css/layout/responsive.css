@@ -301,6 +301,127 @@ body,
     justify-content: center;
 }
 
+/* ==================== 2-MINUTE IDLE TEMPORARY PIN LOCK OVERLAY ==================== */
+.eb-idle-lock-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9900;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background:
+        radial-gradient(circle 420px at 50% 42%, rgba(13, 98, 242, 0.24) 0%, rgba(4, 18, 58, 0.14) 55%, transparent 80%),
+        linear-gradient(145deg, rgba(1, 4, 16, 0.94) 0%, rgba(3, 11, 38, 0.97) 52%, rgba(2, 6, 24, 0.98) 100%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.eb-idle-lock-card {
+    width: min(390px, 100%);
+    padding: 28px 24px 22px;
+    border-radius: 26px;
+    background: linear-gradient(155deg, rgba(14, 54, 142, 0.44) 0%, rgba(3, 12, 42, 0.90) 100%) !important;
+    border: 1px solid rgba(164, 236, 255, 0.38) !important;
+    box-shadow:
+        0 28px 60px -12px rgba(0, 4, 20, 0.88),
+        inset 0 1px 1.5px rgba(224, 250, 255, 0.50) !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+}
+
+.eb-lock-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.eb-lock-mark {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    box-shadow: 0 12px 26px -6px rgba(13, 98, 242, 0.62);
+}
+
+.eb-lock-user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px 7px 8px;
+    border-radius: 999px;
+    background: rgba(2, 10, 36, 0.64);
+    border: 1px solid rgba(124, 244, 255, 0.24);
+    max-width: 100%;
+}
+
+.eb-lock-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #0D62F2 0%, #28D4FF 100%);
+    color: #FFFFFF;
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.eb-lock-user-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    text-align: left;
+}
+
+.eb-lock-user-copy strong {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 1.2;
+}
+
+.eb-lock-user-copy small {
+    font-size: 0.72rem;
+    color: rgba(176, 224, 255, 0.74);
+    line-height: 1.2;
+}
+
+.eb-lock-title {
+    margin: 2px 0 0;
+    font-family: var(--font-display);
+    font-size: 1.28rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+}
+
+.eb-lock-sub {
+    margin: 0;
+    font-size: 0.83rem;
+    line-height: 1.45;
+    color: rgba(196, 224, 255, 0.80);
+}
+
+.eb-lock-form {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 4px;
+    text-align: left;
+}
+
+.eb-lock-logout-btn {
+    margin-top: 4px;
+    font-size: 0.78rem;
+}
+
 /* ==================== E-BULSA MOBILE / TABLET / IPAD BOTTOM TAB BAR ==================== */
 .eb-bottom-nav {
     display: none;

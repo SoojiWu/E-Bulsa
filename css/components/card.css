@@ -169,7 +169,7 @@
     box-shadow: 0 0 6px rgba(243, 210, 133, 0.65);
 }
 
-/* ==================== FLIPPABLE E-BULSA PHYSICAL CARD (NUMBERLESS FRONT, DETAILS ON BACK) ==================== */
+/* ==================== FLIPPABLE E-BULSA CARDS (SAFARI/IPAD-SAFE 3D FLIP) ==================== */
 .ebulsa-card--flippable {
     background: transparent !important;
     background-image: none !important;
@@ -179,6 +179,7 @@
     overflow: visible !important;
     contain: none !important;
     perspective: 1200px;
+    -webkit-perspective: 1200px;
 }
 
 .ebulsa-card-flipper {
@@ -186,12 +187,14 @@
     width: 100%;
     height: 100%;
     transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
     transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
 }
 
 .ebulsa-card-flipper.is-flipped {
     transform: rotateY(180deg);
+    -webkit-transform: rotateY(180deg);
 }
 
 .ebulsa-card-face {
@@ -207,6 +210,8 @@
 }
 
 .ebulsa-card-face--front {
+    transform: rotateY(0deg) translateZ(1px);
+    -webkit-transform: rotateY(0deg) translateZ(1px);
     padding: clamp(16px, 2.4vw, 28px) clamp(18px, 2.8vw, 34px);
     background-color: #030A26;
     background-image: url("../../assets/card-surface.png");
@@ -218,16 +223,51 @@
     box-shadow:
         0 18px 34px -10px rgba(1, 5, 20, 0.80),
         inset 0 1px 0 rgba(110, 224, 255, 0.62);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 0.01s linear 0.22s, visibility 0.01s linear 0.22s;
+}
+
+.ebulsa-card-face--virtual {
+    background-color: #0848C2;
+    background-image: url("../../assets/card-cyan.png");
+    border-color: rgba(138, 238, 255, 0.80);
+    box-shadow:
+        0 18px 34px -10px rgba(1, 5, 20, 0.78),
+        inset 0 1px 0 rgba(190, 248, 255, 0.72);
 }
 
 .ebulsa-card-face--back {
-    transform: rotateY(180deg);
+    transform: rotateY(180deg) translateZ(1px);
+    -webkit-transform: rotateY(180deg) translateZ(1px);
     background: linear-gradient(150deg, #071E59 0%, #030D2E 58%, #02071D 100%);
     color: #FFFFFF;
     border: 1.5px solid rgba(48, 198, 255, 0.68);
     box-shadow:
         0 18px 34px -10px rgba(1, 5, 20, 0.84),
         inset 0 1px 0 rgba(110, 224, 255, 0.48);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.01s linear 0.22s, visibility 0.01s linear 0.22s;
+}
+
+.ebulsa-card-face--virtual-back {
+    background: linear-gradient(150deg, #0E4EC7 0%, #06246E 56%, #03113A 100%);
+    border-color: rgba(138, 238, 255, 0.72);
+}
+
+.ebulsa-card-flipper.is-flipped .ebulsa-card-face--front {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.ebulsa-card-flipper.is-flipped .ebulsa-card-face--back {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .ebulsa-back-magstripe {

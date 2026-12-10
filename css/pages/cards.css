@@ -358,12 +358,14 @@ html.eb-kb-nav .partner-stack-stage:focus-visible {
     height: 100%;
     aspect-ratio: 1.586 / 1;
     transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
     transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
 }
 
 .partner-card-flipper.is-flipped {
     transform: rotateY(180deg);
+    -webkit-transform: rotateY(180deg);
 }
 
 .partner-card-face {
@@ -378,6 +380,21 @@ html.eb-kb-nav .partner-stack-stage:focus-visible {
         0 0 0 1px rgba(255, 255, 255, 0.22);
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+}
+
+.partner-card-face--front {
+    transform: rotateY(0deg) translateZ(1px);
+    -webkit-transform: rotateY(0deg) translateZ(1px);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 0.01s linear 0.22s, visibility 0.01s linear 0.22s;
+}
+
+.partner-card-flipper.is-flipped .partner-card-face--front {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .partner-card-art {
@@ -503,11 +520,22 @@ html.eb-kb-nav .partner-stack-stage:focus-visible {
 
 /* ==================== BACK REPLICA FACE ==================== */
 .partner-card-face--back {
-    transform: rotateY(180deg);
+    transform: rotateY(180deg) translateZ(1px);
+    -webkit-transform: rotateY(180deg) translateZ(1px);
     display: flex;
     flex-direction: column;
     background: linear-gradient(145deg, #093CA3 0%, #05256E 100%);
     color: #FFFFFF;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.01s linear 0.22s, visibility 0.01s linear 0.22s;
+}
+
+.partner-card-flipper.is-flipped .partner-card-face--back {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .partner-card-face--back[data-provider="gotyme"] {
@@ -1095,12 +1123,12 @@ html.eb-kb-nav .partner-stack-stage:focus-visible {
     }
 
     #ebulsa-cards-view .wallet-stack-stage {
-        padding-top: 34px;
-        padding-bottom: 36px;
+        padding-top: 62px;
+        padding-bottom: 60px;
     }
 
     #ebulsa-cards-view .wallet-stack-card {
-        top: 34px;
+        top: 62px;
     }
 
     #ebulsa-cards-view .cards-deck-column,

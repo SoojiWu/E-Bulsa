@@ -58,7 +58,7 @@
         };
     }
 
-    function validateLogin(identifier, password) {
+    function validateLogin(identifier, password, pin) {
         const cleanId = Sec.sanitizeText(identifier, 120);
         if (!cleanId) {
             return { ok: false, error: 'Please enter your email or mobile number.' };
@@ -66,7 +66,11 @@
         if (!String(password || '')) {
             return { ok: false, error: 'Please enter your password.' };
         }
-        return { ok: true, data: { identifier: cleanId, password: String(password) } };
+        const cleanPin = String(pin ?? '').trim();
+        if (!Sec.isValidPin(cleanPin)) {
+            return { ok: false, error: 'Please enter your 4- to 6-digit numeric Transaction PIN.' };
+        }
+        return { ok: true, data: { identifier: cleanId, password: String(password), pin: cleanPin } };
     }
 
     function validatePasswordReset(identifier, newPassword) {

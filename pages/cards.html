@@ -14,6 +14,8 @@
 <body>
     <!-- Global & Card Controls -->
     <input type="checkbox" id="notif-toggle" class="state-control" aria-label="Toggle Alerts Sheet">
+    <input type="checkbox" id="freeze-card-toggle" class="state-control" aria-label="Freeze Virtual Card">
+    <input type="checkbox" id="reveal-card-toggle" class="state-control" aria-label="Reveal Virtual Card Details" checked>
     <input type="checkbox" id="freeze-physical-toggle" class="state-control" aria-label="Freeze Physical Card">
     <input type="checkbox" id="reveal-physical-toggle" class="state-control" aria-label="Reveal Physical Card Details" checked>
 
@@ -142,10 +144,11 @@
                         <h1>Cards</h1>
                         <div class="cards-section-tabs" role="tablist" aria-label="Card collections">
                             <button type="button" class="cards-section-tab is-active" data-cards-view="linked" role="tab" aria-selected="true">Partner Cards</button>
-                            <button type="button" class="cards-section-tab" data-cards-view="ebulsa" role="tab" aria-selected="false">E-Bulsa Card</button>
+                            <button type="button" class="cards-section-tab" data-cards-view="ebulsa" role="tab" aria-selected="false">E-Bulsa Cards</button>
                         </div>
                     </div>
                     <button type="button" class="btn-primary" id="header-add-partner-btn" data-open-partner-picker="1" style="display:none;">+ Add card</button>
+                    <button type="button" class="btn-primary" id="issue-virtual-btn" style="display:none;">Issue virtual card</button>
                 </div>
 
                 <!-- ==================== SECTION 1: PARTNER E-WALLET CARDS (GCash, GoTyme, MariBank, GrabPay) ==================== -->
@@ -279,8 +282,8 @@
                 <section class="cards-wallet-layout cards-view-panel" id="ebulsa-cards-view" data-cards-panel="ebulsa" aria-label="E-Bulsa Physical Card and Controls" style="display:none;">
                     <!-- ==================== LEFT: E-BULSA PHYSICAL CARD ==================== -->
                     <div class="cards-deck-column">
-                        <div class="wallet-stack wallet-stack--single" data-wallet-stack data-active-card="physical">
-                            <div class="wallet-stack-stage" data-stack-stage tabindex="0" role="group" aria-label="E-Bulsa Physical Card">
+                        <div class="wallet-stack" data-wallet-stack data-active-card="physical">
+                            <div class="wallet-stack-stage" data-stack-stage tabindex="0" role="group" aria-label="E-Bulsa Cards Stack">
                                 <div class="wallet-stack-sizer" aria-hidden="true"></div>
 
                                 <!-- Iconic Midnight Sapphire Physical Card (Numberless Front + Flippable Details Back) -->
@@ -376,12 +379,96 @@
                                         </div>
                                     </div>
                                 </article>
+
+                                <!-- Electric Cyan-Azure Virtual Card (Numberless Front + Flippable Details Back) -->
+                                <article class="ebulsa-card ebulsa-card--flippable wallet-stack-card" data-card-id="virtual" data-card-title="Virtual Debit · ••0000" data-card-sub="Online &amp; Tap-to-Pay" data-card-caption="Virtual Debit · ••0000" data-slot="back" aria-label="E-Bulsa Virtual Debit Card">
+                                    <div class="ebulsa-card-flipper" data-card-flipper="virtual">
+                                        <!-- FRONT: Clean Numberless Electric Cyan-Azure Face -->
+                                        <div class="ebulsa-card-face ebulsa-card-face--front ebulsa-card-face--virtual">
+                                            <span class="card-glare" aria-hidden="true"></span>
+
+                                            <div class="ebulsa-card-row">
+                                                <span class="card-brand">
+                                                    <img src="../assets/logo-mark.svg" alt="" class="card-brand-mark" width="36" height="36">
+                                                    <span class="card-brand-name">E<span>-</span>Bulsa</span>
+                                                </span>
+
+                                                <svg class="card-contactless" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                    <path d="M6.5 9.8a4.2 4.2 0 0 1 0 4.4M9.6 7.6a7.6 7.6 0 0 1 0 8.8M12.8 5.4a11 11 0 0 1 0 13.2M16 3.2a14.5 14.5 0 0 1 0 17.6" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+                                                </svg>
+                                            </div>
+
+                                            <div class="card-chip-row">
+                                                <svg class="card-emv-chip card-emv-chip--virtual" viewBox="0 0 54 40" fill="none" aria-hidden="true">
+                                                    <rect x="0.75" y="0.75" width="52.5" height="38.5" rx="7" fill="rgba(255,255,255,0.14)" stroke="rgba(224,250,255,0.85)" stroke-width="1.2"/>
+                                                    <rect x="19.5" y="10" width="15" height="20" rx="5" fill="none" stroke="rgba(224,250,255,0.9)" stroke-width="1.25"/>
+                                                    <path d="M27 1.5V10M27 30v8.5M2 14.5h17.5M34.5 14.5H52M2 25.5h17.5M34.5 25.5H52" stroke="rgba(224,250,255,0.8)" stroke-width="1.15"/>
+                                                </svg>
+                                                <span class="card-type-label card-type-label--virtual">Virtual Card</span>
+                                            </div>
+
+                                            <div class="ebulsa-card-row" style="justify-content:flex-end;">
+                                                <div class="card-network" aria-hidden="true">
+                                                    <span></span>
+                                                    <span></span>
+                                                </div>
+                                            </div>
+
+                                            <div class="card-frozen-veil" aria-hidden="true">
+                                                <strong>Card frozen</strong>
+                                                <small>Online &amp; QR paused</small>
+                                            </div>
+                                        </div>
+
+                                        <!-- BACK: Full Virtual Card Details (PAN + Eyeball, Dynamic CVV2, Holder, Expiry) -->
+                                        <div class="ebulsa-card-face ebulsa-card-face--back ebulsa-card-face--virtual-back">
+                                            <div class="ebulsa-back-magstripe" aria-hidden="true"></div>
+                                            <div class="ebulsa-back-body">
+                                                <div class="ebulsa-back-top">
+                                                    <span class="ebulsa-back-issuer">E-Bulsa PH &middot; Virtual Debit</span>
+                                                    <span class="ebulsa-back-holo" aria-hidden="true"></span>
+                                                </div>
+
+                                                <p class="card-number card-number--masked">**** &nbsp;**** &nbsp;**** &nbsp;0000</p>
+                                                <p class="card-number card-number--revealed">4921 &nbsp;0000 &nbsp;0000 &nbsp;0000</p>
+
+                                                <div class="ebulsa-back-sig-row">
+                                                    <div class="ebulsa-back-sig-strip" aria-hidden="true"></div>
+                                                    <div class="ebulsa-back-cvv-box">
+                                                        <small>CVV2</small>
+                                                        <span class="card-cvv-value--masked">***</span>
+                                                        <span class="card-cvv-value--revealed">000</span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="ebulsa-card-row">
+                                                    <div class="card-meta-group">
+                                                        <div class="card-meta-item">
+                                                            <small>Cardholder</small>
+                                                            <span>E-BULSA USER</span>
+                                                        </div>
+                                                        <div class="card-meta-item">
+                                                            <small>Expires</small>
+                                                            <span>09/29</span>
+                                                        </div>
+                                                    </div>
+                                                    <span class="ebulsa-back-bancnet">Online &amp; QR</span>
+                                                </div>
+                                            </div>
+
+                                            <div class="card-frozen-veil" aria-hidden="true">
+                                                <strong>Card frozen</strong>
+                                                <small>Online &amp; QR paused</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </article>
                             </div>
                         </div>
 
                         <div class="partner-card-caption ebulsa-stack-caption">
                             <span data-active-card-caption>Physical Debit &middot; &bull;&bull;0000</span>
-                            <span class="card-tap-hint" data-physical-tap-hint>Tap card to flip</span>
+                            <span class="card-tap-hint" data-ebulsa-tap-hint>Tap card to select</span>
                         </div>
                     </div>
 
@@ -424,6 +511,33 @@
                                     <strong class="sensitive-figure" data-range-output="physical-limit">&#8369;0 / &#8369;50,000</strong>
                                 </div>
                                 <input type="range" id="physical-limit-range" min="0" max="50000" step="1000" value="0" data-range-id="physical-limit" data-range-suffix=" / ₱50,000" aria-label="Daily ATM withdrawal cap">
+                            </div>
+                        </div>
+
+                        <!-- Virtual Card Controls -->
+                        <div class="surface-sheet control-list card-controls-pane" data-controls-for="virtual">
+                            <div class="control-row">
+                                <div class="control-copy">
+                                    <label for="freeze-card-toggle" class="control-title">Freeze card</label>
+                                    <small>Pause online &amp; QR charges</small>
+                                </div>
+                                <label for="freeze-card-toggle" class="toggle-switch" aria-label="Freeze virtual card"><span class="toggle-knob"></span></label>
+                            </div>
+
+                            <div class="control-row">
+                                <div class="control-copy">
+                                    <label for="virtual-dcvv-toggle" class="control-title">Dynamic CVV</label>
+                                    <small>Auto-rotates every 5 min</small>
+                                </div>
+                                <label class="toggle-switch" aria-label="Toggle Dynamic CVV"><input type="checkbox" id="virtual-dcvv-toggle" aria-label="Dynamic CVV" checked><span class="toggle-knob"></span></label>
+                            </div>
+
+                            <div class="range-row">
+                                <div class="range-head">
+                                    <label for="virtual-limit-range">Monthly limit</label>
+                                    <strong class="sensitive-figure" data-range-output="virtual-limit">&#8369;0 / &#8369;100,000</strong>
+                                </div>
+                                <input type="range" id="virtual-limit-range" min="0" max="100000" step="2000" value="0" data-range-id="virtual-limit" data-range-suffix=" / ₱100,000" aria-label="Virtual card monthly limit">
                             </div>
                         </div>
                     </div>

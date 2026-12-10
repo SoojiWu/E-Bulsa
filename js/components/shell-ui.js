@@ -1037,11 +1037,286 @@
         });
     }
 
+    /* ==================== 2-MINUTE IDLE TEMPORARY LOCK (PIN UNLOCK) ==================== */
+    const IDLE_LOCK_MS = 2 * 60 * 1000;
+    const IDLE_LOCK_KEY = 'ebulsa_session_locked';
+    const LAST_ACTIVE_KEY = 'ebulsa_last_active_at';
+
+    function initIdlePinLock() {
+        if (isAuthPage()) return;
+        const Store = global.EBulsaStore;
+        if (!Store || !Store.getActiveUser()) return;
+
+        let idleTimer = 0;
+        let lastWriteAt = 0;
+
+        function getAssetPrefix() {
+            const p = window.location.pathname.replace(/\\/g, '/').toLowerCase();
+            return p.includes('/pages/') ? '../assets/' : 'assets/';
+        }
+
+        function isLocked() {
+            try {
+                return localStorage.getItem(IDLE_LOCK_KEY) === '1';
+            } catch (_) {
+                return Boolean(document.getElementById('eb-idle-lock-overlay'));
+            }
+        }
+
+        function showIdleLockScreen() {
+            if (document.getElementById('eb-idle-lock-overlay')) return;
+            const user = Store.getActiveUser();
+            if (!user) return;
+
+            try {
+                localStorage.setItem(IDLE_LOCK_KEY, '1');
+            } catch (_) { /* ignore */ }
+
+            if (idleTimer) {
+                window.clearTimeout(idleTimer);
+                idleTimer = 0;
+            }
+
+            const assetPrefix = getAssetPrefix();
+            const hasPin = Store.hasTransactionPin();
+            const overlay = document.createElement('div');
+            overlay.id = 'eb-idle-lock-overlay';
+            overlay.className = 'eb-idle-lock-overlay';
+            overlay.setAttribute('role', 'dialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-labelledby', 'eb-lock-title');
+            overlay.innerHTML = `
+                <div class="surface-sheet eb-idle-lock-card">
+                    <div class="eb-lock-brand">
+                        <img src="${assetPrefix}logo-mark.svg" alt="" width="44" height="44" class="eb-lock-mark">
+                        <span class="eb-cs-pill">Session Locked</span>
+                    </div>
+
+                    <div class="eb-lock-user-pill">
+                        <span class="eb-lock-avatar">${escapeHTML(user.initials || 'EB')}</span>
+                        <div class="eb-lock-user-copy">
+                            <strong>${escapeHTML(user.fullName || 'E-Bulsa User')}</strong>
+                            <small>${escapeHTML(user.handle || '@user.ebulsa')}</small>
+                        </div>
+                    </div>
+
+                    <h2 id="eb-lock-title" class="eb-lock-title">Temporarily locked</h2>
+                    <p class="eb-lock-sub">${hasPin
+                        ? 'You were idle for 2 minutes. Enter your Transaction PIN to continue.'
+                        : 'You were idle for 2 minutes. Create a 4\u20136 digit PIN to unlock your wallet.'}</p>
+
+                    <form class="eb-lock-form" id="eb-idle-lock-form" novalidate>
+                        <div class="field">
+                            <label for="eb-lock-pin-input">Transaction PIN (4\u20136 digits)</label>
+                            <div class="input-box">
+                                <input type="password" id="eb-lock-pin-input" inputmode="numeric" maxlength="6" placeholder="Enter your PIN" autocomplete="off" required>
+                                <button type="button" class="ebulsa-pin-toggle" id="eb-lock-pin-eye" aria-label="Show PIN" aria-pressed="false">Show</button>
+                            </div>
+                        </div>
+
+                        <p class="ebulsa-modal-err" id="eb-lock-err" role="alert"></p>
+
+                        <button type="submit" class="btn-primary btn-full" id="eb-lock-unlock-btn">Unlock wallet</button>
+                    </form>
+
+                    <button type="button" class="text-link eb-lock-logout-btn" id="eb-lock-logout-btn">Log out / Switch account</button>
+                </div>
+            `;
+
+            document.body.appendChild(overlay);
+
+            const card = overlay.querySelector('.eb-idle-lock-card');
+            if (card && typeof card.animate === 'function') {
+                try {
+                    card.animate(
+                        [
+                            { opacity: 0, transform: 'translateY(14px) scale(0.96)' },
+                            { opacity: 1, transform: 'translateY(0) scale(1)' }
+                        ],
+                        { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                    );
+                } catch (_) { /* ignore */ }
+            }
+
+            const form = overlay.querySelector('#eb-idle-lock-form');
+            const pinInput = overlay.querySelector('#eb-lock-pin-input');
+            const eyeBtn = overlay.querySelector('#eb-lock-pin-eye');
+            const errEl = overlay.querySelector('#eb-lock-err');
+            const unlockBtn = overlay.querySelector('#eb-lock-unlock-btn');
+            const logoutBtn = overlay.querySelector('#eb-lock-logout-btn');
+
+            if (pinInput) {
+                pinInput.focus();
+                pinInput.addEventListener('input', () => {
+                    pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 6);
+                    if (errEl) {
+                        errEl.textContent = '';
+                        errEl.classList.remove('is-visible');
+                    }
+                });
+            }
+
+            if (eyeBtn && pinInput) {
+                eyeBtn.addEventListener('click', () => {
+                    const showing = pinInput.type === 'text';
+                    pinInput.type = showing ? 'password' : 'text';
+                    eyeBtn.textContent = showing ? 'Show' : 'Hide';
+                    eyeBtn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+                });
+            }
+
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', () => {
+                    Store.logout();
+                    window.location.replace(getAuthPageUrl());
+                });
+            }
+
+            if (form) {
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!pinInput) return;
+                    const entered = pinInput.value.trim();
+
+                    if (unlockBtn) unlockBtn.disabled = true;
+                    try {
+                        const res = Store.hasTransactionPin()
+                            ? await Store.verifyTransactionPin(entered)
+                            : await Store.setTransactionPin(entered);
+
+                        if (!res.ok) {
+                            if (errEl) {
+                                errEl.textContent = res.error || 'Incorrect Transaction PIN.';
+                                errEl.classList.add('is-visible');
+                            }
+                            pinInput.focus();
+                            pinInput.select();
+                            return;
+                        }
+
+                        try {
+                            localStorage.removeItem(IDLE_LOCK_KEY);
+                            localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+                        } catch (_) { /* ignore */ }
+
+                        if (typeof overlay.animate === 'function') {
+                            try {
+                                const fade = overlay.animate(
+                                    [{ opacity: 1 }, { opacity: 0 }],
+                                    { duration: 220, easing: 'ease-out', fill: 'both' }
+                                );
+                                fade.finished.then(() => overlay.remove()).catch(() => overlay.remove());
+                            } catch (_) {
+                                overlay.remove();
+                            }
+                        } else {
+                            overlay.remove();
+                        }
+
+                        scheduleIdleTimer();
+                        showToast(`Welcome back, ${user.firstName || 'User'}`);
+                    } finally {
+                        if (unlockBtn) unlockBtn.disabled = false;
+                    }
+                });
+            }
+        }
+
+        function scheduleIdleTimer() {
+            if (idleTimer) {
+                window.clearTimeout(idleTimer);
+                idleTimer = 0;
+            }
+            if (isLocked()) return;
+
+            let remaining = IDLE_LOCK_MS;
+            try {
+                const saved = Number(localStorage.getItem(LAST_ACTIVE_KEY) || 0);
+                if (saved > 0) {
+                    const elapsed = Date.now() - saved;
+                    if (elapsed >= IDLE_LOCK_MS) {
+                        showIdleLockScreen();
+                        return;
+                    }
+                    remaining = Math.max(1000, IDLE_LOCK_MS - elapsed);
+                } else {
+                    localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+                }
+            } catch (_) { /* ignore */ }
+
+            idleTimer = window.setTimeout(() => {
+                idleTimer = 0;
+                showIdleLockScreen();
+            }, remaining);
+        }
+
+        function recordActivity(throttleMs) {
+            if (isLocked()) return;
+            const now = Date.now();
+            if (throttleMs && (now - lastWriteAt) < throttleMs) return;
+            lastWriteAt = now;
+            try {
+                localStorage.setItem(LAST_ACTIVE_KEY, String(now));
+            } catch (_) { /* ignore */ }
+            scheduleIdleTimer();
+        }
+
+        // Check immediately on load (handles refresh while locked or returning after >2m)
+        if (isLocked()) {
+            showIdleLockScreen();
+        } else {
+            let expired = false;
+            try {
+                const saved = Number(localStorage.getItem(LAST_ACTIVE_KEY) || 0);
+                if (saved > 0 && (Date.now() - saved) >= IDLE_LOCK_MS) {
+                    expired = true;
+                } else {
+                    localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+                }
+            } catch (_) { /* ignore */ }
+
+            if (expired) {
+                showIdleLockScreen();
+            } else {
+                scheduleIdleTimer();
+            }
+        }
+
+        ['pointerdown', 'keydown', 'touchstart', 'click', 'scroll'].forEach((evt) => {
+            window.addEventListener(evt, () => recordActivity(1000), { passive: true });
+        });
+        window.addEventListener('pointermove', () => recordActivity(5000), { passive: true });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (isLocked()) {
+                    showIdleLockScreen();
+                } else {
+                    scheduleIdleTimer();
+                }
+            }
+        });
+        window.addEventListener('focus', () => {
+            if (isLocked()) showIdleLockScreen();
+            else scheduleIdleTimer();
+        });
+        window.addEventListener('storage', (e) => {
+            if (e.key === IDLE_LOCK_KEY && e.newValue === '1') {
+                showIdleLockScreen();
+            } else if (e.key === IDLE_LOCK_KEY && e.newValue !== '1') {
+                const ov = document.getElementById('eb-idle-lock-overlay');
+                if (ov) ov.remove();
+                scheduleIdleTimer();
+            }
+        });
+    }
+
     function initShellInteractions() {
         const notifToggle = document.getElementById('notif-toggle');
         const notifWrap = document.querySelector('.notif-wrap');
 
         initMobileBottomNav();
+        initIdlePinLock();
 
         document.addEventListener('click', (e) => {
             const trigger = e.target.closest('[data-coming-soon]');

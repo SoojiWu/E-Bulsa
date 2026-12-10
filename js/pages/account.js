@@ -366,6 +366,243 @@
                 }
             });
         }
+
+        // Permanent Account Termination — Double Confirmation + Transaction PIN
+        const terminateBtn = document.getElementById('terminate-account-btn');
+        if (terminateBtn && Store && Shell) {
+            function openTerminateStep1() {
+                const user = Store.getActiveUser();
+                if (!user) return;
+                const esc = Shell.escapeHTML;
+                const existing = document.querySelector('.ebulsa-modal-backdrop');
+                if (existing) existing.remove();
+
+                const balLabel = Money ? Money.formatCentavos(user.mainPocketCentavos || 0, 2) : '₱0.00';
+                const txCount = Array.isArray(user.transactions) ? user.transactions.length : 0;
+
+                const backdrop = document.createElement('div');
+                backdrop.className = 'ebulsa-modal-backdrop';
+                backdrop.innerHTML = `
+                    <div class="surface-sheet ebulsa-modal-card eb-term-modal" role="alertdialog" aria-modal="true" aria-labelledby="eb-term-s1-title">
+                        <div class="eb-term-head">
+                            <span class="eb-term-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 3 2.8 19a1.5 1.5 0 0 0 1.3 2.25h15.8A1.5 1.5 0 0 0 21.2 19L12 3Z"/>
+                                    <line x1="12" y1="9.5" x2="12" y2="14"/>
+                                    <circle cx="12" cy="17.3" r="0.8" fill="currentColor" stroke="none"/>
+                                </svg>
+                            </span>
+                            <div class="eb-term-head-copy">
+                                <span class="eb-term-step">Step 1 of 2 &middot; Warning</span>
+                                <h2 id="eb-term-s1-title">Terminate your account?</h2>
+                            </div>
+                        </div>
+
+                        <p class="eb-term-desc">You are about to permanently delete <strong>${esc(user.fullName)}</strong> (${esc(user.handle)}). This cannot be undone.</p>
+
+                        <ul class="eb-term-list">
+                            <li>Wallet balance (${esc(balLabel)}) and all Save Stashes will be wiped</li>
+                            <li>All linked partner cards (GCash, GoTyme, MariBank, GrabPay) will be removed</li>
+                            <li>All ${txCount} recorded transaction${txCount === 1 ? '' : 's'}, notifications, and settings will be deleted</li>
+                        </ul>
+
+                        <div class="ebulsa-modal-actions">
+                            <button type="button" class="btn-secondary" data-term-cancel="1">Cancel</button>
+                            <button type="button" class="btn-danger-terminate" data-term-next="1">Continue to final check</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(backdrop);
+
+                const cancelBtn = backdrop.querySelector('[data-term-cancel]');
+                if (cancelBtn) cancelBtn.focus();
+
+                function close() {
+                    document.removeEventListener('keydown', onEsc, true);
+                    backdrop.classList.add('is-closing');
+                    window.setTimeout(() => backdrop.remove(), 150);
+                    terminateBtn.focus();
+                }
+
+                function onEsc(e) {
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        close();
+                    }
+                }
+                document.addEventListener('keydown', onEsc, true);
+
+                backdrop.addEventListener('click', (e) => {
+                    if (e.target === backdrop || e.target.closest('[data-term-cancel]')) {
+                        close();
+                        return;
+                    }
+                    if (e.target.closest('[data-term-next]')) {
+                        document.removeEventListener('keydown', onEsc, true);
+                        backdrop.remove();
+                        openTerminateStep2();
+                    }
+                });
+            }
+
+            function openTerminateStep2() {
+                const user = Store.getActiveUser();
+                if (!user) return;
+                const esc = Shell.escapeHTML;
+                const allAccountsCount = Store.loadAccounts ? Store.loadAccounts().length : 1;
+                const needsPin = Store.hasTransactionPin();
+
+                const backdrop = document.createElement('div');
+                backdrop.className = 'ebulsa-modal-backdrop';
+                backdrop.innerHTML = `
+                    <div class="surface-sheet ebulsa-modal-card eb-term-modal" role="alertdialog" aria-modal="true" aria-labelledby="eb-term-s2-title">
+                        <div class="eb-term-head">
+                            <span class="eb-term-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/>
+                                    <line x1="10" y1="11" x2="10" y2="17"/>
+                                    <line x1="14" y1="11" x2="14" y2="17"/>
+                                </svg>
+                            </span>
+                            <div class="eb-term-head-copy">
+                                <span class="eb-term-step">Step 2 of 2 &middot; Final Confirmation</span>
+                                <h2 id="eb-term-s2-title">Confirm permanent deletion</h2>
+                            </div>
+                        </div>
+
+                        <p class="eb-term-desc">Type <strong>DELETE</strong>${needsPin ? ' and enter your Transaction PIN' : ''} to permanently terminate your E-Bulsa account.</p>
+
+                        <form class="clean-form" id="eb-term-final-form" novalidate>
+                            <div class="field">
+                                <label for="eb-term-phrase">Type DELETE to confirm</label>
+                                <div class="input-box">
+                                    <input type="text" id="eb-term-phrase" placeholder="DELETE" autocomplete="off" autocapitalize="characters">
+                                </div>
+                            </div>
+
+                            ${needsPin ? `
+                                <div class="field">
+                                    <label for="eb-term-pin">Transaction PIN (4&#8211;6 digits)</label>
+                                    <div class="input-box">
+                                        <input type="password" id="eb-term-pin" inputmode="numeric" maxlength="6" placeholder="Enter your PIN" autocomplete="off">
+                                        <button type="button" class="ebulsa-pin-toggle" id="eb-term-pin-eye" aria-label="Show PIN" aria-pressed="false">Show</button>
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            ${allAccountsCount > 1 ? `
+                                <label class="eb-term-check-row">
+                                    <input type="checkbox" id="eb-term-all-accounts">
+                                    <span>Also permanently terminate all ${allAccountsCount} saved E-Bulsa accounts on this device</span>
+                                </label>
+                            ` : ''}
+
+                            <p class="ebulsa-modal-err" id="eb-term-err" role="alert"></p>
+
+                            <div class="ebulsa-modal-actions">
+                                <button type="button" class="btn-secondary" data-term-back="1">Go back</button>
+                                <button type="submit" class="btn-danger-terminate" id="eb-term-confirm-btn">Permanently terminate</button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+                document.body.appendChild(backdrop);
+
+                const phraseInp = backdrop.querySelector('#eb-term-phrase');
+                const pinInp = backdrop.querySelector('#eb-term-pin');
+                const eyeBtn = backdrop.querySelector('#eb-term-pin-eye');
+                const allBox = backdrop.querySelector('#eb-term-all-accounts');
+                const errEl = backdrop.querySelector('#eb-term-err');
+                const confirmBtn = backdrop.querySelector('#eb-term-confirm-btn');
+
+                if (phraseInp) window.setTimeout(() => phraseInp.focus(), 30);
+
+                if (pinInp) {
+                    pinInp.addEventListener('input', () => {
+                        pinInp.value = pinInp.value.replace(/\D/g, '').slice(0, 6);
+                    });
+                }
+
+                if (eyeBtn && pinInp) {
+                    eyeBtn.addEventListener('click', () => {
+                        const showing = pinInp.type === 'text';
+                        pinInp.type = showing ? 'password' : 'text';
+                        eyeBtn.textContent = showing ? 'Show' : 'Hide';
+                        eyeBtn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+                    });
+                }
+
+                function showErr(msg) {
+                    if (errEl) {
+                        errEl.textContent = msg;
+                        errEl.classList.add('is-visible');
+                    }
+                }
+
+                function close() {
+                    document.removeEventListener('keydown', onEsc, true);
+                    backdrop.classList.add('is-closing');
+                    window.setTimeout(() => backdrop.remove(), 150);
+                    terminateBtn.focus();
+                }
+
+                function onEsc(e) {
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        close();
+                    }
+                }
+                document.addEventListener('keydown', onEsc, true);
+
+                backdrop.addEventListener('click', (e) => {
+                    if (e.target === backdrop) {
+                        close();
+                        return;
+                    }
+                    if (e.target.closest('[data-term-back]')) {
+                        document.removeEventListener('keydown', onEsc, true);
+                        backdrop.remove();
+                        openTerminateStep1();
+                    }
+                });
+
+                backdrop.querySelector('#eb-term-final-form').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (errEl) {
+                        errEl.textContent = '';
+                        errEl.classList.remove('is-visible');
+                    }
+
+                    const phrase = (phraseInp ? phraseInp.value.trim().toUpperCase() : '');
+                    if (phrase !== 'DELETE') {
+                        showErr('Please type DELETE in the confirmation box to proceed.');
+                        if (phraseInp) phraseInp.focus();
+                        return;
+                    }
+
+                    const pinVal = pinInp ? pinInp.value.trim() : '';
+                    if (confirmBtn) confirmBtn.disabled = true;
+                    try {
+                        const res = await Store.terminateAccount(pinVal, {
+                            deleteAll: Boolean(allBox && allBox.checked)
+                        });
+                        if (!res.ok) {
+                            showErr(res.error || 'Could not verify Transaction PIN.');
+                            if (pinInp) pinInp.focus();
+                            return;
+                        }
+                        document.removeEventListener('keydown', onEsc, true);
+                        backdrop.remove();
+                        Shell.showToast(res.deletedAll ? 'All E-Bulsa accounts terminated' : 'Account permanently terminated');
+                        window.location.replace('auth.html');
+                    } finally {
+                        if (confirmBtn) confirmBtn.disabled = false;
+                    }
+                });
+            }
+
+            terminateBtn.addEventListener('click', openTerminateStep1);
+        }
     }
 
     function boot() {

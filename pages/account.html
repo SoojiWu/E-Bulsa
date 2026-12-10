@@ -134,9 +134,13 @@
             </header>
 
             <main class="page-main">
-                <div class="page-header">
+                <div class="page-header account-page-header">
                     <h1>Account</h1>
-                    <div class="qr-actions-row"><button type="button" class="btn-secondary" id="edit-profile-btn">Edit profile</button><button type="button" class="btn-secondary" id="logout-btn">Log out</button><button type="button" class="btn-primary" id="contact-support-btn">Contact support</button></div>
+                    <div class="qr-actions-row account-header-actions">
+                        <button type="button" class="btn-secondary" id="edit-profile-btn">Edit profile</button>
+                        <button type="button" class="btn-secondary" id="logout-btn">Log out</button>
+                        <button type="button" class="btn-primary" id="contact-support-btn">Contact support</button>
+                    </div>
                 </div>
 
                 <!-- ==================== PROFILE CARD ==================== -->
@@ -234,6 +238,18 @@
                             </div>
                         </li>
                     </ul>
+                </section>
+
+                <!-- ==================== ACCOUNT TERMINATION ==================== -->
+                <section class="surface-sheet danger-zone-sheet" id="danger-zone" aria-label="Account Termination">
+                    <div class="danger-zone-copy">
+                        <div class="danger-zone-head">
+                            <h2>Terminate account</h2>
+                            <span class="danger-zone-pill">Permanent</span>
+                        </div>
+                        <p>Permanently erase your E-Bulsa account, linked partner cards, wallet balances, and transaction history. Requires double confirmation and your Transaction PIN.</p>
+                    </div>
+                    <button type="button" class="btn-danger-terminate" id="terminate-account-btn">Terminate account</button>
                 </section>
             </main>
         </div>

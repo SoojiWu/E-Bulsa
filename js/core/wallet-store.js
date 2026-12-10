@@ -251,13 +251,23 @@
         accounts.push(newUser);
         Storage.saveAccounts(accounts);
         Storage.setActiveSessionId(newUser.id);
+        try {
+            localStorage.removeItem('ebulsa_session_locked');
+            localStorage.setItem('ebulsa_last_active_at', String(Date.now()));
+        } catch (_) { /* ignore */ }
         emitChange();
         return { ok: true, user: newUser };
     }
 
-    async function loginAccount(identifier, password) {
-        const check = Validators.validateLogin(identifier, password);
+    async function loginAccount(identifier, password, pin) {
+        const check = Validators.validateLogin(identifier, password, pin);
         if (!check.ok) return check;
+
+        const now = Date.now();
+        if (pinLockedUntil > now) {
+            const waitSec = Math.ceil((pinLockedUntil - now) / 1000);
+            return { ok: false, error: `Too many incorrect PIN attempts. Try again in ${waitSec}s.` };
+        }
 
         const accounts = Storage.loadAccounts();
         const userIdx = accounts.findIndex((a) => {
@@ -298,7 +308,33 @@
             return { ok: false, error: 'Incorrect password. Please try again.' };
         }
 
+        // Verify 4–6 digit Transaction PIN before granting session access
+        if (user.pinHash && user.pinHash.hash) {
+            const pinOk = await Sec.verifySecret(check.data.pin, user.pinHash);
+            if (!pinOk) {
+                pinFailCount += 1;
+                if (pinFailCount >= PIN_MAX_ATTEMPTS) {
+                    pinLockedUntil = Date.now() + PIN_LOCKOUT_MS;
+                    pinFailCount = 0;
+                    return { ok: false, error: 'Too many incorrect PIN attempts. Locked for 30 seconds.' };
+                }
+                const remaining = PIN_MAX_ATTEMPTS - pinFailCount;
+                return { ok: false, error: `Incorrect Transaction PIN (${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} left).` };
+            }
+        } else {
+            // Seamlessly initialize PIN hash for older accounts without a saved PIN
+            user.pinHash = await Sec.hashSecret(check.data.pin);
+            accounts[userIdx] = user;
+            Storage.saveAccounts(accounts);
+        }
+
+        pinFailCount = 0;
+        pinLockedUntil = 0;
         Storage.setActiveSessionId(user.id);
+        try {
+            localStorage.removeItem('ebulsa_session_locked');
+            localStorage.setItem('ebulsa_last_active_at', String(Date.now()));
+        } catch (_) { /* ignore */ }
         emitChange();
         return { ok: true, user };
     }
@@ -398,7 +434,42 @@
 
     function logout() {
         Storage.clearSession();
+        try {
+            localStorage.removeItem('ebulsa_session_locked');
+            localStorage.removeItem('ebulsa_last_active_at');
+        } catch (_) { /* ignore */ }
         emitChange();
+    }
+
+    async function terminateAccount(pin, opts) {
+        const user = getActiveUser();
+        if (!user) return { ok: false, error: 'Please log in to continue.' };
+
+        if (user.pinHash && user.pinHash.hash) {
+            const check = await verifyTransactionPin(pin);
+            if (!check.ok) return check;
+        }
+
+        const deleteAll = Boolean(opts && opts.deleteAll);
+        if (deleteAll) {
+            Storage.saveAccounts([]);
+        } else {
+            const remaining = Storage.loadAccounts().filter((a) => a.id !== user.id);
+            Storage.saveAccounts(remaining);
+        }
+
+        Storage.clearSession();
+        try {
+            localStorage.removeItem('ebulsa_session_locked');
+            localStorage.removeItem('ebulsa_last_active_at');
+            localStorage.removeItem('ebulsa_remember_id');
+            localStorage.removeItem('ebulsa_masked_scopes');
+            localStorage.removeItem('ebulsa_active_card');
+            sessionStorage.removeItem('ebulsa_welcome_handoff_v1');
+        } catch (_) { /* ignore */ }
+
+        emitChange();
+        return { ok: true, deletedAll: deleteAll };
     }
 
     /* ==================== IMMUTABLE AUDIT LEDGER & ALERTS ==================== */
@@ -1094,6 +1165,7 @@
         setTransactionPin,
         verifyTransactionPin,
         logout,
+        terminateAccount,
         // Ledger & transactions
         getTransactionAuditMeta,
         cashIn,
