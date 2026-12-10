@@ -649,15 +649,28 @@ html.eb-kb-nav .wallet-stack-stage:focus-visible {
 .wallet-stack--single .wallet-stack-stage {
     padding-top: 8px !important;
     padding-bottom: 8px !important;
-    cursor: default;
+    cursor: pointer;
+}
+
+.card-tap-hint {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: rgba(176, 234, 255, 0.76);
+    white-space: nowrap;
+}
+
+.card-tap-hint.is-armed {
+    color: #FFC857;
 }
 
 .wallet-stack--single .wallet-stack-card {
     top: 8px !important;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1) !important;
 }
 
 .wallet-stack-card[data-slot="front"] {
     z-index: 3;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
     box-shadow:
         0 20px 38px -12px rgba(1, 5, 20, 0.84),
         inset 0 1px 0 rgba(164, 240, 255, 0.68);
@@ -672,44 +685,20 @@ html.eb-kb-nav .wallet-stack-stage:focus-visible {
 }
 
 /* Pure-CSS Baseline Poses (Before JS Spring Engine Initializes) */
-.wallet-stack:not(.js-ready) .wallet-stack-card {
+.wallet-stack:not(.js-ready):not(.wallet-stack--single) .wallet-stack-card {
     transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.wallet-stack:not(.js-ready) .wallet-stack--single .wallet-stack-stage {
-    padding-top: 8px !important;
-    padding-bottom: 8px !important;
-    cursor: default;
-}
-
-.wallet-stack--single .wallet-stack-card {
-    top: 8px !important;
-}
-
-.wallet-stack-card[data-slot="front"] {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-}
-
-.wallet-stack:not(.js-ready) .wallet-stack-card[data-slot="back"] {
+.wallet-stack:not(.js-ready):not(.wallet-stack--single) .wallet-stack-card[data-slot="back"] {
     transform: translate3d(0, -24px, 0) scale(0.955) rotate(0deg);
 }
 
-/* Left-Pinned Smooth Hover Fan Pure-CSS Fallback */
-.wallet-stack:not(.js-ready):not(.is-expanded) .wallet-stack-stage:hover .wallet-stack--single .wallet-stack-stage {
-    padding-top: 8px !important;
-    padding-bottom: 8px !important;
-    cursor: default;
-}
-
-.wallet-stack--single .wallet-stack-card {
-    top: 8px !important;
-}
-
-.wallet-stack-card[data-slot="front"] {
+/* Left-Pinned Smooth Hover Fan Pure-CSS Fallback (multi-card stacks only) */
+.wallet-stack:not(.js-ready):not(.is-expanded):not(.wallet-stack--single) .wallet-stack-stage:hover .wallet-stack-card[data-slot="front"] {
     transform: translate3d(2px, 6px, 0) rotate(1.8deg) scale(1);
 }
 
-.wallet-stack:not(.js-ready):not(.is-expanded) .wallet-stack-stage:hover .wallet-stack-card[data-slot="back"] {
+.wallet-stack:not(.js-ready):not(.is-expanded):not(.wallet-stack--single) .wallet-stack-stage:hover .wallet-stack-card[data-slot="back"] {
     transform: translate3d(-4px, -39px, 0) rotate(-6.8deg) scale(0.94);
 }
 

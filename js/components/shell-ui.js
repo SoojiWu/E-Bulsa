@@ -358,6 +358,40 @@
         });
     }
 
+    let notifFilterMode = 'all'; // 'all' | 'unread'
+
+    function getRouteUrl(route) {
+        const inPages = window.location.pathname.replace(/\\/g, '/').includes('/pages/');
+        const toRoot = inPages ? '../' : '';
+        const toPages = inPages ? '' : 'pages/';
+        if (route === 'home') return `${toRoot}index.html`;
+        if (route === 'cards') return `${toPages}cards.html`;
+        if (route === 'payments') return `${toPages}payments.html`;
+        if (route === 'account') return `${toPages}account.html`;
+        return `${toPages}activity.html`;
+    }
+
+    function inferNotifVisual(n) {
+        const cat = n && n.category;
+        const text = `${(n && n.title) || ''} ${(n && n.sub) || ''}`.toLowerCase();
+        const kind = cat || (
+            /^\+|cashed in|reversed|received|saved/.test(text) ? 'in'
+                : /^-|withdrawn|sent |paid |dispute/.test(text) ? 'out'
+                    : /card|gcash|gotyme|maribank|grabpay|linked|frozen/.test(text) ? 'card'
+                        : /pin|profile|support|security|welcome/.test(text) ? 'security'
+                            : 'info'
+        );
+        const route = (n && n.route) || (kind === 'card' ? 'cards' : kind === 'security' ? 'account' : 'activity');
+        const icons = {
+            in: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15V5M6 9l4-4 4 4"/></svg>',
+            out: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5v10M6 11l4 4 4-4"/></svg>',
+            card: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><line x1="2.5" y1="8.5" x2="17.5" y2="8.5"/></svg>',
+            security: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6 16 5v4.6c0 3.7-2.6 6.7-6 7.8-3.4-1.1-6-4.1-6-7.8V5l6-2.4Z"/></svg>',
+            info: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><line x1="10" y1="9" x2="10" y2="13.5"/><circle cx="10" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg>'
+        };
+        return { kind, route, icon: icons[kind] || icons.info };
+    }
+
     function syncSidebarAndNotifications() {
         const user = global.EBulsaStore ? global.EBulsaStore.getActiveUser() : null;
 
@@ -378,7 +412,7 @@
         const unreadCount = alerts.filter((n) => n.unread).length;
 
         if (badgeEl) {
-            badgeEl.textContent = String(unreadCount);
+            badgeEl.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
             badgeEl.style.display = unreadCount > 0 ? 'grid' : 'none';
         }
 
@@ -391,29 +425,59 @@
 
         if (sheetEl) {
             const actUrl = getActivityUrl();
+            const filtered = notifFilterMode === 'unread' ? alerts.filter((n) => n.unread) : alerts;
             let itemsHtml = '';
-            if (!alerts.length) {
+
+            if (!filtered.length) {
                 itemsHtml = `
-                    <div class="notif-item">
-                        <strong>No alerts yet</strong>
-                        <small>Your E-Bulsa activity will appear here.</small>
+                    <div class="notif-empty">
+                        <strong>${notifFilterMode === 'unread' ? 'All caught up' : 'No notifications yet'}</strong>
+                        <small>${notifFilterMode === 'unread' ? 'You have no unread alerts right now.' : 'Transfers, cash-ins, card freezes, and security alerts will appear here.'}</small>
                     </div>
                 `;
             } else {
-                itemsHtml = alerts.slice(0, 5).map((n) => `
-                    <div class="notif-item">
-                        <strong>${escapeHTML(n.title)}</strong>
-                        <small>${escapeHTML(n.sub)}</small>
-                    </div>
-                `).join('');
+                itemsHtml = filtered.slice(0, 12).map((n) => {
+                    const vis = inferNotifVisual(n);
+                    const isUnread = Boolean(n.unread);
+                    return `
+                        <div class="notif-item${isUnread ? ' is-unread' : ''}" data-notif-open="${escapeHTML(n.id)}" data-notif-route="${escapeHTML(vis.route)}" role="button" tabindex="0">
+                            <span class="notif-item-ico notif-item-ico--${vis.kind}" aria-hidden="true">${vis.icon}</span>
+                            <div class="notif-item-copy">
+                                <div class="notif-item-top">
+                                    <strong>${escapeHTML(n.title)}</strong>
+                                    ${isUnread ? '<span class="notif-unread-dot" aria-label="Unread"></span>' : ''}
+                                </div>
+                                <small>${escapeHTML(n.sub)}</small>
+                            </div>
+                            <button type="button" class="notif-dismiss-btn" data-notif-dismiss="${escapeHTML(n.id)}" aria-label="Dismiss notification" title="Dismiss">&times;</button>
+                        </div>
+                    `;
+                }).join('');
             }
+
+            const filterBar = alerts.length ? `
+                <div class="notif-filter-row" role="tablist" aria-label="Filter notifications">
+                    <button type="button" class="notif-filter-pill${notifFilterMode === 'all' ? ' is-active' : ''}" data-notif-filter="all" role="tab" aria-selected="${notifFilterMode === 'all'}">All (${alerts.length})</button>
+                    <button type="button" class="notif-filter-pill${notifFilterMode === 'unread' ? ' is-active' : ''}" data-notif-filter="unread" role="tab" aria-selected="${notifFilterMode === 'unread'}">Unread (${unreadCount})</button>
+                </div>
+            ` : '';
 
             sheetEl.innerHTML = `
                 <div class="notif-sheet-head">
-                    <span>Alerts</span>
-                    <a href="${actUrl}" class="text-link">Activity</a>
+                    <div class="notif-head-title">
+                        <span>Notifications</span>
+                        ${unreadCount > 0 ? `<span class="notif-new-pill">${unreadCount} new</span>` : ''}
+                    </div>
+                    <div class="notif-head-actions">
+                        ${unreadCount > 0 ? '<button type="button" class="notif-action-btn" data-notif-mark-all="1">Mark read</button>' : ''}
+                        ${alerts.length > 0 ? '<button type="button" class="notif-action-btn notif-action-btn--muted" data-notif-clear="1">Clear</button>' : ''}
+                    </div>
                 </div>
-                ${itemsHtml}
+                ${filterBar}
+                <div class="notif-list">${itemsHtml}</div>
+                <div class="notif-sheet-foot">
+                    <a href="${actUrl}" class="notif-foot-link">View full activity &rarr;</a>
+                </div>
             `;
         }
     }
@@ -816,20 +880,25 @@
     }
 
     function initMobileBottomNav() {
-        if (!document.querySelector('.app-shell') || document.querySelector('.eb-bottom-nav')) {
+        const path = window.location.pathname.replace(/\\/g, '/').toLowerCase();
+        if (
+            document.querySelector('.auth-shell, .auth-card, #login-form') ||
+            /\/auth(\.html)?$/i.test(path) ||
+            !document.querySelector('.sidebar') ||
+            document.querySelector('.eb-bottom-nav')
+        ) {
             return;
         }
 
-        const path = window.location.pathname.replace(/\\/g, '/').toLowerCase();
         const inPages = path.includes('/pages/');
         const toRoot = inPages ? '../' : '';
         const toPages = inPages ? '' : 'pages/';
 
         let activeKey = 'home';
-        if (path.endsWith('/payments.html')) activeKey = 'payments';
-        else if (path.endsWith('/cards.html')) activeKey = 'cards';
-        else if (path.endsWith('/activity.html')) activeKey = 'activity';
-        else if (path.endsWith('/account.html')) activeKey = 'account';
+        if (/\/payments(\.html)?$/i.test(path)) activeKey = 'payments';
+        else if (/\/cards(\.html)?$/i.test(path)) activeKey = 'cards';
+        else if (/\/activity(\.html)?$/i.test(path)) activeKey = 'activity';
+        else if (/\/account(\.html)?$/i.test(path)) activeKey = 'account';
 
         const tabs = [
             {
@@ -848,17 +917,7 @@
                 key: 'payments',
                 label: 'Pay & QR',
                 href: `${toPages}payments.html`,
-                center: true,
-                icon: `<svg class="eb-orb-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-                    <path d="M5 12V8.2A3.2 3.2 0 0 1 8.2 5H12" stroke="#7CF4FF" stroke-width="2.4" stroke-linecap="round"/>
-                    <path d="M24 5h3.8A3.2 3.2 0 0 1 31 8.2V12" stroke="#7CF4FF" stroke-width="2.4" stroke-linecap="round"/>
-                    <path d="M31 24v3.8A3.2 3.2 0 0 1 27.8 31H24" stroke="#7CF4FF" stroke-width="2.4" stroke-linecap="round"/>
-                    <path d="M12 31H8.2A3.2 3.2 0 0 1 5 27.8V24" stroke="#7CF4FF" stroke-width="2.4" stroke-linecap="round"/>
-                    <rect x="9.8" y="9.8" width="6.8" height="6.8" rx="1.8" fill="#59D6FF"/>
-                    <rect x="19.4" y="9.8" width="6.8" height="6.8" rx="1.8" fill="#2E9BFF"/>
-                    <rect x="9.8" y="19.4" width="6.8" height="6.8" rx="1.8" fill="#2E9BFF"/>
-                    <rect x="20.2" y="20.2" width="5.8" height="5.8" rx="1.6" fill="#FFC857"/>
-                </svg>`
+                icon: `<svg class="eb-tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect class="eb-tab-fill" x="7.5" y="7.5" width="3.5" height="3.5" rx="0.8"/><rect class="eb-tab-fill" x="13" y="7.5" width="3.5" height="3.5" rx="0.8"/><rect class="eb-tab-fill" x="7.5" y="13" width="3.5" height="3.5" rx="0.8"/><rect x="13.4" y="13.4" width="3.1" height="3.1" rx="0.7" fill="currentColor" stroke="none"/></svg>`
             },
             {
                 key: 'activity',
@@ -885,16 +944,11 @@
             const link = document.createElement('a');
             link.href = tab.href;
             const isActive = tab.key === activeKey;
-            link.className = `eb-bottom-tab${tab.center ? ' eb-bottom-tab--center' : ''}${isActive ? ' is-active' : ''}`;
+            link.className = `eb-bottom-tab${isActive ? ' is-active' : ''}`;
             if (isActive) {
                 link.setAttribute('aria-current', 'page');
             }
-
-            if (tab.center) {
-                link.innerHTML = `<span class="eb-nav-orb" aria-hidden="true">${tab.icon}</span><span class="eb-bottom-label">${tab.label}</span>`;
-            } else {
-                link.innerHTML = `<span class="eb-bottom-icon" aria-hidden="true">${tab.icon}</span><span class="eb-bottom-label">${tab.label}</span>`;
-            }
+            link.innerHTML = `<span class="eb-bottom-icon" aria-hidden="true">${tab.icon}</span><span class="eb-bottom-label">${tab.label}</span>`;
             inner.appendChild(link);
         });
 
@@ -922,23 +976,108 @@
 
         initScopedPrivacyToggles();
 
+        const notifLabel = document.querySelector('label[for="notif-toggle"]');
+        const notifSheet = document.querySelector('.notif-sheet');
+
+        function setNotifOpen(nextOpen) {
+            const open = Boolean(nextOpen);
+            if (notifToggle) notifToggle.checked = open;
+            if (notifWrap) notifWrap.classList.toggle('is-open', open);
+            if (notifLabel) notifLabel.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
         if (notifToggle) {
             notifToggle.addEventListener('change', () => {
-                if (notifToggle.checked && global.EBulsaStore) {
-                    global.EBulsaStore.markNotificationsRead();
+                setNotifOpen(notifToggle.checked);
+            });
+        }
+
+        if (notifSheet) {
+            notifSheet.addEventListener('click', (e) => {
+                const filterBtn = e.target.closest('[data-notif-filter]');
+                if (filterBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    notifFilterMode = filterBtn.getAttribute('data-notif-filter') === 'unread' ? 'unread' : 'all';
+                    syncSidebarAndNotifications();
+                    return;
+                }
+
+                const markAllBtn = e.target.closest('[data-notif-mark-all]');
+                if (markAllBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (global.EBulsaStore && global.EBulsaStore.markNotificationsRead) {
+                        global.EBulsaStore.markNotificationsRead();
+                        showToast('All notifications marked as read');
+                    }
+                    return;
+                }
+
+                const clearBtn = e.target.closest('[data-notif-clear]');
+                if (clearBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (global.EBulsaStore && global.EBulsaStore.clearNotifications) {
+                        global.EBulsaStore.clearNotifications();
+                        notifFilterMode = 'all';
+                        showToast('Notifications cleared');
+                    }
+                    return;
+                }
+
+                const dismissBtn = e.target.closest('[data-notif-dismiss]');
+                if (dismissBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const id = dismissBtn.getAttribute('data-notif-dismiss');
+                    if (id && global.EBulsaStore && global.EBulsaStore.dismissNotification) {
+                        global.EBulsaStore.dismissNotification(id);
+                    }
+                    return;
+                }
+
+                const itemRow = e.target.closest('[data-notif-open]');
+                if (itemRow) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const id = itemRow.getAttribute('data-notif-open');
+                    const route = itemRow.getAttribute('data-notif-route') || 'activity';
+                    if (id && global.EBulsaStore && global.EBulsaStore.markNotificationRead) {
+                        global.EBulsaStore.markNotificationRead(id);
+                    }
+                    setNotifOpen(false);
+                    const targetUrl = getRouteUrl(route);
+                    const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+                    const targetFile = targetUrl.split('/').pop().toLowerCase();
+                    if (currentFile !== targetFile) {
+                        window.location.href = targetUrl;
+                    }
+                }
+            });
+
+            notifSheet.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    const itemRow = e.target.closest('[data-notif-open]');
+                    if (itemRow && !e.target.closest('[data-notif-dismiss]')) {
+                        e.preventDefault();
+                        itemRow.click();
+                    }
                 }
             });
         }
 
+        // CRITICAL: Ignore synthetic clicks dispatched on #notif-toggle by <label for="notif-toggle">!
         document.addEventListener('click', (e) => {
-            if (notifToggle && notifToggle.checked && notifWrap && !notifWrap.contains(e.target)) {
-                notifToggle.checked = false;
-            }
+            if (!notifToggle || !notifToggle.checked) return;
+            if (e.target === notifToggle) return;
+            if (notifWrap && notifWrap.contains(e.target)) return;
+            setNotifOpen(false);
         });
 
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                if (notifToggle && notifToggle.checked) notifToggle.checked = false;
+                if (notifToggle && notifToggle.checked) setNotifOpen(false);
             }
         });
 

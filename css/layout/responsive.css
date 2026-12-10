@@ -231,7 +231,7 @@ body,
 }
 
 .notif-sheet {
-    width: min(304px, calc(100vw - 24px));
+    width: min(356px, calc(100vw - 24px));
 }
 
 /* ==================== E-BULSA MOBILE / TABLET / IPAD BOTTOM TAB BAR ==================== */
@@ -277,7 +277,7 @@ body,
     }
 
     .page-main {
-        padding: 12px 20px calc(108px + env(safe-area-inset-bottom, 0px));
+        padding: 12px 20px calc(92px + env(safe-area-inset-bottom, 0px));
         gap: 20px;
     }
 
@@ -293,7 +293,11 @@ body,
         gap: 9px;
     }
 
-    /* Fixed Sapphire Liquid Glass Bottom Navigation Dock with Elevated Center QR Orb */
+    .auth-shell ~ .eb-bottom-nav {
+        display: none !important;
+    }
+
+    /* Fixed Sapphire Liquid Glass Bottom Navigation Dock — 5 Uniform Tabs */
     .eb-bottom-nav {
         display: block;
         position: fixed;
@@ -302,9 +306,7 @@ body,
         bottom: 0;
         z-index: 95;
         padding: 6px 12px max(10px, env(safe-area-inset-bottom, 0px));
-        background:
-            radial-gradient(240px 56px at 50% 0%, rgba(40, 212, 255, 0.16), transparent 72%),
-            linear-gradient(180deg, rgba(6, 22, 68, 0.94) 0%, rgba(2, 8, 28, 0.98) 100%);
+        background: linear-gradient(180deg, rgba(6, 22, 68, 0.94) 0%, rgba(2, 8, 28, 0.98) 100%);
         border-top: 1px solid rgba(124, 244, 255, 0.24);
         border-radius: 22px 22px 0 0;
         box-shadow:
@@ -320,7 +322,7 @@ body,
     .eb-bottom-nav-inner {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
-        align-items: end;
+        align-items: center;
         max-width: 600px;
         margin: 0 auto;
         gap: 2px;
@@ -331,7 +333,7 @@ body,
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: flex-end;
+        justify-content: center;
         gap: 4px;
         min-height: 54px;
         padding: 6px 2px 2px;
@@ -379,12 +381,12 @@ body,
         text-align: center;
     }
 
-    /* Active non-center tab: glowing Light Blue icon + Champagne Gold top accent bar */
-    .eb-bottom-tab:not(.eb-bottom-tab--center).is-active {
+    /* Uniform active tab state for all 5 tabs: Ice Cyan icon + Champagne Gold top accent bar */
+    .eb-bottom-tab.is-active {
         color: #7CF4FF;
     }
 
-    .eb-bottom-tab:not(.eb-bottom-tab--center).is-active::before {
+    .eb-bottom-tab.is-active::before {
         content: "";
         position: absolute;
         top: -6px;
@@ -397,73 +399,17 @@ body,
         box-shadow: 0 2px 10px rgba(255, 200, 87, 0.55);
     }
 
-    .eb-bottom-tab:not(.eb-bottom-tab--center).is-active .eb-tab-fill {
+    .eb-bottom-tab.is-active .eb-tab-fill {
         fill: rgba(40, 212, 255, 0.22);
     }
 
-    .eb-bottom-tab:not(.eb-bottom-tab--center).is-active .eb-bottom-label {
+    .eb-bottom-tab.is-active .eb-bottom-label {
         color: #FFFFFF;
         font-weight: 800;
     }
 
-    /* Elevated Floating Center QR Orb (E-Bulsa signature version) */
-    .eb-bottom-tab--center {
-        padding-top: 0;
-        gap: 5px;
-        color: rgba(214, 240, 255, 0.84);
-    }
-
-    .eb-nav-orb {
-        display: grid;
-        place-items: center;
-        width: 62px;
-        height: 62px;
-        margin-top: -30px;
-        border-radius: 50%;
-        background:
-            radial-gradient(circle at 28% 22%, rgba(40, 212, 255, 0.42) 0%, rgba(13, 98, 242, 0.86) 46%, rgba(4, 18, 60, 0.98) 100%);
-        border: 2.5px solid #28D4FF;
-        box-shadow:
-            0 0 0 5px #02081C,
-            0 0 0 6.5px rgba(124, 244, 255, 0.28),
-            0 12px 26px -4px rgba(13, 98, 242, 0.65),
-            inset 0 1.5px 2px rgba(255, 255, 255, 0.52);
-        transition: transform 0.16s var(--ease), border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
-    }
-
-    .eb-orb-svg {
-        width: 32px;
-        height: 32px;
-        display: block;
-    }
-
-    .eb-bottom-tab--center:hover .eb-nav-orb {
-        transform: translateY(-2px);
-    }
-
-    .eb-bottom-tab--center:active .eb-nav-orb {
-        transform: scale(0.93);
-    }
-
-    .eb-bottom-tab--center.is-active .eb-nav-orb {
-        border-color: #FFC857;
-        background:
-            radial-gradient(circle at 28% 22%, rgba(124, 244, 255, 0.52) 0%, rgba(13, 98, 242, 0.94) 48%, rgba(5, 22, 72, 1) 100%);
-        box-shadow:
-            0 0 0 5px #02081C,
-            0 0 0 6.5px rgba(255, 200, 87, 0.55),
-            0 14px 30px -4px rgba(13, 98, 242, 0.78),
-            0 0 22px -2px rgba(255, 200, 87, 0.36),
-            inset 0 1.5px 2px rgba(255, 255, 255, 0.64);
-    }
-
-    .eb-bottom-tab--center.is-active .eb-bottom-label {
-        color: #FFC857;
-        font-weight: 800;
-    }
-
     .ebulsa-toast {
-        bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(82px + env(safe-area-inset-bottom, 0px));
     }
 }
 
@@ -490,22 +436,28 @@ body,
     .eb-bottom-label {
         font-size: 0.74rem;
     }
-
-    .eb-nav-orb {
-        width: 66px;
-        height: 66px;
-        margin-top: -34px;
-    }
-
-    .eb-orb-svg {
-        width: 34px;
-        height: 34px;
-    }
 }
 
 @media (min-width: 768px) and (max-width: 1024px) {
     .secondary-cards-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* ==================== MOBILE & SMALL TABLET PROMO BANNER (<= 768px) ==================== */
+@media (max-width: 768px) {
+    .app-shell .promo-banner,
+    .promo-banner {
+        border-radius: 20px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 16px 18px;
+    }
+
+    .promo-banner .promo-copy {
+        gap: 8px;
+        line-height: 1.45;
     }
 }
 
@@ -516,24 +468,13 @@ body,
     }
 
     .page-main {
-        padding: 10px 16px calc(104px + env(safe-area-inset-bottom, 0px));
+        padding: 10px 16px calc(88px + env(safe-area-inset-bottom, 0px));
         gap: 16px;
     }
 
     .eb-bottom-nav {
         padding: 6px 6px max(10px, env(safe-area-inset-bottom, 0px));
         border-radius: 20px 20px 0 0;
-    }
-
-    .eb-nav-orb {
-        width: 58px;
-        height: 58px;
-        margin-top: -28px;
-    }
-
-    .eb-orb-svg {
-        width: 30px;
-        height: 30px;
     }
 
     .page-header {
@@ -561,7 +502,7 @@ body,
     .ebulsa-toast {
         right: 14px;
         left: 14px;
-        bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(80px + env(safe-area-inset-bottom, 0px));
         justify-content: center;
     }
 }
@@ -574,23 +515,12 @@ body,
     }
 
     .page-main {
-        padding: 10px 14px calc(102px + env(safe-area-inset-bottom, 0px));
+        padding: 10px 14px calc(86px + env(safe-area-inset-bottom, 0px));
         gap: 16px;
     }
 
     .eb-bottom-label {
         font-size: 0.66rem;
-    }
-
-    .eb-nav-orb {
-        width: 56px;
-        height: 56px;
-        margin-top: -26px;
-    }
-
-    .eb-orb-svg {
-        width: 28px;
-        height: 28px;
     }
 
     .app-shell .surface-sheet,

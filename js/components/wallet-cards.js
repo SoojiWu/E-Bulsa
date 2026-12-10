@@ -55,6 +55,29 @@
 
     const stackControllers = [];
 
+    function togglePhysicalCardFlip(deckCol, forceState) {
+        const scope = deckCol || document;
+        const flipper = scope.querySelector('[data-physical-flipper]');
+        if (!flipper) return;
+        const current = flipper.classList.contains('is-flipped');
+        const willFlip = typeof forceState === 'boolean' ? forceState : !current;
+        if (willFlip === current) return;
+        const fromDeg = willFlip ? 0 : 180;
+        const toDeg = willFlip ? 180 : 0;
+        flipper.classList.toggle('is-flipped', willFlip);
+        scope.querySelectorAll('[data-physical-tap-hint]').forEach((hint) => {
+            hint.textContent = willFlip ? 'Tap card to flip back' : 'Tap card to flip';
+        });
+        if (typeof flipper.animate === 'function') {
+            try {
+                flipper.animate(
+                    [{ transform: `rotateY(${fromDeg}deg)` }, { transform: `rotateY(${toDeg}deg)` }],
+                    { duration: 500, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                );
+            } catch (_) { /* ignore */ }
+        }
+    }
+
     function resetPhysicalCardFlip(animate) {
         document.querySelectorAll('[data-physical-flipper]').forEach((flipper) => {
             if (!flipper.classList.contains('is-flipped')) return;
@@ -68,9 +91,8 @@
                 } catch (_) { /* ignore */ }
             }
         });
-        document.querySelectorAll('[data-flip-physical-card]').forEach((btn) => {
-            btn.textContent = 'Flip to back';
-            btn.setAttribute('aria-pressed', 'false');
+        document.querySelectorAll('[data-physical-tap-hint]').forEach((hint) => {
+            hint.textContent = 'Tap card to flip';
         });
     }
 
@@ -86,40 +108,9 @@
             }
         }
 
-        // Physical Card ONLY is flippable; hide flip control and unflip when Virtual Card is active
-        const isPhysicalFront = frontCardId === 'physical';
-        document.querySelectorAll('[data-flip-physical-card]').forEach((btn) => {
-            btn.style.display = isPhysicalFront ? '' : 'none';
-        });
-        if (!isPhysicalFront) {
+        if (frontCardId !== 'physical') {
             resetPhysicalCardFlip(false);
         }
-
-        document.querySelectorAll('[data-flip-physical-card]').forEach((btn) => {
-            if (btn.dataset.flipBound) return;
-            btn.dataset.flipBound = '1';
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const deckCol = btn.closest('.cards-deck-column') || btn.closest('.hero-card-wrap') || document;
-                const flipper = deckCol.querySelector('[data-physical-flipper]');
-                if (!flipper) return;
-                const willFlip = !flipper.classList.contains('is-flipped');
-                const fromDeg = willFlip ? 0 : 180;
-                const toDeg = willFlip ? 180 : 0;
-                flipper.classList.toggle('is-flipped', willFlip);
-                btn.textContent = willFlip ? 'Flip to front' : 'Flip to back';
-                btn.setAttribute('aria-pressed', willFlip ? 'true' : 'false');
-                if (typeof flipper.animate === 'function') {
-                    try {
-                        flipper.animate(
-                            [{ transform: `rotateY(${fromDeg}deg)` }, { transform: `rotateY(${toDeg}deg)` }],
-                            { duration: 500, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-                        );
-                    } catch (_) { /* ignore */ }
-                }
-            });
-        });
 
         document.querySelectorAll('[data-select-card]').forEach((pill) => {
             const match = pill.getAttribute('data-select-card') === frontCardId;
@@ -310,6 +301,27 @@
                 stackEl.setAttribute('data-active-card', onlyId);
                 stackEl.classList.add('js-ready');
                 syncExternalCardUI(onlyId, onlyEl, false);
+
+                if (onlyId === 'physical' && !stage.dataset.singleFlipBound) {
+                    stage.dataset.singleFlipBound = '1';
+                    const deckScope = stackEl.closest('.cards-deck-column') || stackEl.closest('.hero-card-wrap') || stackEl;
+                    stage.addEventListener('click', (e) => {
+                        if (e.target.closest('.card-eye-btn') || e.target.closest('button') || e.target.closest('a')) return;
+                        if (!document.documentElement.classList.contains('eb-kb-nav') && document.activeElement === stage) {
+                            stage.blur();
+                        }
+                        togglePhysicalCardFlip(deckScope);
+                    });
+                    stage.addEventListener('keydown', (e) => {
+                        if (e.target.closest('.card-eye-btn')) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            togglePhysicalCardFlip(deckScope);
+                        } else if (e.key === 'Escape') {
+                            togglePhysicalCardFlip(deckScope, false);
+                        }
+                    });
+                }
                 return;
             }
 
@@ -856,32 +868,6 @@
 
             applyTransformsImmediate();
             stackControllers.push({ swapToCard });
-        });
-
-        document.querySelectorAll('[data-flip-physical-card]').forEach((btn) => {
-            if (btn.dataset.flipBound) return;
-            btn.dataset.flipBound = '1';
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const deckCol = btn.closest('.cards-deck-column') || btn.closest('.hero-card-wrap') || document;
-                const flipper = deckCol.querySelector('[data-physical-flipper]');
-                if (!flipper) return;
-                const willFlip = !flipper.classList.contains('is-flipped');
-                const fromDeg = willFlip ? 0 : 180;
-                const toDeg = willFlip ? 180 : 0;
-                flipper.classList.toggle('is-flipped', willFlip);
-                btn.textContent = willFlip ? 'Flip to front' : 'Flip to back';
-                btn.setAttribute('aria-pressed', willFlip ? 'true' : 'false');
-                if (typeof flipper.animate === 'function') {
-                    try {
-                        flipper.animate(
-                            [{ transform: `rotateY(${fromDeg}deg)` }, { transform: `rotateY(${toDeg}deg)` }],
-                            { duration: 500, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-                        );
-                    } catch (_) { /* ignore */ }
-                }
-            });
         });
 
         document.querySelectorAll('[data-select-card]').forEach((pill) => {

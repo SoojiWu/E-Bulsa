@@ -278,8 +278,8 @@
 }
 
 .partner-stack-stage {
-    --pstack-top: 38px;
-    --pstack-bot: 42px;
+    --pstack-top: 68px;
+    --pstack-bot: 64px;
     position: relative;
     width: 100%;
     padding-top: var(--pstack-top);
@@ -296,7 +296,17 @@
 .partner-card-stage[data-deck-count="1"] .partner-stack-stage {
     --pstack-top: 4px;
     --pstack-bot: 4px;
-    cursor: default;
+    cursor: pointer;
+}
+
+.partner-card-stage[data-deck-count="3"] .partner-stack-stage {
+    --pstack-top: 96px;
+    --pstack-bot: 68px;
+}
+
+.partner-card-stage[data-deck-count="4"] .partner-stack-stage {
+    --pstack-top: 128px;
+    --pstack-bot: 72px;
 }
 
 html.eb-kb-nav .partner-stack-stage:focus-visible {
@@ -1032,9 +1042,9 @@ html.eb-kb-nav .partner-stack-stage:focus-visible {
     .app-shell:has(.cards-wallet-layout) .page-main {
         container-type: inline-size;
         --matched-card-w: min(
-            540px,
-            50cqw,
-            calc((100dvh - 350px) * 1.586)
+            520px,
+            49cqw,
+            calc((100dvh - 385px) * 1.586)
         );
         flex: 1;
         min-height: 0;
@@ -1099,8 +1109,18 @@ html.eb-kb-nav .partner-stack-stage:focus-visible {
     }
 
     .partner-stack-stage {
-        --pstack-top: 46px;
-        --pstack-bot: 48px;
+        --pstack-top: 66px;
+        --pstack-bot: 62px;
+    }
+
+    .partner-card-stage[data-deck-count="3"] .partner-stack-stage {
+        --pstack-top: 90px;
+        --pstack-bot: 64px;
+    }
+
+    .partner-card-stage[data-deck-count="4"] .partner-stack-stage {
+        --pstack-top: 112px;
+        --pstack-bot: 66px;
     }
 
     #ebulsa-cards-promo {

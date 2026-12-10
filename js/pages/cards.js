@@ -85,8 +85,84 @@
     let isSettingUpNew = false;
     let isEditingLinked = false;
     let isFlipped = false;
+    let armedForFlip = false;
+    let armResetTimer = 0;
     const activeWaapiAnims = [];
     let partnerStackCtrl = null;
+
+    function updatePartnerTapHint() {
+        const hintEl = document.getElementById('partner-tap-hint');
+        if (!hintEl) return;
+        const count = deckOrder.length;
+        const expanded = Boolean(partnerStackCtrl && partnerStackCtrl.isExpanded && partnerStackCtrl.isExpanded());
+        hintEl.classList.remove('is-armed');
+        if (isFlipped) {
+            hintEl.textContent = 'Tap card to flip back';
+        } else if (count < 2) {
+            hintEl.textContent = 'Tap card to flip';
+        } else if (expanded) {
+            hintEl.textContent = 'Choose a card';
+            hintEl.classList.add('is-armed');
+        } else if (armedForFlip) {
+            hintEl.textContent = 'Tap again to flip';
+            hintEl.classList.add('is-armed');
+        } else {
+            hintEl.textContent = 'Tap card to select';
+        }
+    }
+
+    function disarmCardForFlip() {
+        if (armResetTimer) {
+            clearTimeout(armResetTimer);
+            armResetTimer = 0;
+        }
+        armedForFlip = false;
+        updatePartnerTapHint();
+    }
+
+    function armCardForFlip() {
+        if (armResetTimer) {
+            clearTimeout(armResetTimer);
+            armResetTimer = 0;
+        }
+        armedForFlip = true;
+        updatePartnerTapHint();
+        armResetTimer = setTimeout(() => {
+            armResetTimer = 0;
+            if (armedForFlip && !isFlipped) {
+                armedForFlip = false;
+                updatePartnerTapHint();
+            }
+        }, 6000);
+    }
+
+    function setPartnerFrontFlipped(nextFlipped) {
+        const frontFlipper = document.querySelector('#partner-stack-mount .partner-stack-card[data-slot="0"] .partner-card-flipper');
+        if (!frontFlipper || isFlipped === nextFlipped) {
+            updatePartnerTapHint();
+            return;
+        }
+        const fromDeg = isFlipped ? 180 : 0;
+        isFlipped = nextFlipped;
+        const toDeg = isFlipped ? 180 : 0;
+        if (!isFlipped) {
+            disarmCardForFlip();
+        } else if (armResetTimer) {
+            clearTimeout(armResetTimer);
+            armResetTimer = 0;
+            armedForFlip = false;
+        }
+        frontFlipper.classList.toggle('is-flipped', isFlipped);
+        updatePartnerTapHint();
+        runWaapi(
+            frontFlipper,
+            [
+                { transform: `rotateY(${fromDeg}deg)` },
+                { transform: `rotateY(${toDeg}deg)` }
+            ],
+            { duration: 500, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+    }
 
     function cancelActiveWaapi() {
         while (activeWaapiAnims.length) {
@@ -492,6 +568,7 @@
 
         const revealSwitch = document.getElementById('partner-reveal-switch');
         if (revealSwitch) revealSwitch.checked = !isProviderMasked(activeProvider);
+        updatePartnerTapHint();
 
         if (partnerStackCtrl) {
             partnerStackCtrl.syncDeck();
@@ -572,15 +649,20 @@
         function setExpanded(next) {
             const cards = getOrderedCardEls();
             const allow = next && cards.length >= 2;
-            if (isExpanded === allow) return;
+            if (isExpanded === allow) {
+                updatePartnerTapHint();
+                return;
+            }
             isExpanded = allow;
             stackWrap.classList.toggle('is-expanded', isExpanded);
             if (isExpanded) {
+                disarmCardForFlip();
                 resetIdleTimer();
             } else {
                 clearIdleTimer();
                 cards.forEach((el) => el.classList.remove('is-approached'));
             }
+            updatePartnerTapHint();
             ensureLoop();
         }
 
@@ -601,7 +683,7 @@
         }
 
         function renderCardTransform(el, s, isFront) {
-            const tiltWeight = (!isExpanded && isFront && !shuffleAnim) ? (0.45 + 0.55 * env.fan) : 0;
+            const tiltWeight = (!isExpanded && isFront && !shuffleAnim && !isFlipped) ? (0.45 + 0.55 * env.fan) : 0;
             const rotX = -env.ny * 4.5 * tiltWeight;
             const rotY = env.nx * 5.8 * tiltWeight;
             el.style.transform =
@@ -646,17 +728,17 @@
                     rotZ: lerp(0, 1.4, f) + env.nx * 0.22 * f
                 });
 
-                // Rear stacked cards (slot 1..backCount): stepped peek at rest, tactile fan-out on hover!
+                // Rear stacked cards (slot 1..backCount): generous higher peek at rest & tactile fan-out on hover
                 for (let i = 1; i <= backCount; i += 1) {
                     const frac = i / backCount;
-                    const restMaxSpan = Math.min(26, maxUp * 0.72);
+                    const restMaxSpan = Math.min(44 + (backCount - 1) * 14, maxUp * 0.76);
                     const fanMaxSpan = maxUp;
                     const restY = -(restMaxSpan * frac);
                     const fanY = -(fanMaxSpan * frac);
-                    const restScale = 1 - i * 0.032;
-                    const fanScale = restScale - 0.01;
-                    const fanRot = -(3.8 + (i - 1) * 2.1);
-                    const fanX = -3.8 * i;
+                    const restScale = 1 - i * 0.026;
+                    const fanScale = restScale - 0.008;
+                    const fanRot = -(3.4 + (i - 1) * 1.9);
+                    const fanX = -3.4 * i;
 
                     targets.set(cards[i], {
                         x: lerp(0, fanX, f) - env.nx * 1.1 * f,
@@ -708,8 +790,6 @@
             // Reset front card flip before shuffling
             if (isFlipped) {
                 isFlipped = false;
-                const flipBtn = document.getElementById('partner-flip-btn');
-                if (flipBtn) flipBtn.textContent = 'Flip to back';
                 mount.querySelectorAll('.partner-card-flipper').forEach((fl) => fl.classList.remove('is-flipped'));
             }
 
@@ -717,6 +797,7 @@
             isExpanded = false;
             stackWrap.classList.remove('is-expanded');
             cards.forEach((el) => el.classList.remove('is-approached'));
+            armCardForFlip();
 
             const inState = ensureState(incomingEl);
             const outState = ensureState(outgoingEl);
@@ -739,7 +820,7 @@
             lastTime = now;
 
             const cards = getOrderedCardEls();
-            const fanTarget = (!isExpanded && isHovering && cards.length >= 2) ? 1 : 0;
+            const fanTarget = (!isExpanded && !isFlipped && isHovering && cards.length >= 2) ? 1 : 0;
             const nxTarget = isHovering ? rawNX : 0;
             const nyTarget = isHovering ? rawNY : 0;
 
@@ -776,7 +857,7 @@
                 }
 
                 const backCount = Math.max(1, cards.length - 1);
-                const restSlot1Y = -(Math.min(26, maxUp * 0.72) * (1 / backCount));
+                const restSlot1Y = -(Math.min(44 + (backCount - 1) * 14, maxUp * 0.76) * (1 / backCount));
                 const endIn = { x: 0, y: 0, scale: 1, rotZ: 0 };
                 const endOut = { x: 0, y: restSlot1Y, scale: 0.968, rotZ: 0 };
 
@@ -935,20 +1016,57 @@
                 stage.blur();
             }
             const cards = getOrderedCardEls();
-            if (cards.length < 2 || shuffleAnim) return;
+            if (!cards.length || shuffleAnim) return;
 
-            if (!isExpanded) {
-                setExpanded(true);
+            // If front card is flipped to its back, tapping flips it cleanly back to the front
+            if (isFlipped) {
+                setPartnerFrontFlipped(false);
                 return;
             }
 
-            const clickedCard = e.target.closest('.partner-stack-card');
+            // Single card: tapping directly flips front <-> back
+            if (cards.length < 2) {
+                setPartnerFrontFlipped(true);
+                return;
+            }
+
+            // 2+ cards:
+            // 1) Resting stack -> tap opens the fanned-out card selection menu
+            // 2) Already chosen card (armed) -> tap again flips it to show details
+            if (!isExpanded) {
+                if (armedForFlip) {
+                    setPartnerFrontFlipped(true);
+                } else {
+                    setExpanded(true);
+                }
+                return;
+            }
+
+            // Selection menu is open: pick a card (rear swaps forward & arms; front confirms & arms)
+            // Forgiving hit detection so slightly off-edge finger taps still select the intended card
+            let clickedCard = e.target.closest('.partner-stack-card');
+            if (!clickedCard && typeof e.clientY === 'number') {
+                // Check cards from front (0) to deepest back (count-1) by visible vertical band
+                const clickY = e.clientY;
+                let matched = null;
+                for (let i = 0; i < cards.length; i += 1) {
+                    const r = cards[i].getBoundingClientRect();
+                    if (clickY >= r.top - 10 && clickY <= r.bottom + 10) {
+                        matched = cards[i];
+                        break;
+                    }
+                }
+                clickedCard = matched;
+            }
             if (clickedCard) {
                 const clickedProv = clickedCard.getAttribute('data-provider');
                 if (clickedProv && clickedProv !== activeProvider) {
                     swapToProvider(clickedProv);
                     return;
                 }
+                setExpanded(false);
+                armCardForFlip();
+                return;
             }
             setExpanded(false);
         });
@@ -956,20 +1074,30 @@
         stage.addEventListener('keydown', (e) => {
             if (e.target.closest('.card-eye-btn')) return;
             const cards = getOrderedCardEls();
-            if (cards.length < 2) return;
+            if (!cards.length) return;
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                if (!isExpanded) setExpanded(true);
-                else if (deckOrder[1]) swapToProvider(deckOrder[1]);
-            } else if (e.key === 'Escape' && isExpanded) {
-                setExpanded(false);
+                if (isFlipped) {
+                    setPartnerFrontFlipped(false);
+                } else if (cards.length < 2) {
+                    setPartnerFrontFlipped(true);
+                } else if (!isExpanded) {
+                    if (armedForFlip) setPartnerFrontFlipped(true);
+                    else setExpanded(true);
+                } else if (deckOrder[1]) {
+                    swapToProvider(deckOrder[1]);
+                }
+            } else if (e.key === 'Escape') {
+                if (isFlipped) setPartnerFrontFlipped(false);
+                else if (isExpanded) setExpanded(false);
+                else if (armedForFlip) disarmCardForFlip();
             }
         });
 
         document.addEventListener('pointerdown', (e) => {
-            if (!isExpanded) return;
             if (!stackWrap.contains(e.target) && !e.target.closest('[data-partner-provider]')) {
-                setExpanded(false);
+                if (isExpanded) setExpanded(false);
+                if (armedForFlip && !isFlipped) disarmCardForFlip();
             }
         }, { passive: true });
 
@@ -982,6 +1110,7 @@
                     }
                     refreshBounds();
                     ensureLoop();
+                    updatePartnerTapHint();
                     // Snap any brand-new unpositioned card immediately to its target slot
                     const targets = computeTargets();
                     getOrderedCardEls().forEach((el, idx) => {
@@ -997,8 +1126,12 @@
                 }
             },
             swapToProvider,
+            isExpanded() {
+                return isExpanded;
+            },
             collapse() {
                 setExpanded(false);
+                disarmCardForFlip();
             },
             applyImmediate
         };
@@ -1320,8 +1453,7 @@
                     isSettingUpNew = !getLinkedCardRecord(key);
                     isEditingLinked = false;
                     isFlipped = false;
-                    const flipBtn = document.getElementById('partner-flip-btn');
-                    if (flipBtn) flipBtn.textContent = 'Flip to back';
+                    disarmCardForFlip();
                     if (Store && Store.getActiveUser()) {
                         Store.updateLinkedCard('activeProvider', key);
                     }
@@ -1361,8 +1493,6 @@
                 isFlipped = false;
                 deckOrder = [key, ...getLinkedProviderKeys().filter((k) => k !== key)];
 
-                const flipBtn = document.getElementById('partner-flip-btn');
-                if (flipBtn) flipBtn.textContent = 'Flip to back';
                 if (Store && Store.getActiveUser()) {
                     Store.updateLinkedCard('activeProvider', key);
                 }
@@ -1375,33 +1505,6 @@
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') closePartnerPickerModal(true);
         });
-
-        function setPartnerFrontFlipped(nextFlipped) {
-            const frontFlipper = document.querySelector('#partner-stack-mount .partner-stack-card[data-slot="0"] .partner-card-flipper');
-            const flipBtnEl = document.getElementById('partner-flip-btn');
-            if (!frontFlipper || isFlipped === nextFlipped) return;
-            const fromDeg = isFlipped ? 180 : 0;
-            isFlipped = nextFlipped;
-            const toDeg = isFlipped ? 180 : 0;
-            frontFlipper.classList.toggle('is-flipped', isFlipped);
-            if (flipBtnEl) flipBtnEl.textContent = isFlipped ? 'Flip to front' : 'Flip to back';
-            runWaapi(
-                frontFlipper,
-                [
-                    { transform: `rotateY(${fromDeg}deg)` },
-                    { transform: `rotateY(${toDeg}deg)` }
-                ],
-                { duration: 500, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-            );
-        }
-
-        // Flip Front / Back on the Active Front Card
-        const flipBtn = document.getElementById('partner-flip-btn');
-        if (flipBtn) {
-            flipBtn.addEventListener('click', () => {
-                setPartnerFrontFlipped(!isFlipped);
-            });
-        }
 
         // Live preview on the back face while typing in setup form (auto-flips to back so you see your details live!)
         const formEl = document.getElementById('partner-setup-form');

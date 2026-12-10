@@ -241,6 +241,13 @@
             pinHash
         });
 
+        pushAlert(
+            newUser,
+            `Welcome to E-Bulsa, ${firstName}`,
+            `Wallet ${newUser.walletId} ready \u00B7 Cash In or link a partner card`,
+            { category: 'info', route: 'home' }
+        );
+
         accounts.push(newUser);
         Storage.saveAccounts(accounts);
         Storage.setActiveSessionId(newUser.id);
@@ -344,6 +351,8 @@
         }
 
         user.pinHash = await Sec.hashSecret(cleanNew);
+        const stamp = formatNowStamp();
+        pushAlert(user, 'Transaction PIN updated', `Security check passed \u00B7 ${stamp.shortDate}`, { category: 'security', route: 'account' });
         accounts[idx] = user;
         Storage.saveAccounts(accounts);
         pinFailCount = 0;
@@ -393,16 +402,37 @@
     }
 
     /* ==================== IMMUTABLE AUDIT LEDGER & ALERTS ==================== */
-    function pushAlert(user, title, sub) {
+    function inferAlertMeta(title, sub) {
+        const text = `${title || ''} ${sub || ''}`.toLowerCase();
+        if (/^\+|cashed in|reversed|received|saved|moved .*main pocket/.test(text)) {
+            return { category: 'in', route: 'activity' };
+        }
+        if (/^-|withdrawn|sent |paid |dispute/.test(text)) {
+            return { category: 'out', route: 'activity' };
+        }
+        if (/card|gcash|gotyme|maribank|grabpay|linked|unlinked|frozen|unfrozen/.test(text)) {
+            return { category: 'card', route: 'cards' };
+        }
+        if (/pin|profile|support|security|password|login/.test(text)) {
+            return { category: 'security', route: 'account' };
+        }
+        return { category: 'info', route: 'activity' };
+    }
+
+    function pushAlert(user, title, sub, opts) {
         user.notifications = user.notifications || [];
+        const inferred = inferAlertMeta(title, sub);
         user.notifications.unshift({
             id: 'ntf_' + Date.now() + '_' + randomHex(3),
             title: Sec.sanitizeText(title, 90),
             sub: Sec.sanitizeText(sub, 110),
+            category: (opts && opts.category) || inferred.category,
+            route: (opts && opts.route) || inferred.route,
+            createdAt: Date.now(),
             unread: true
         });
-        if (user.notifications.length > 15) {
-            user.notifications.length = 15;
+        if (user.notifications.length > 20) {
+            user.notifications.length = 20;
         }
     }
 
@@ -758,12 +788,23 @@
                 return {};
             }
             if (user.cards && user.cards[cardType]) {
+                const prevFrozen = Boolean(user.cards[cardType].frozen);
                 const safePatch = { ...patch };
                 if (safePatch.limit !== undefined && safePatch.limitCentavos === undefined) {
                     safePatch.limitCentavos = Money.toCentavos(safePatch.limit);
                     delete safePatch.limit;
                 }
                 Object.assign(user.cards[cardType], safePatch);
+                if (safePatch.frozen !== undefined && Boolean(safePatch.frozen) !== prevFrozen) {
+                    const stamp = formatNowStamp();
+                    const label = cardType === 'physical' ? 'E-Bulsa Physical Card' : 'E-Bulsa Card';
+                    pushAlert(
+                        user,
+                        safePatch.frozen ? `${label} frozen` : `${label} unfrozen`,
+                        `${safePatch.frozen ? 'ATM & POS paused' : 'Card active again'} \u00B7 ${stamp.shortDate}`,
+                        { category: 'card', route: 'cards' }
+                    );
+                }
             }
             return {};
         });
@@ -869,11 +910,22 @@
         return mutateActiveUser((user) => {
             const container = ensureLinkedCardsContainer(user);
             if (!container[key]) return { ok: false, error: 'Card is not linked yet.' };
+            const prevFrozen = Boolean(container[key].frozen);
             const safePatch = { ...patch };
             if (safePatch.limitCentavos !== undefined) {
                 safePatch.limitCentavos = Money.ensureCentavos(safePatch.limitCentavos);
             }
             Object.assign(container[key], safePatch);
+            if (safePatch.frozen !== undefined && Boolean(safePatch.frozen) !== prevFrozen) {
+                const stamp = formatNowStamp();
+                const name = LINKED_PROVIDER_NAMES[key] || key;
+                pushAlert(
+                    user,
+                    safePatch.frozen ? `${name} frozen` : `${name} unfrozen`,
+                    `Card \u2022\u2022${container[key].last4} \u00B7 ${stamp.shortDate}`,
+                    { category: 'card', route: 'cards' }
+                );
+            }
             return { card: container[key] };
         });
     }
@@ -994,6 +1046,28 @@
         });
     }
 
+    function markNotificationRead(id) {
+        return mutateActiveUser((user) => {
+            const item = (user.notifications || []).find((n) => n.id === id);
+            if (item) item.unread = false;
+            return {};
+        });
+    }
+
+    function dismissNotification(id) {
+        return mutateActiveUser((user) => {
+            user.notifications = (user.notifications || []).filter((n) => n.id !== id);
+            return {};
+        });
+    }
+
+    function clearNotifications() {
+        return mutateActiveUser((user) => {
+            user.notifications = [];
+            return {};
+        });
+    }
+
     Storage.subscribeCrossTab(emitChange);
 
     global.EBulsaStore = Object.freeze({
@@ -1040,6 +1114,9 @@
         issueNewVirtualCard,
         updateSecurity,
         toggleAutopay,
-        markNotificationsRead
+        markNotificationsRead,
+        markNotificationRead,
+        dismissNotification,
+        clearNotifications
     });
 })(window);

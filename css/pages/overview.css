@@ -16,20 +16,23 @@
 .hero-card-wrap {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 8px;
     min-width: 0;
 }
 
 .card-caption-bar {
     position: relative;
     z-index: 5;
+    width: 100%;
+    max-width: 660px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     font-size: 0.81rem;
     font-weight: 600;
     color: var(--ink-muted);
-    padding: 0 4px;
+    padding: 0;
 }
 
 /* Right-Hand Balance Command Sheet (Balanced ~40% vs ~60% Card Hero) */
