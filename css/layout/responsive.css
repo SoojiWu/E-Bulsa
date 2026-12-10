@@ -1,19 +1,275 @@
 /* ==========================================================================
-   E-Bulsa — Global Responsive Layout & Reduced Motion
+   E-Bulsa — Global Responsive Layout, Accessibility & UI/UX Standards
+   • Mobile-First Safeguards : 360px–430px -> Tablet (768px+) -> Desktop (1280px+)
+   • Tabular Numerals        : Vertical alignment for all balances, inputs & fees
+   • Accessibility           : Strong contrast, visible :focus-visible rings & reduced motion
    ========================================================================== */
 
-@media (max-width: 960px) {
+/* ==================== TABULAR NUMERALS (CLARITY OVER CLUTTER) ==================== */
+.balance-amount-display,
+.balance-flow-pill,
+.pocket-stat-card strong,
+.amount,
+.sensitive-figure,
+.contact-row .status-text,
+.notif-item strong,
+.range-head strong,
+.form-meta-line strong,
+.ebulsa-review-dl dd,
+.card-number,
+.card-meta-item span,
+.receipt-total-block strong,
+.receipt-meta dd,
+.breakdown-head strong,
+.stash-head span,
+.section-sub,
+.btn-primary,
+#send-amount,
+#eb-modal-amount,
+#eb-modal-goal {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==================== ACCESSIBILITY: CONTRAST & VISIBLE FOCUS RINGS ==================== */
+.user-copy small,
+.auth-header p,
+.auth-switch-line {
+    color: rgba(218, 236, 255, 0.86);
+}
+
+.input-box input::placeholder {
+    color: rgba(206, 230, 255, 0.68);
+}
+
+:where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    [tabindex]:not(.wallet-stack-stage),
+    label.icon-btn,
+    label.privacy-toggle,
+    label.toggle-switch,
+    label.tab-label,
+    label.tx-selectable
+):focus-visible {
+    outline: 2px solid var(--accent-gold, #FFC857);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(255, 200, 87, 0.24);
+}
+
+.wallet-stack-stage,
+.wallet-stack-stage * {
+    -webkit-tap-highlight-color: transparent;
+}
+
+html:not(.eb-kb-nav) .wallet-stack-stage:focus,
+html:not(.eb-kb-nav) .wallet-stack-stage:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Forward keyboard focus from visually hidden state-control checkboxes/radios to visible labels */
+#notif-toggle:focus-visible ~ .app-shell label[for="notif-toggle"],
+#pay-tab-send:focus-visible ~ .tabs-bar label[for="pay-tab-send"],
+#pay-tab-bills:focus-visible ~ .tabs-bar label[for="pay-tab-bills"],
+#pay-tab-fund:focus-visible ~ .tabs-bar label[for="pay-tab-fund"],
+#freeze-card-toggle:focus-visible ~ .app-shell label[for="freeze-card-toggle"],
+#reveal-card-toggle:focus-visible ~ .app-shell label[for="reveal-card-toggle"],
+#freeze-physical-toggle:focus-visible ~ .app-shell label[for="freeze-physical-toggle"],
+#reveal-physical-toggle:focus-visible ~ .app-shell label[for="reveal-physical-toggle"],
+.toggle-switch:has(input:focus-visible) {
+    outline: 2px solid #FFC857 !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(255, 200, 87, 0.26);
+}
+
+/* Single smooth rounded border on outer .input-box — never draw a rectangular inner box! */
+.input-box:focus-within {
+    border-color: #28D4FF !important;
+    box-shadow: 0 0 0 3px rgba(40, 212, 255, 0.22) !important;
+}
+
+.input-box input,
+.input-box select,
+.input-box textarea,
+.input-box input:focus,
+.input-box input:focus-visible,
+.input-box select:focus,
+.input-box select:focus-visible,
+.input-box textarea:focus,
+.input-box textarea:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+/* Suppress browser autofill bright background box inside dark navy inputs */
+.input-box input:-webkit-autofill,
+.input-box input:-webkit-autofill:hover,
+.input-box input:-webkit-autofill:focus,
+.input-box input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #06143A inset !important;
+    -webkit-text-fill-color: #F7FBFF !important;
+    caret-color: #F7FBFF !important;
+    transition: background-color 99999s ease-in-out 0s;
+}
+
+/* ==================== CONFIRMATION BEFORE COMMITMENT REVIEW DIALOG ==================== */
+.ebulsa-review-dl {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    background: rgba(2, 9, 32, 0.56);
+    border: 1px solid rgba(164, 232, 255, 0.24);
+    font-size: 0.86rem;
+}
+
+.ebulsa-review-dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.ebulsa-review-dl dt {
+    color: var(--ink-muted);
+    font-weight: 500;
+    flex-shrink: 0;
+}
+
+.ebulsa-review-dl dd {
+    color: var(--ink);
+    font-weight: 700;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.ebulsa-review-dl .review-row--total {
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(164, 232, 255, 0.22);
+}
+
+.ebulsa-review-dl .review-row--total dt {
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.ebulsa-review-dl .review-row--total dd {
+    font-family: var(--font-display);
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: var(--champagne-gold, #FFC857);
+}
+
+.ebulsa-review-note {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    line-height: 1.45;
+}
+
+.ebulsa-pin-error {
+    display: none;
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.35;
+    background: rgba(248, 113, 113, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.48);
+    color: #FCA5A5;
+}
+
+.ebulsa-pin-error.is-visible {
+    display: block;
+}
+
+.ebulsa-pin-input {
+    letter-spacing: 0.28em;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.ebulsa-pin-toggle {
+    background: transparent;
+    border: none;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: rgba(176, 234, 255, 0.92);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.ebulsa-pin-toggle:hover {
+    color: #FFFFFF;
+}
+
+/* ==================== ZERO HORIZONTAL OVERFLOW SAFEGUARDS ==================== */
+html,
+body,
+.app-shell,
+.workspace {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+.mono-value,
+.request-link-code,
+.retail-ref-code,
+.ledger-main strong,
+.ledger-main small,
+.contact-row strong,
+.contact-row small {
+    overflow-wrap: anywhere;
+}
+
+.notif-sheet {
+    width: min(304px, calc(100vw - 24px));
+}
+
+/* ==================== E-BULSA MOBILE / TABLET / IPAD BOTTOM TAB BAR ==================== */
+.eb-bottom-nav {
+    display: none;
+}
+
+/* ==================== DESKTOP (1280px+) ==================== */
+@media (min-width: 1280px) {
+    .topbar {
+        padding: 16px 32px 6px;
+    }
+
+    .page-main {
+        padding: 12px 32px 32px;
+    }
+}
+
+/* ==================== MOBILE, ANDROID, TABLET & IPAD (<= 1024px) ==================== */
+@media (max-width: 1024px) {
     .app-shell {
         grid-template-columns: minmax(0, 1fr);
-        background: var(--bg-canvas);
+        background: linear-gradient(145deg, #010410 0%, #030B26 48%, #020618 100%);
     }
 
     .workspace {
         border-left: none;
     }
 
+    .sidebar,
+    .sidebar-backdrop,
+    .icon-btn.mobile-menu-btn,
+    .icon-btn.mobile-close-btn {
+        display: none !important;
+    }
+
     .topbar {
-        padding: 16px 24px 6px;
+        padding: 14px 20px 6px;
     }
 
     .topbar-context {
@@ -21,13 +277,14 @@
     }
 
     .page-main {
-        padding: 14px 24px 56px;
-        gap: 26px;
+        padding: 12px 20px calc(108px + env(safe-area-inset-bottom, 0px));
+        gap: 20px;
     }
 
-    .icon-btn.mobile-menu-btn,
-    .icon-btn.mobile-close-btn {
-        display: grid;
+    .surface-sheet,
+    .sub-card,
+    .bottom-sheet {
+        padding: 20px;
     }
 
     .mobile-brand {
@@ -36,40 +293,247 @@
         gap: 9px;
     }
 
-    .sidebar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        width: 268px;
-        height: 100vh;
-        transform: translateX(-105%);
-        transition: transform 0.26s var(--ease);
-        z-index: 60;
-        box-shadow: 16px 0 40px rgba(0, 0, 0, 0.35);
-    }
-
-    #mobile-nav-toggle:checked ~ .app-shell .sidebar {
-        transform: translateX(0);
-    }
-
-    #mobile-nav-toggle:checked ~ .app-shell .sidebar-backdrop {
+    /* Fixed Sapphire Liquid Glass Bottom Navigation Dock with Elevated Center QR Orb */
+    .eb-bottom-nav {
         display: block;
         position: fixed;
-        inset: 0;
-        background: rgba(14, 17, 22, 0.52);
-        z-index: 50;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 95;
+        padding: 6px 12px max(10px, env(safe-area-inset-bottom, 0px));
+        background:
+            radial-gradient(240px 56px at 50% 0%, rgba(40, 212, 255, 0.16), transparent 72%),
+            linear-gradient(180deg, rgba(6, 22, 68, 0.94) 0%, rgba(2, 8, 28, 0.98) 100%);
+        border-top: 1px solid rgba(124, 244, 255, 0.24);
+        border-radius: 22px 22px 0 0;
+        box-shadow:
+            0 -12px 34px -8px rgba(1, 5, 20, 0.78),
+            inset 0 1px 0 rgba(214, 248, 255, 0.22);
+        backdrop-filter: blur(18px) saturate(145%);
+        -webkit-backdrop-filter: blur(18px) saturate(145%);
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .eb-bottom-nav-inner {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: end;
+        max-width: 600px;
+        margin: 0 auto;
+        gap: 2px;
+    }
+
+    .eb-bottom-tab {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        min-height: 54px;
+        padding: 6px 2px 2px;
+        border-radius: 14px;
+        color: rgba(196, 224, 255, 0.64);
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: color 0.16s var(--ease), transform 0.14s var(--ease);
+    }
+
+    .eb-bottom-tab:active {
+        transform: scale(0.94);
+    }
+
+    .eb-bottom-tab:hover {
+        color: rgba(235, 248, 255, 0.94);
+    }
+
+    .eb-bottom-icon {
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        position: relative;
+    }
+
+    .eb-tab-svg {
+        width: 22px;
+        height: 22px;
+        display: block;
+    }
+
+    .eb-tab-fill {
+        fill: transparent;
+        transition: fill 0.16s var(--ease);
+    }
+
+    .eb-bottom-label {
+        font-family: var(--font-display);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.1;
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    /* Active non-center tab: glowing Light Blue icon + Champagne Gold top accent bar */
+    .eb-bottom-tab:not(.eb-bottom-tab--center).is-active {
+        color: #7CF4FF;
+    }
+
+    .eb-bottom-tab:not(.eb-bottom-tab--center).is-active::before {
+        content: "";
+        position: absolute;
+        top: -6px;
+        left: 50%;
+        width: 26px;
+        height: 3px;
+        transform: translateX(-50%);
+        border-radius: 999px;
+        background: linear-gradient(90deg, #28D4FF 0%, #FFC857 100%);
+        box-shadow: 0 2px 10px rgba(255, 200, 87, 0.55);
+    }
+
+    .eb-bottom-tab:not(.eb-bottom-tab--center).is-active .eb-tab-fill {
+        fill: rgba(40, 212, 255, 0.22);
+    }
+
+    .eb-bottom-tab:not(.eb-bottom-tab--center).is-active .eb-bottom-label {
+        color: #FFFFFF;
+        font-weight: 800;
+    }
+
+    /* Elevated Floating Center QR Orb (E-Bulsa signature version) */
+    .eb-bottom-tab--center {
+        padding-top: 0;
+        gap: 5px;
+        color: rgba(214, 240, 255, 0.84);
+    }
+
+    .eb-nav-orb {
+        display: grid;
+        place-items: center;
+        width: 62px;
+        height: 62px;
+        margin-top: -30px;
+        border-radius: 50%;
+        background:
+            radial-gradient(circle at 28% 22%, rgba(40, 212, 255, 0.42) 0%, rgba(13, 98, 242, 0.86) 46%, rgba(4, 18, 60, 0.98) 100%);
+        border: 2.5px solid #28D4FF;
+        box-shadow:
+            0 0 0 5px #02081C,
+            0 0 0 6.5px rgba(124, 244, 255, 0.28),
+            0 12px 26px -4px rgba(13, 98, 242, 0.65),
+            inset 0 1.5px 2px rgba(255, 255, 255, 0.52);
+        transition: transform 0.16s var(--ease), border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+    }
+
+    .eb-orb-svg {
+        width: 32px;
+        height: 32px;
+        display: block;
+    }
+
+    .eb-bottom-tab--center:hover .eb-nav-orb {
+        transform: translateY(-2px);
+    }
+
+    .eb-bottom-tab--center:active .eb-nav-orb {
+        transform: scale(0.93);
+    }
+
+    .eb-bottom-tab--center.is-active .eb-nav-orb {
+        border-color: #FFC857;
+        background:
+            radial-gradient(circle at 28% 22%, rgba(124, 244, 255, 0.52) 0%, rgba(13, 98, 242, 0.94) 48%, rgba(5, 22, 72, 1) 100%);
+        box-shadow:
+            0 0 0 5px #02081C,
+            0 0 0 6.5px rgba(255, 200, 87, 0.55),
+            0 14px 30px -4px rgba(13, 98, 242, 0.78),
+            0 0 22px -2px rgba(255, 200, 87, 0.36),
+            inset 0 1.5px 2px rgba(255, 255, 255, 0.64);
+    }
+
+    .eb-bottom-tab--center.is-active .eb-bottom-label {
+        color: #FFC857;
+        font-weight: 800;
+    }
+
+    .ebulsa-toast {
+        bottom: calc(92px + env(safe-area-inset-bottom, 0px));
     }
 }
 
+/* ==================== TABLET & IPAD (641px–1024px) ==================== */
+@media (min-width: 641px) and (max-width: 1024px) {
+    .eb-bottom-nav {
+        padding: 8px 24px max(12px, env(safe-area-inset-bottom, 0px));
+    }
+
+    .eb-bottom-nav-inner {
+        max-width: 640px;
+    }
+
+    .eb-bottom-tab {
+        min-height: 58px;
+        gap: 5px;
+    }
+
+    .eb-tab-svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .eb-bottom-label {
+        font-size: 0.74rem;
+    }
+
+    .eb-nav-orb {
+        width: 66px;
+        height: 66px;
+        margin-top: -34px;
+    }
+
+    .eb-orb-svg {
+        width: 34px;
+        height: 34px;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1024px) {
+    .secondary-cards-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* ==================== SMALL TABLET & LARGE MOBILE (<= 640px) ==================== */
 @media (max-width: 640px) {
     .topbar {
-        padding: 14px 18px 6px;
+        padding: 12px 16px 6px;
     }
 
     .page-main {
-        padding: 12px 18px 48px;
-        gap: 22px;
+        padding: 10px 16px calc(104px + env(safe-area-inset-bottom, 0px));
+        gap: 16px;
+    }
+
+    .eb-bottom-nav {
+        padding: 6px 6px max(10px, env(safe-area-inset-bottom, 0px));
+        border-radius: 20px 20px 0 0;
+    }
+
+    .eb-nav-orb {
+        width: 58px;
+        height: 58px;
+        margin-top: -28px;
+    }
+
+    .eb-orb-svg {
+        width: 30px;
+        height: 30px;
     }
 
     .page-header {
@@ -85,14 +549,206 @@
     .two-col,
     .field-row {
         grid-template-columns: 1fr;
+        gap: 16px;
     }
 
-    .privacy-toggle .label-hide,
-    .privacy-toggle .label-show {
-        display: none !important;
+    .surface-sheet,
+    .sub-card,
+    .bottom-sheet {
+        padding: 18px 18px;
     }
 
-    .privacy-toggle {
-        padding: 0 10px;
+    .ebulsa-toast {
+        right: 14px;
+        left: 14px;
+        bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+        justify-content: center;
+    }
+}
+
+/* ==================== MOBILE VIEWPORTS (360px–430px) ==================== */
+@media (max-width: 430px) {
+    .topbar {
+        padding: 12px 14px 6px;
+        gap: 10px;
+    }
+
+    .page-main {
+        padding: 10px 14px calc(102px + env(safe-area-inset-bottom, 0px));
+        gap: 16px;
+    }
+
+    .eb-bottom-label {
+        font-size: 0.66rem;
+    }
+
+    .eb-nav-orb {
+        width: 56px;
+        height: 56px;
+        margin-top: -26px;
+    }
+
+    .eb-orb-svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .app-shell .surface-sheet,
+    .app-shell .sub-card,
+    .app-shell .bottom-sheet,
+    .surface-sheet,
+    .sub-card,
+    .bottom-sheet {
+        padding: 16px;
+        border-radius: 20px;
+    }
+
+    .balance-amount-display {
+        font-size: clamp(1.95rem, 8.2vw, 2.2rem);
+    }
+
+    .balance-flow-pill {
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        font-size: 0.78rem;
+        padding: 6px 12px;
+    }
+
+    .hero-cta-row {
+        width: 100%;
+        gap: 8px;
+    }
+
+    .hero-cta-row > a {
+        flex: 1 1 auto;
+        padding: 10px 12px;
+        font-size: 0.84rem;
+    }
+
+    .ebulsa-card {
+        padding: 14px 16px 15px;
+        border-radius: 16px;
+    }
+
+    .card-brand-mark {
+        width: 26px;
+        height: 26px;
+    }
+
+    .card-brand-name {
+        font-size: 0.98rem;
+    }
+
+    .card-emv-chip {
+        width: 40px;
+        height: 30px;
+    }
+
+    .card-number-row {
+        gap: 6px;
+    }
+
+    .card-number {
+        font-size: 0.72rem;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+    }
+
+    .card-eye-btn {
+        width: 28px;
+        height: 28px;
+    }
+
+    .card-eye-btn svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .card-meta-group {
+        gap: 12px;
+    }
+
+    .card-meta-item span {
+        font-size: 0.74rem;
+    }
+
+    .card-network span {
+        width: 24px;
+        height: 24px;
+    }
+
+    .payments-tabs .tabs-bar {
+        width: 100%;
+        flex-wrap: nowrap;
+        gap: 3px;
+        padding: 4px;
+    }
+
+    .payments-tabs .tab-label {
+        flex: 1 1 0;
+        justify-content: center;
+        padding: 7px 4px;
+        font-size: 0.72rem;
+        gap: 4px;
+        white-space: nowrap;
+        min-width: 0;
+    }
+
+    .payments-tabs .tab-label svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+    }
+
+    .card-switcher-bar {
+        width: 100%;
+    }
+
+    .card-switcher-pill {
+        flex: 1 1 0;
+        justify-content: center;
+        padding: 0 8px;
+        font-size: 0.74rem;
+        min-width: 0;
+    }
+
+    .ledger-row {
+        gap: 10px;
+        padding: 12px 8px;
+        margin: 0 -8px;
+    }
+
+    .ledger-right {
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .ebulsa-modal-backdrop {
+        padding: 14px;
+    }
+
+    .ebulsa-modal-card {
+        padding: 18px 16px;
+    }
+
+    .ebulsa-modal-actions {
+        flex-wrap: wrap;
+    }
+
+    .ebulsa-modal-actions > button {
+        flex: 1 1 auto;
+    }
+}
+
+/* ==================== REDUCED MOTION ==================== */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }

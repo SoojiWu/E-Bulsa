@@ -6,9 +6,54 @@
 
 .activity-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
-    gap: 28px;
-    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: stretch;
+}
+
+.activity-layout > *,
+#stash .two-col > * {
+    height: 100%;
+}
+
+.tx-filter-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tx-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    background: rgba(4, 16, 52, 0.54);
+    border: 1px solid rgba(164, 232, 255, 0.24);
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+
+.tx-filter-pill:hover {
+    color: var(--ink);
+    border-color: rgba(196, 244, 255, 0.56);
+}
+
+.tx-filter-pill.is-active {
+    background: linear-gradient(180deg, rgba(40, 212, 255, 0.24) 0%, rgba(13, 98, 242, 0.34) 100%);
+    border-color: rgba(196, 244, 255, 0.68);
+    color: #FFFFFF;
+}
+
+.tx-filter-pill--gold.is-active {
+    background: rgba(255, 200, 87, 0.18);
+    border-color: rgba(255, 200, 87, 0.68);
+    color: #FFC857;
 }
 
 .tx-selectable {
@@ -41,6 +86,7 @@
 /* Live Pure-CSS Receipt Drawer */
 .receipt-pane {
     display: none;
+    flex: 1;
     flex-direction: column;
     gap: 18px;
 }
@@ -86,6 +132,14 @@
     font-variant-numeric: tabular-nums;
 }
 
+.receipt-total-block strong.amount--credit {
+    color: var(--money-in);
+}
+
+.receipt-total-block strong.amount--debit {
+    color: var(--money-out);
+}
+
 .receipt-meta {
     display: flex;
     flex-direction: column;
@@ -114,6 +168,7 @@
     display: flex;
     align-items: center;
     gap: 14px;
+    margin-top: auto;
     padding-top: 4px;
 }
 
@@ -121,17 +176,505 @@
 .stash-list {
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 10px;
 }
 
-.breakdown-item,
+.stash-list {
+    gap: 14px;
+}
+
+/* ==================== SPEND & CASH FLOW ANALYTICS ==================== */
+#spend-analytics-card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+#spend-chart-mount {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.spend-chart-controls {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(164, 232, 255, 0.11);
+}
+
+.spend-card-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.spend-card-eyebrow {
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    line-height: 1.2;
+}
+
+.spend-hero-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.spend-hero-figure {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.38rem, 2.2vw, 1.72rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.spend-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(13, 98, 242, 0.16);
+    border: 1px solid rgba(124, 244, 255, 0.24);
+    font-family: var(--font-display);
+    font-size: 0.71rem;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    line-height: 1.3;
+}
+
+.spend-meta-pill--gold {
+    background: rgba(255, 200, 87, 0.14);
+    border-color: rgba(255, 200, 87, 0.44);
+    color: var(--champagne-gold);
+    cursor: pointer;
+    transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+
+.spend-meta-pill--gold:hover {
+    background: rgba(255, 200, 87, 0.24);
+    border-color: rgba(255, 200, 87, 0.72);
+}
+
+.spend-mode-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: rgba(2, 9, 30, 0.72);
+    border: 1px solid rgba(164, 232, 255, 0.20);
+    box-shadow: inset 0 1px 2px rgba(0, 4, 16, 0.55);
+    flex-shrink: 0;
+}
+
+.spend-mode-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    padding: 6px 13px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition:
+        background 0.16s var(--ease),
+        border-color 0.16s var(--ease),
+        color 0.16s var(--ease),
+        box-shadow 0.16s var(--ease);
+}
+
+.spend-mode-btn:hover {
+    color: var(--ink);
+}
+
+.spend-mode-btn.is-active {
+    background: linear-gradient(155deg, rgba(40, 212, 255, 0.28) 0%, rgba(13, 98, 242, 0.46) 100%);
+    border-color: rgba(164, 238, 255, 0.54);
+    color: #FFFFFF;
+    box-shadow:
+        0 4px 12px -2px rgba(13, 98, 242, 0.42),
+        inset 0 1px 1px rgba(232, 252, 255, 0.52);
+}
+
+/* --- Categories View: Donut + Interactive Breakdown --- */
+.spend-visual-stage {
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+    padding: 4px 0 0;
+}
+
+.spend-donut-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.spend-donut-wrap {
+    position: relative;
+    width: 184px;
+    height: 184px;
+    margin: 0 auto;
+    display: grid;
+    place-items: center;
+}
+
+.spend-donut-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    overflow: visible;
+}
+
+.spend-donut-halo {
+    fill: none;
+    stroke: rgba(164, 232, 255, 0.08);
+    stroke-width: 1;
+}
+
+.spend-donut-ring {
+    fill: none;
+    stroke: rgba(7, 27, 82, 0.78);
+    stroke-width: 13;
+}
+
+.spend-donut-slice {
+    fill: none;
+    stroke-width: 13;
+    stroke-linecap: round;
+    cursor: pointer;
+    transition: stroke-width 0.18s var(--ease), opacity 0.18s var(--ease);
+}
+
+.spend-donut-slice--butt {
+    stroke-linecap: butt;
+}
+
+.spend-donut-slice:hover,
+.spend-donut-slice.is-selected {
+    stroke-width: 16;
+}
+
+.spend-donut-slice.is-dimmed {
+    opacity: 0.28;
+}
+
+.spend-donut-center {
+    position: absolute;
+    inset: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+    gap: 3px;
+}
+
+.spend-donut-center small {
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--ink-muted);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.spend-donut-center strong {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.spend-donut-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    margin-top: 2px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 200, 87, 0.13);
+    border: 1px solid rgba(255, 200, 87, 0.34);
+    font-family: var(--font-display);
+    font-size: 0.66rem;
+    font-weight: 800;
+    color: var(--champagne-gold);
+    font-variant-numeric: tabular-nums;
+}
+
+.spend-breakdown-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.spend-filter-hint {
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin: 2px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.breakdown-item {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: rgba(3, 14, 46, 0.42);
+    border: 1px solid rgba(164, 232, 255, 0.08);
+    cursor: pointer;
+    transition:
+        background-color 0.16s var(--ease),
+        border-color 0.16s var(--ease),
+        opacity 0.16s var(--ease),
+        transform 0.16s var(--ease);
+}
+
+.breakdown-item.is-zero {
+    opacity: 0.56;
+}
+
+.breakdown-item:hover {
+    opacity: 1;
+    background: rgba(13, 98, 242, 0.16);
+    border-color: rgba(124, 244, 255, 0.28);
+    transform: translateX(2px);
+}
+
+.breakdown-item.is-selected {
+    opacity: 1;
+    background: rgba(40, 212, 255, 0.12);
+    border-color: rgba(124, 244, 255, 0.48);
+    box-shadow: inset 3px 0 0 var(--bright-cyan);
+}
+
+.breakdown-item .meter-track {
+    height: 5px;
+    background: rgba(7, 27, 82, 0.78);
+}
+
+.breakdown-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.83rem;
+}
+
+.breakdown-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    color: var(--ink);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.breakdown-metrics {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.breakdown-metrics strong {
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.breakdown-pct {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(7, 27, 82, 0.72);
+    border: 1px solid rgba(164, 232, 255, 0.14);
+    font-family: var(--font-display);
+    font-size: 0.69rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.breakdown-item:not(.is-zero) .breakdown-pct {
+    color: var(--bright-cyan);
+    border-color: rgba(40, 212, 255, 0.28);
+    background: rgba(13, 98, 242, 0.18);
+}
+
+.cat-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* --- Cash Flow View: Pro Column Chart + KPI Bento Strip --- */
+.spend-cashflow-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 2px 0 0;
+}
+
+.cashflow-chart-frame {
+    width: 100%;
+    padding: 8px 4px 2px;
+}
+
+.cashflow-bars-svg {
+    width: 100%;
+    height: 176px;
+    display: block;
+    overflow: visible;
+}
+
+.cashflow-col-group {
+    cursor: pointer;
+}
+
+.cashflow-col-group .cashflow-col-rail {
+    transition: fill 0.16s var(--ease);
+}
+
+.cashflow-col-group:hover .cashflow-col-rail,
+.cashflow-col-group.is-active .cashflow-col-rail {
+    fill: rgba(40, 212, 255, 0.10);
+}
+
+.cashflow-col-group .cashflow-bar-shape {
+    transition: opacity 0.16s var(--ease);
+}
+
+.cashflow-col-group:hover .cashflow-bar-shape {
+    opacity: 0.92;
+}
+
+.cashflow-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.cashflow-kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 11px 13px;
+    border-radius: 13px;
+    background: rgba(3, 14, 46, 0.54);
+    border: 1px solid rgba(164, 232, 255, 0.14);
+    min-width: 0;
+    text-align: left;
+    transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+
+.cashflow-kpi-card--interactive {
+    cursor: pointer;
+}
+
+.cashflow-kpi-card--interactive:hover {
+    background: rgba(13, 98, 242, 0.18);
+    border-color: rgba(124, 244, 255, 0.34);
+}
+
+.cashflow-kpi-card.is-active {
+    background: rgba(40, 212, 255, 0.12);
+    border-color: rgba(124, 244, 255, 0.46);
+}
+
+.cashflow-kpi-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-size: 0.67rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.cashflow-kpi-card strong {
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+}
+
+.cashflow-kpi-sub {
+    font-size: 0.69rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .stash-item {
     display: flex;
     flex-direction: column;
     gap: 7px;
 }
 
-.breakdown-head,
+.stash-list {
+    flex: 1;
+    justify-content: space-between;
+}
+
+.meter-fill--red {
+    background: linear-gradient(90deg, #DC2626 0%, #F87171 100%);
+}
+
+.meter-fill--green {
+    background: linear-gradient(90deg, #16A34A 0%, #4ADE80 100%);
+}
+
 .stash-head {
     display: flex;
     justify-content: space-between;
@@ -139,12 +682,6 @@
     font-size: 0.85rem;
 }
 
-.breakdown-head span {
-    font-weight: 600;
-    color: var(--ink-secondary);
-}
-
-.breakdown-head strong,
 .stash-head strong {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -157,8 +694,89 @@
     font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 1120px) {
+    .spend-visual-stage {
+        grid-template-columns: 164px minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .spend-donut-wrap {
+        width: 164px;
+        height: 164px;
+    }
+}
+
 @media (max-width: 860px) {
     .activity-layout {
         grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .spend-visual-stage {
+        grid-template-columns: 176px minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .spend-donut-wrap {
+        width: 176px;
+        height: 176px;
+    }
+}
+
+@media (max-width: 640px) {
+    .spend-chart-controls {
+        align-items: flex-start;
+        gap: 12px;
+        padding-bottom: 14px;
+    }
+
+    .spend-visual-stage {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .spend-donut-wrap {
+        width: 168px;
+        height: 168px;
+    }
+
+    .cashflow-bars-svg {
+        height: 162px;
+    }
+
+    .cashflow-kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .cashflow-kpi-card {
+        padding: 9px 9px;
+    }
+
+    .cashflow-kpi-card strong {
+        font-size: 0.8rem;
+    }
+
+    .cashflow-kpi-sub {
+        display: none;
+    }
+}
+
+@media (max-width: 400px) {
+    .spend-mode-pills {
+        width: 100%;
+    }
+
+    .spend-mode-btn {
+        flex: 1;
+        text-align: center;
+    }
+
+    .breakdown-item {
+        padding: 8px 9px;
+    }
+
+    .breakdown-metrics {
+        gap: 6px;
     }
 }

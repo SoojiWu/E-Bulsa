@@ -1,47 +1,60 @@
 /* ==========================================================================
-   E-Bulsa — Official Card-Palette Liquid Glass Design System Tokens
-   • Palette     : Midnight Sapphire (#030A26), Royal Cobalt (#0D62F2), Ice Cyan (#28D4FF)
-   • Card Jewels : Warm Chip Gold (#FFD400), Network Crimson-Magenta (#FF2E7E)
-   • Material    : Pure Apple Liquid Glass Optical Refraction & Fresnel Specular Rims
+   E-Bulsa — Official 60-30-10 Design System Tokens
+   • 60% Navy Blue      : #020618 / #030B26 / #071B52 (canvas, surfaces, inputs)
+   • 30% Light Blue     : #0D62F2 / #28D4FF / #7CF4FF (primary UI, glass rims)
+   • 10% Champagne Gold : #FFC857 (accent details, badges, currency markers)
+   • Semantic Money     : Light Green (#4ADE80) earned/in · Red (#F87171) spent/out
    ========================================================================== */
 
 :root {
-    /* Official Brand & Card Sub-Colors */
+    /* 30% Light Blue & Royal Blue */
     --bright-cyan: #28D4FF;
     --bright-cyan-rgb: 40, 212, 255;
 
-    --electric-yellow: #FFD400;
-    --electric-yellow-rgb: 255, 212, 0;
+    /* 10% Champagne Gold Accent */
+    --champagne-gold: #FFC857;
+    --champagne-gold-rgb: 255, 200, 87;
+    --accent-gold: #FFC857;
 
-    --hot-magenta: #FF2E7E;
-    --hot-magenta-rgb: 255, 46, 126;
+    /* Legacy token aliases mapped strictly to Champagne Gold & Light Blue (zero magenta/neon yellow) */
+    --electric-yellow: #FFC857;
+    --electric-yellow-rgb: 255, 200, 87;
+    --hot-magenta: #0D62F2;
+    --hot-magenta-rgb: 13, 98, 242;
 
-    /* Card-Matched Sapphire & Translucent Liquid Glass Surfaces */
+    /* Semantic Financial Indicators */
+    --money-in: #4ADE80;
+    --money-in-rgb: 74, 222, 128;
+    --money-out: #F87171;
+    --money-out-rgb: 248, 113, 113;
+
+    /* 60% Deep Navy Surfaces */
     --bg-canvas: #020618;
-    --bg-rail: rgba(3, 11, 36, 0.56);
-    --bg-sheet: rgba(3, 11, 36, 0.54);
+    --bg-rail: rgba(3, 11, 36, 0.58);
+    --bg-sheet: rgba(3, 11, 36, 0.56);
     --bg-elevated: rgba(8, 32, 92, 0.44);
-    --bg-input: rgba(2, 8, 28, 0.58);
+    --bg-input: rgba(2, 8, 28, 0.62);
     --bg-hover: rgba(40, 212, 255, 0.14);
 
-    /* Cool Sub-Surface Tint (Default Ice Cyan, overridable via --spot-rgb) */
+    /* Surface Tint (Default Light Blue, overridable via --spot-rgb) */
     --spot-rgb: 40, 212, 255;
     --bg-sub: rgba(8, 30, 84, 0.38);
     --bg-sub-sheen:
-        radial-gradient(120% 100% at 100% 0%, rgba(var(--spot-rgb), 0.18) 0%, rgba(var(--spot-rgb), 0) 64%),
-        linear-gradient(155deg, rgba(145, 226, 255, 0.16) 0%, rgba(5, 22, 66, 0.42) 54%, rgba(36, 142, 255, 0.14) 100%);
+        radial-gradient(120% 100% at 100% 0%, rgba(var(--spot-rgb), 0.16) 0%, rgba(var(--spot-rgb), 0) 64%),
+        linear-gradient(155deg, rgba(145, 226, 255, 0.14) 0%, rgba(5, 22, 66, 0.44) 54%, rgba(36, 142, 255, 0.12) 100%);
 
-    /* Primary Card-Azure Action & Accents */
-    --accent: #168BFF;
-    --accent-hover: #2AA4FF;
+    /* Primary Actions & Semantic Ink */
+    --accent: #0D62F2;
+    --accent-hover: #248CFF;
     --accent-ink: #FFFFFF;
-    --accent-text: #6CEEFF;
-    --positive-text: #6CEEFF;
+    --accent-text: #7CF4FF;
+    --positive-text: #4ADE80;
+    --negative-text: #F87171;
 
     /* Crisp Luminous White & Ice-Silver Ink */
     --ink: #F7FBFF;
-    --ink-secondary: rgba(220, 238, 255, 0.80);
-    --ink-muted: rgba(182, 214, 252, 0.58);
+    --ink-secondary: rgba(232, 244, 255, 0.88);
+    --ink-muted: rgba(202, 228, 255, 0.78);
 
     /* Specular Glass Hairlines & Rim Borders */
     --border-ink: rgba(176, 236, 255, 0.26);
@@ -49,7 +62,7 @@
     --border-hairline: rgba(160, 224, 255, 0.12);
     --border-sub-line: rgba(160, 224, 255, 0.15);
 
-    /* Deep Abyssal Sapphire Shadows */
+    /* Deep Navy Shadows */
     --shadow-offset: 0 22px 46px -14px rgba(1, 6, 24, 0.62);
     --shadow-offset-sm: 0 8px 20px -6px rgba(1, 6, 24, 0.48);
     --shadow-card: 0 28px 56px -12px rgba(1, 5, 20, 0.82);

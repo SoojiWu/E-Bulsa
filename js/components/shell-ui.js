@@ -1,6 +1,7 @@
 /*!
- * E-Bulsa — Shared Application Shell, Auth Session Guard, Alerts, Toast & Glass Dialog Component
- * • Connects sidebar user identity, live notification bell, privacy blur & glass prompts across all HTML pages
+ * E-Bulsa — Shared Application Shell, Strict Auth Route Guard, Alerts, Toast & PIN-Verified Dialogs
+ * • Enforces authentication on all protected wallet pages
+ * • Provides accessible Amount, Review + 4–6 Digit Transaction PIN, and PIN Setup modals
  */
 (function (global) {
     'use strict';
@@ -28,12 +29,9 @@
         return inPagesDir ? 'activity.html' : 'pages/activity.html';
     }
 
-    /* Enforce Login/Sign Up session on wallet pages (unless ?guest=1 preview flag is passed) */
+    /* Strictly enforce authenticated session on all protected wallet routes */
     function checkAuthGuard() {
         if (isAuthPage()) return true;
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('guest') === '1') return true;
-
         const user = global.EBulsaStore ? global.EBulsaStore.getActiveUser() : null;
         if (!user) {
             window.location.replace(getAuthPageUrl());
@@ -52,7 +50,7 @@
             document.body.appendChild(toastEl);
         }
         const textNode = toastEl.querySelector('.ebulsa-toast-text');
-        if (textNode) textNode.textContent = message;
+        if (textNode) textNode.textContent = String(message ?? '');
 
         window.clearTimeout(toastTimer);
         toastEl.classList.add('is-visible');
@@ -62,17 +60,307 @@
     }
 
     function escapeHTML(str) {
+        if (global.EBulsaSecurity && typeof global.EBulsaSecurity.escapeHTML === 'function') {
+            return global.EBulsaSecurity.escapeHTML(str);
+        }
         return String(str ?? '')
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function getFocusableElements(container) {
+        if (!container) return [];
+        return Array.from(
+            container.querySelectorAll(
+                'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+        ).filter((el) => el.offsetParent !== null);
+    }
+
+    function attachModalAccessibility(backdrop, cardEl, onRequestClose, prevFocus) {
+        function handleKeydown(e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                onRequestClose();
+                return;
+            }
+            if (e.key === 'Tab') {
+                const focusables = getFocusableElements(cardEl);
+                if (!focusables.length) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey) {
+                    if (document.activeElement === first || !cardEl.contains(document.activeElement)) {
+                        e.preventDefault();
+                        last.focus();
+                    }
+                } else if (document.activeElement === last || !cardEl.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        }
+
+        document.addEventListener('keydown', handleKeydown, true);
+
+        return function cleanup(restoreFocus = true) {
+            document.removeEventListener('keydown', handleKeydown, true);
+            if (restoreFocus && prevFocus && typeof prevFocus.focus === 'function' && document.contains(prevFocus)) {
+                prevFocus.focus();
+            }
+        };
+    }
+
+    const MASK_SCOPES_KEY = 'ebulsa_masked_scopes';
+
+    function loadMaskedScopes() {
+        try {
+            const raw = localStorage.getItem(MASK_SCOPES_KEY);
+            const parsed = raw ? JSON.parse(raw) : {};
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function saveMaskedScopes(map) {
+        try {
+            localStorage.setItem(MASK_SCOPES_KEY, JSON.stringify(map));
+        } catch (_) { /* ignore */ }
+    }
+
+    function createEyeButton(btnClass, labelBase) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = btnClass;
+        btn.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('aria-label', `Hide ${labelBase}`);
+        btn.setAttribute('title', `Hide ${labelBase}`);
+        btn.innerHTML =
+            '<svg class="eye-icon--open" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+                '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/>' +
+                '<circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.85"/>' +
+            '</svg>' +
+            '<svg class="eye-icon--closed" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+                '<path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M9.9 5.2A10.7 10.7 0 0 1 12 5c6.2 0 10 7 10 7a17.6 17.6 0 0 1-3.9 4.7M6.3 6.3A17.7 17.7 0 0 0 2 12s3.8 7 10 7c1.6 0 3.1-.4 4.4-1" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '</svg>';
+        return btn;
+    }
+
+    function applyCardMaskState(cardEl, btn, hidden, syncCheckbox) {
+        const cardId = cardEl.getAttribute('data-card-id') || 'card';
+        cardEl.classList.toggle('is-card-masked', hidden);
+        btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+        btn.setAttribute('aria-label', hidden ? `Show ${cardId} card details` : `Hide ${cardId} card details`);
+        btn.setAttribute('title', hidden ? `Show ${cardId} card details` : `Hide ${cardId} card details`);
+
+        const singlePan = cardEl.querySelector('.card-number:not(.card-number--masked):not(.card-number--revealed)');
+        if (singlePan) {
+            const masked = singlePan.getAttribute('data-pan-masked');
+            const revealed = singlePan.getAttribute('data-pan-revealed');
+            if (hidden && masked) singlePan.textContent = masked;
+            else if (!hidden && revealed) singlePan.textContent = revealed;
+        }
+
+        const metaItems = cardEl.querySelectorAll('.card-meta-item');
+        if (metaItems[1]) {
+            const expSpan = metaItems[1].querySelector('span');
+            if (expSpan) {
+                const expRev = expSpan.getAttribute('data-expiry-revealed') || expSpan.textContent;
+                if (!expSpan.getAttribute('data-expiry-revealed') && expRev && !expRev.includes('*')) {
+                    expSpan.setAttribute('data-expiry-revealed', expRev);
+                }
+                expSpan.textContent = hidden ? '**/**' : (expSpan.getAttribute('data-expiry-revealed') || expRev);
+            }
+        }
+
+        if (syncCheckbox) {
+            const chk = document.getElementById(cardId === 'virtual' ? 'reveal-card-toggle' : 'reveal-physical-toggle');
+            if (chk) chk.checked = !hidden;
+        }
+    }
+
+    function initScopedPrivacyToggles() {
+        const scopes = loadMaskedScopes();
+
+        // 1. In-card eyeball button for every Virtual & Physical E-Bulsa bank card
+        document.querySelectorAll('.ebulsa-card').forEach((cardEl) => {
+            if (cardEl.querySelector('.card-eye-btn')) return;
+            const cardId = cardEl.getAttribute('data-card-id') || 'card';
+            const scopeKey = `card-${cardId}`;
+            const panEls = Array.from(cardEl.querySelectorAll('.card-number'));
+            if (!panEls.length) return;
+            const panParent = panEls[0].parentElement;
+            if (!panParent) return;
+
+            const row = document.createElement('div');
+            row.className = 'card-number-row';
+            const panWrap = document.createElement('div');
+            panWrap.className = 'card-number-wrap';
+            panParent.insertBefore(row, panEls[0]);
+            panEls.forEach((p) => panWrap.appendChild(p));
+            row.appendChild(panWrap);
+
+            const eyeBtn = createEyeButton('card-eye-btn', `${cardId} card details`);
+            row.appendChild(eyeBtn);
+
+            const initialHidden = Boolean(scopes[scopeKey]);
+            applyCardMaskState(cardEl, eyeBtn, initialHidden, true);
+
+            const stopEvt = (e) => { e.stopPropagation(); };
+            eyeBtn.addEventListener('pointerdown', stopEvt);
+            eyeBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const nextHidden = !cardEl.classList.contains('is-card-masked');
+                applyCardMaskState(cardEl, eyeBtn, nextHidden, true);
+                const latest = loadMaskedScopes();
+                latest[scopeKey] = nextHidden;
+                saveMaskedScopes(latest);
+            });
+
+            // Keep Cards page "Card details" switch in sync with in-card eyeball
+            const chk = document.getElementById(cardId === 'virtual' ? 'reveal-card-toggle' : 'reveal-physical-toggle');
+            if (chk && !chk.dataset.eyeSynced) {
+                chk.dataset.eyeSynced = '1';
+                chk.addEventListener('change', () => {
+                    const nextHidden = !chk.checked;
+                    applyCardMaskState(cardEl, eyeBtn, nextHidden, false);
+                    const latest = loadMaskedScopes();
+                    latest[scopeKey] = nextHidden;
+                    saveMaskedScopes(latest);
+                });
+            }
+        });
+
+        // 2. Balance card eyeball button right beside the balance figure
+        const balanceCard = document.querySelector('.hero-balance-header');
+        if (balanceCard && !balanceCard.querySelector('.eye-toggle-btn')) {
+            const scopeKey = 'balance-hero';
+            const amtEl = balanceCard.querySelector('.balance-amount-display');
+            if (amtEl && amtEl.parentElement) {
+                const row = document.createElement('div');
+                row.className = 'balance-amount-row';
+                amtEl.parentElement.insertBefore(row, amtEl);
+                row.appendChild(amtEl);
+
+                const eyeBtn = createEyeButton('eye-toggle-btn', 'wallet balance');
+                row.appendChild(eyeBtn);
+
+                const apply = (hidden) => {
+                    balanceCard.classList.toggle('is-masked', hidden);
+                    eyeBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+                    eyeBtn.setAttribute('aria-label', hidden ? 'Show wallet balance' : 'Hide wallet balance');
+                    eyeBtn.setAttribute('title', hidden ? 'Show wallet balance' : 'Hide wallet balance');
+                };
+
+                apply(Boolean(scopes[scopeKey]));
+                eyeBtn.addEventListener('click', () => {
+                    const nextHidden = !balanceCard.classList.contains('is-masked');
+                    apply(nextHidden);
+                    const latest = loadMaskedScopes();
+                    latest[scopeKey] = nextHidden;
+                    saveMaskedScopes(latest);
+                });
+            }
+        }
+
+        // 3. Per-card eyeball button inside every other card/section that holds monetary figures
+        const pageKey = (window.location.pathname.split('/').pop() || 'index.html').replace(/\.html$/i, '');
+        const candidateContainers = document.querySelectorAll(
+            '.surface-sheet, .sub-card, aside[aria-label="Receipt"], section[aria-label="AutoPay"], .card-controls-pane'
+        );
+
+        let autoIdx = 0;
+        candidateContainers.forEach((container) => {
+            if (container.classList.contains('hero-balance-header')) return;
+            if (container.querySelector('.eye-toggle-btn')) return;
+            if (!container.querySelector('.sensitive-figure')) return;
+
+            autoIdx += 1;
+            const scopeKey = container.getAttribute('data-mask-scope') || `${pageKey}-card-${autoIdx}`;
+            const headingEl = container.querySelector('.section-head h2, .spend-card-eyebrow, .card-panel-head h2');
+            const labelBase = headingEl ? headingEl.textContent.trim().toLowerCase() : 'amounts';
+            const eyeBtn = createEyeButton('eye-toggle-btn', labelBase);
+
+            // Place cleanly on the right side inside the card header
+            const spendControls = container.querySelector(':scope > .spend-chart-controls');
+            const sectionHead = container.querySelector(':scope > .section-head');
+            const receiptPane = container.matches('aside[aria-label="Receipt"]') ? container : null;
+
+            if (spendControls) {
+                const modePills = spendControls.querySelector('.spend-mode-pills');
+                const wrap = document.createElement('div');
+                wrap.className = 'section-head-actions';
+                if (modePills) {
+                    spendControls.insertBefore(wrap, modePills);
+                    wrap.appendChild(modePills);
+                } else {
+                    spendControls.appendChild(wrap);
+                }
+                wrap.appendChild(eyeBtn);
+            } else if (sectionHead) {
+                const children = Array.from(sectionHead.children);
+                if (children.length > 1) {
+                    const rightChild = children[children.length - 1];
+                    const wrap = document.createElement('div');
+                    wrap.className = 'section-head-actions';
+                    sectionHead.insertBefore(wrap, rightChild);
+                    wrap.appendChild(rightChild);
+                    wrap.appendChild(eyeBtn);
+                } else {
+                    sectionHead.appendChild(eyeBtn);
+                }
+            } else if (receiptPane) {
+                eyeBtn.style.position = 'absolute';
+                eyeBtn.style.top = '18px';
+                eyeBtn.style.right = '18px';
+                eyeBtn.style.zIndex = '4';
+                receiptPane.style.position = 'relative';
+                receiptPane.appendChild(eyeBtn);
+            } else {
+                const rangeHead = container.querySelector('.range-head');
+                if (rangeHead) {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'section-head-actions';
+                    const rightStrong = rangeHead.querySelector('strong');
+                    if (rightStrong) {
+                        rangeHead.insertBefore(wrap, rightStrong);
+                        wrap.appendChild(rightStrong);
+                        wrap.appendChild(eyeBtn);
+                    } else {
+                        rangeHead.appendChild(eyeBtn);
+                    }
+                } else {
+                    container.appendChild(eyeBtn);
+                }
+            }
+
+            const apply = (hidden) => {
+                container.classList.toggle('is-masked', hidden);
+                eyeBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+                eyeBtn.setAttribute('aria-label', hidden ? `Show ${labelBase}` : `Hide ${labelBase}`);
+                eyeBtn.setAttribute('title', hidden ? `Show ${labelBase}` : `Hide ${labelBase}`);
+            };
+
+            apply(Boolean(scopes[scopeKey]));
+            eyeBtn.addEventListener('click', () => {
+                const nextHidden = !container.classList.contains('is-masked');
+                apply(nextHidden);
+                const latest = loadMaskedScopes();
+                latest[scopeKey] = nextHidden;
+                saveMaskedScopes(latest);
+            });
+        });
     }
 
     function syncSidebarAndNotifications() {
         const user = global.EBulsaStore ? global.EBulsaStore.getActiveUser() : null;
 
-        // 1. Sidebar User Identity
         const initialsEl = document.querySelector('.sidebar-user .user-initials');
         const nameEl = document.querySelector('.sidebar-user .user-copy strong');
         const handleEl = document.querySelector('.sidebar-user .user-copy small');
@@ -81,21 +369,24 @@
             if (initialsEl) initialsEl.textContent = user.initials || 'EB';
             if (nameEl) nameEl.textContent = user.fullName || 'E-Bulsa User';
             if (handleEl) handleEl.textContent = user.handle || '@user.ebulsa';
-        } else {
-            if (initialsEl) initialsEl.textContent = 'EB';
-            if (nameEl) nameEl.textContent = 'Guest Pocket';
-            if (handleEl) handleEl.textContent = '@guest.ebulsa';
         }
 
-        // 2. Notification Bell & Popover
         const badgeEl = document.querySelector('.notif-badge');
         const sheetEl = document.querySelector('.notif-sheet');
+        const notifLabel = document.querySelector('label[for="notif-toggle"]');
         const alerts = user && Array.isArray(user.notifications) ? user.notifications : [];
         const unreadCount = alerts.filter((n) => n.unread).length;
 
         if (badgeEl) {
             badgeEl.textContent = String(unreadCount);
             badgeEl.style.display = unreadCount > 0 ? 'grid' : 'none';
+        }
+
+        if (notifLabel) {
+            notifLabel.setAttribute(
+                'aria-label',
+                unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'
+            );
         }
 
         if (sheetEl) {
@@ -127,17 +418,19 @@
         }
     }
 
-    /* Sleek Liquid-Glass Modal Prompt (uses existing .surface-sheet, .input-box, .btn-primary, .btn-secondary) */
+    /* Amount Prompt Modal — Returns Exact Integer Centavos */
     function openAmountDialog(opts) {
         const existing = document.querySelector('.ebulsa-modal-backdrop');
         if (existing) existing.remove();
 
+        const Money = global.EBulsaMoney;
+        const prevFocus = opts.returnFocusEl || document.activeElement;
         const backdrop = document.createElement('div');
         backdrop.className = 'ebulsa-modal-backdrop';
         backdrop.innerHTML = `
-            <div class="surface-sheet ebulsa-modal-card" role="dialog" aria-modal="true" aria-label="${escapeHTML(opts.title || 'Enter Amount')}">
+            <div class="surface-sheet ebulsa-modal-card" role="dialog" aria-modal="true" aria-labelledby="eb-modal-title">
                 <div class="section-head">
-                    <h2>${escapeHTML(opts.title || 'Enter amount')}</h2>
+                    <h2 id="eb-modal-title">${escapeHTML(opts.title || 'Enter amount')}</h2>
                     <span class="section-sub">${escapeHTML(opts.subtitle || '')}</span>
                 </div>
                 <form class="clean-form ebulsa-modal-form">
@@ -160,15 +453,29 @@
                     </div>` : ''}
                     <div class="ebulsa-modal-actions">
                         <button type="button" class="btn-secondary" data-modal-cancel>Cancel</button>
-                        <button type="submit" class="btn-primary">${escapeHTML(opts.confirmLabel || 'Confirm')}</button>
+                        <button type="submit" class="btn-primary">${escapeHTML(opts.confirmLabel || 'Continue')}</button>
                     </div>
                 </form>
             </div>
         `;
         document.body.appendChild(backdrop);
 
+        const cardEl = backdrop.querySelector('.ebulsa-modal-card');
         const amountInput = backdrop.querySelector('#eb-modal-amount');
         const goalInput = backdrop.querySelector('#eb-modal-goal');
+        let closed = false;
+        let cleanupA11y = () => {};
+
+        function close(restoreFocus = true) {
+            if (closed) return;
+            closed = true;
+            cleanupA11y(restoreFocus);
+            backdrop.classList.add('is-closing');
+            window.setTimeout(() => backdrop.remove(), 180);
+        }
+
+        cleanupA11y = attachModalAccessibility(backdrop, cardEl, () => close(true), prevFocus);
+
         if (amountInput) {
             window.setTimeout(() => {
                 amountInput.focus();
@@ -176,49 +483,444 @@
             }, 30);
         }
 
-        function close() {
-            backdrop.classList.add('is-closing');
-            window.setTimeout(() => backdrop.remove(), 180);
-        }
-
         backdrop.addEventListener('click', (e) => {
             if (e.target === backdrop || e.target.closest('[data-modal-cancel]')) {
-                close();
+                close(true);
             }
         });
 
         backdrop.querySelector('.ebulsa-modal-form').addEventListener('submit', (e) => {
             e.preventDefault();
-            const rawAmt = String(amountInput ? amountInput.value : '').replace(/[^0-9.]/g, '');
-            const amt = parseFloat(rawAmt) || 0;
-            const rawGoal = goalInput ? String(goalInput.value).replace(/[^0-9.]/g, '') : undefined;
-            const goal = rawGoal !== undefined && rawGoal !== '' ? (parseFloat(rawGoal) || 0) : undefined;
+            const amountCentavos = Money
+                ? Money.parseInputToCentavos(amountInput ? amountInput.value : '')
+                : Math.round((parseFloat(String(amountInput ? amountInput.value : '').replace(/[^0-9.]/g, '')) || 0) * 100);
+            const rawGoal = goalInput ? String(goalInput.value).trim() : '';
+            const goalCentavos = goalInput && rawGoal !== ''
+                ? (Money ? Money.parseInputToCentavos(rawGoal) : Math.round((parseFloat(rawGoal.replace(/[^0-9.]/g, '')) || 0) * 100))
+                : undefined;
 
             if (typeof opts.onConfirm === 'function') {
-                const ok = opts.onConfirm({ amount: amt, goal });
-                if (ok !== false) close();
+                const res = opts.onConfirm({
+                    amountCentavos,
+                    goalCentavos,
+                    amount: amountCentavos / 100,
+                    goal: goalCentavos !== undefined ? goalCentavos / 100 : undefined,
+                    returnFocusEl: prevFocus
+                });
+                if (res === 'replace') {
+                    closed = true;
+                    cleanupA11y(false);
+                    backdrop.remove();
+                } else if (res !== false) {
+                    close(true);
+                }
             } else {
-                close();
+                close(true);
             }
         });
     }
 
+    /* Confirmation Before Commitment + Simulated 4–6 Digit Transaction PIN Modal */
+    function openReviewDialog(opts) {
+        const existing = document.querySelector('.ebulsa-modal-backdrop');
+        if (existing) existing.remove();
+
+        const Store = global.EBulsaStore;
+        const requirePin = opts.requirePin !== false && Boolean(Store);
+        const hasPin = requirePin && Store ? Store.hasTransactionPin() : true;
+        const prevFocus = opts.returnFocusEl || document.activeElement;
+        const extraRowsHtml = [];
+
+        if (opts.rail) {
+            extraRowsHtml.push(`<div><dt>${escapeHTML(opts.railLabel || 'Method')}</dt><dd>${escapeHTML(opts.rail)}</dd></div>`);
+        }
+        if (opts.note) {
+            extraRowsHtml.push(`<div><dt>Note</dt><dd>${escapeHTML(opts.note)}</dd></div>`);
+        }
+
+        const disclaimer = opts.disclaimer || (
+            requirePin && !hasPin
+                ? 'Create a 4- to 6-digit Transaction PIN to authorize this transfer and future cash-outs.'
+                : 'Verify recipient, amount, fee, and total, then enter your 4- to 6-digit Transaction PIN to confirm.'
+        );
+
+        const pinFieldHtml = requirePin ? `
+            <div class="field">
+                <label for="eb-review-pin">${hasPin ? 'Transaction PIN (4&ndash;6 digits)' : 'Create Transaction PIN (4&ndash;6 digits)'}</label>
+                <div class="input-box">
+                    <input type="password" id="eb-review-pin" class="ebulsa-pin-input" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="&bull;&bull;&bull;&bull;" autocomplete="one-time-code">
+                    <button type="button" class="ebulsa-pin-toggle" data-toggle-review-pin aria-label="Show transaction PIN" aria-pressed="false">Show</button>
+                </div>
+            </div>
+            <div class="ebulsa-pin-error" id="eb-review-pin-error" role="alert"></div>
+        ` : '';
+
+        const backdrop = document.createElement('div');
+        backdrop.className = 'ebulsa-modal-backdrop';
+        backdrop.innerHTML = `
+            <div class="surface-sheet ebulsa-modal-card" role="dialog" aria-modal="true" aria-labelledby="eb-review-title" aria-describedby="eb-review-note">
+                <div class="section-head">
+                    <h2 id="eb-review-title">${escapeHTML(opts.title || 'Review transaction')}</h2>
+                    <span class="section-sub">${escapeHTML(opts.subtitle || 'Confirm details')}</span>
+                </div>
+                <form class="clean-form ebulsa-review-form" novalidate>
+                    <dl class="ebulsa-review-dl">
+                        <div>
+                            <dt>${escapeHTML(opts.recipientLabel || 'Recipient')}</dt>
+                            <dd>${escapeHTML(opts.recipient || '—')}</dd>
+                        </div>
+                        ${extraRowsHtml.join('')}
+                        <div>
+                            <dt>Amount</dt>
+                            <dd>${escapeHTML(opts.amount || '₱0.00')}</dd>
+                        </div>
+                        <div>
+                            <dt>Fee</dt>
+                            <dd>${escapeHTML(opts.fee || '₱0.00')}</dd>
+                        </div>
+                        <div class="review-row--total">
+                            <dt>Total</dt>
+                            <dd>${escapeHTML(opts.total || opts.amount || '₱0.00')}</dd>
+                        </div>
+                    </dl>
+                    ${pinFieldHtml}
+                    <p class="ebulsa-review-note" id="eb-review-note">${escapeHTML(disclaimer)}</p>
+                    <div class="ebulsa-modal-actions">
+                        <button type="button" class="btn-secondary" data-review-cancel>${escapeHTML(opts.cancelLabel || 'Cancel')}</button>
+                        <button type="submit" class="btn-primary" data-review-confirm>${escapeHTML(opts.confirmLabel || 'Confirm')}</button>
+                    </div>
+                </form>
+            </div>
+        `;
+        document.body.appendChild(backdrop);
+
+        const cardEl = backdrop.querySelector('.ebulsa-modal-card');
+        const formEl = backdrop.querySelector('.ebulsa-review-form');
+        const pinInput = backdrop.querySelector('#eb-review-pin');
+        const pinError = backdrop.querySelector('#eb-review-pin-error');
+        const pinToggle = backdrop.querySelector('[data-toggle-review-pin]');
+        const confirmBtn = backdrop.querySelector('[data-review-confirm]');
+        let closed = false;
+        let submitting = false;
+        let cleanupA11y = () => {};
+
+        function setPinError(msg) {
+            if (!pinError) return;
+            pinError.textContent = msg || '';
+            pinError.classList.toggle('is-visible', Boolean(msg));
+        }
+
+        function close(restoreFocus = true) {
+            if (closed) return;
+            closed = true;
+            cleanupA11y(restoreFocus);
+            backdrop.classList.add('is-closing');
+            window.setTimeout(() => backdrop.remove(), 180);
+        }
+
+        function handleCancel() {
+            if (submitting) return;
+            if (typeof opts.onCancel === 'function') {
+                const res = opts.onCancel();
+                if (res === 'replace') {
+                    closed = true;
+                    cleanupA11y(false);
+                    backdrop.remove();
+                    return;
+                }
+            }
+            close(true);
+        }
+
+        cleanupA11y = attachModalAccessibility(backdrop, cardEl, handleCancel, prevFocus);
+
+        if (pinInput) {
+            pinInput.addEventListener('input', () => {
+                pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 6);
+                setPinError('');
+            });
+            window.setTimeout(() => pinInput.focus(), 30);
+        } else if (confirmBtn) {
+            window.setTimeout(() => confirmBtn.focus(), 30);
+        }
+
+        if (pinToggle && pinInput) {
+            pinToggle.addEventListener('click', () => {
+                const show = pinInput.type === 'password';
+                pinInput.type = show ? 'text' : 'password';
+                pinToggle.textContent = show ? 'Hide' : 'Show';
+                pinToggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+                pinToggle.setAttribute('aria-label', show ? 'Hide transaction PIN' : 'Show transaction PIN');
+            });
+        }
+
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop || e.target.closest('[data-review-cancel]')) {
+                handleCancel();
+            }
+        });
+
+        formEl.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (submitting) return;
+            setPinError('');
+
+            if (requirePin && Store && pinInput) {
+                const pinVal = pinInput.value.trim();
+                submitting = true;
+                if (confirmBtn) confirmBtn.disabled = true;
+
+                try {
+                    if (!hasPin) {
+                        const setupRes = await Store.setTransactionPin(pinVal);
+                        if (!setupRes.ok) {
+                            setPinError(setupRes.error);
+                            pinInput.focus();
+                            return;
+                        }
+                    } else {
+                        const verRes = await Store.verifyTransactionPin(pinVal);
+                        if (!verRes.ok) {
+                            setPinError(verRes.error);
+                            pinInput.select();
+                            return;
+                        }
+                    }
+                } finally {
+                    submitting = false;
+                    if (confirmBtn) confirmBtn.disabled = false;
+                }
+            }
+
+            if (typeof opts.onConfirm === 'function') {
+                const ok = await opts.onConfirm();
+                if (ok !== false) close(true);
+            } else {
+                close(true);
+            }
+        });
+    }
+
+    /* Set / Change 4–6 Digit Transaction PIN Dialog (Account > Security) */
+    function openPinSetupDialog(returnFocusEl) {
+        const Store = global.EBulsaStore;
+        if (!Store || !Store.getActiveUser()) {
+            showToast('Log in to manage your Transaction PIN');
+            return;
+        }
+        const existing = document.querySelector('.ebulsa-modal-backdrop');
+        if (existing) existing.remove();
+
+        const hasExistingPin = Store.hasTransactionPin();
+        const prevFocus = returnFocusEl || document.activeElement;
+        const backdrop = document.createElement('div');
+        backdrop.className = 'ebulsa-modal-backdrop';
+        backdrop.innerHTML = `
+            <div class="surface-sheet ebulsa-modal-card" role="dialog" aria-modal="true" aria-labelledby="eb-pin-setup-title">
+                <div class="section-head">
+                    <h2 id="eb-pin-setup-title">${hasExistingPin ? 'Change Transaction PIN' : 'Set Transaction PIN'}</h2>
+                    <span class="section-sub">4&ndash;6 numeric digits</span>
+                </div>
+                <form class="clean-form ebulsa-pin-setup-form" novalidate>
+                    ${hasExistingPin ? `
+                    <div class="field">
+                        <label for="eb-current-pin">Current Transaction PIN</label>
+                        <div class="input-box">
+                            <input type="password" id="eb-current-pin" class="ebulsa-pin-input" inputmode="numeric" maxlength="6" placeholder="&bull;&bull;&bull;&bull;" autocomplete="off">
+                        </div>
+                    </div>` : ''}
+                    <div class="field">
+                        <label for="eb-new-pin">New Transaction PIN (4&ndash;6 digits)</label>
+                        <div class="input-box">
+                            <input type="password" id="eb-new-pin" class="ebulsa-pin-input" inputmode="numeric" maxlength="6" placeholder="&bull;&bull;&bull;&bull;" autocomplete="one-time-code">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="eb-confirm-pin">Confirm new PIN</label>
+                        <div class="input-box">
+                            <input type="password" id="eb-confirm-pin" class="ebulsa-pin-input" inputmode="numeric" maxlength="6" placeholder="&bull;&bull;&bull;&bull;" autocomplete="one-time-code">
+                        </div>
+                    </div>
+                    <div class="ebulsa-pin-error" id="eb-pin-setup-error" role="alert"></div>
+                    <div class="ebulsa-modal-actions">
+                        <button type="button" class="btn-secondary" data-modal-cancel>Cancel</button>
+                        <button type="submit" class="btn-primary" data-pin-save>Save PIN</button>
+                    </div>
+                </form>
+            </div>
+        `;
+        document.body.appendChild(backdrop);
+
+        const cardEl = backdrop.querySelector('.ebulsa-modal-card');
+        const formEl = backdrop.querySelector('.ebulsa-pin-setup-form');
+        const errEl = backdrop.querySelector('#eb-pin-setup-error');
+        const saveBtn = backdrop.querySelector('[data-pin-save]');
+        const pinFields = Array.from(backdrop.querySelectorAll('.ebulsa-pin-input'));
+        let closed = false;
+        let cleanupA11y = () => {};
+
+        function close() {
+            if (closed) return;
+            closed = true;
+            cleanupA11y(true);
+            backdrop.classList.add('is-closing');
+            window.setTimeout(() => backdrop.remove(), 180);
+        }
+
+        cleanupA11y = attachModalAccessibility(backdrop, cardEl, close, prevFocus);
+
+        pinFields.forEach((inp) => {
+            inp.addEventListener('input', () => {
+                inp.value = inp.value.replace(/\D/g, '').slice(0, 6);
+                if (errEl) { errEl.textContent = ''; errEl.classList.remove('is-visible'); }
+            });
+        });
+
+        if (pinFields[0]) window.setTimeout(() => pinFields[0].focus(), 30);
+
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop || e.target.closest('[data-modal-cancel]')) close();
+        });
+
+        formEl.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const cur = backdrop.querySelector('#eb-current-pin')?.value || '';
+            const next = backdrop.querySelector('#eb-new-pin')?.value || '';
+            const conf = backdrop.querySelector('#eb-confirm-pin')?.value || '';
+
+            const showErr = (msg) => {
+                if (errEl) {
+                    errEl.textContent = msg;
+                    errEl.classList.add('is-visible');
+                }
+            };
+
+            if (next !== conf) {
+                showErr('New PIN entries do not match.');
+                return;
+            }
+
+            if (saveBtn) saveBtn.disabled = true;
+            try {
+                const res = await Store.setTransactionPin(next, cur);
+                if (!res.ok) {
+                    showErr(res.error);
+                    return;
+                }
+                showToast('Transaction PIN updated');
+                close();
+            } finally {
+                if (saveBtn) saveBtn.disabled = false;
+            }
+        });
+    }
+
+    function initMobileBottomNav() {
+        if (!document.querySelector('.app-shell') || document.querySelector('.eb-bottom-nav')) {
+            return;
+        }
+
+        const path = window.location.pathname.replace(/\\/g, '/').toLowerCase();
+        const inPages = path.includes('/pages/');
+        const toRoot = inPages ? '../' : '';
+        const toPages = inPages ? '' : 'pages/';
+
+        let activeKey = 'home';
+        if (path.endsWith('/payments.html')) activeKey = 'payments';
+        else if (path.endsWith('/cards.html')) activeKey = 'cards';
+        else if (path.endsWith('/activity.html')) activeKey = 'activity';
+        else if (path.endsWith('/account.html')) activeKey = 'account';
+
+        const tabs = [
+            {
+                key: 'home',
+                label: 'Home',
+                href: `${toRoot}index.html`,
+                icon: `<svg class="eb-tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eb-tab-fill" d="M4 10.6 12 4l8 6.6V19a1.8 1.8 0 0 1-1.8 1.8H14.5v-5.3a1.2 1.2 0 0 0-1.2-1.2h-2.6a1.2 1.2 0 0 0-1.2 1.2v5.3H5.8A1.8 1.8 0 0 1 4 19v-8.4Z"/></svg>`
+            },
+            {
+                key: 'cards',
+                label: 'Cards',
+                href: `${toPages}cards.html`,
+                icon: `<svg class="eb-tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="eb-tab-fill" x="2.5" y="5.2" width="19" height="13.6" rx="2.6"/><line x1="2.5" y1="10" x2="21.5" y2="10"/><rect x="6" y="13.4" width="4.2" height="2.4" rx="0.7" fill="currentColor" stroke="none"/></svg>`
+            },
+            {
+                key: 'payments',
+                label: 'Pay & QR',
+                href: `${toPages}payments.html`,
+                center: true,
+                icon: `<svg class="eb-orb-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M5 12V8.2A3.2 3.2 0 0 1 8.2 5H12" stroke="#7CF4FF" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M24 5h3.8A3.2 3.2 0 0 1 31 8.2V12" stroke="#7CF4FF" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M31 24v3.8A3.2 3.2 0 0 1 27.8 31H24" stroke="#7CF4FF" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M12 31H8.2A3.2 3.2 0 0 1 5 27.8V24" stroke="#7CF4FF" stroke-width="2.4" stroke-linecap="round"/>
+                    <rect x="9.8" y="9.8" width="6.8" height="6.8" rx="1.8" fill="#59D6FF"/>
+                    <rect x="19.4" y="9.8" width="6.8" height="6.8" rx="1.8" fill="#2E9BFF"/>
+                    <rect x="9.8" y="19.4" width="6.8" height="6.8" rx="1.8" fill="#2E9BFF"/>
+                    <rect x="20.2" y="20.2" width="5.8" height="5.8" rx="1.6" fill="#FFC857"/>
+                </svg>`
+            },
+            {
+                key: 'activity',
+                label: 'Activity',
+                href: `${toPages}activity.html`,
+                icon: `<svg class="eb-tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eb-tab-fill" d="M5.5 19.5V5.6A1.6 1.6 0 0 1 7.1 4h7.8a1.6 1.6 0 0 1 1.6 1.6v4.6"/><line x1="8.6" y1="8.2" x2="13.4" y2="8.2"/><line x1="8.6" y1="11.6" x2="12" y2="11.6"/><circle cx="15.8" cy="15.8" r="4.2"/><path d="M15.8 13.8v2.1l1.4 0.9"/></svg>`
+            },
+            {
+                key: 'account',
+                label: 'Account',
+                href: `${toPages}account.html`,
+                icon: `<svg class="eb-tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="eb-tab-fill" cx="12" cy="12" r="9"/><circle cx="12" cy="9.4" r="2.8"/><path d="M6.8 18.6a6.4 6.4 0 0 1 10.4 0"/></svg>`
+            }
+        ];
+
+        const nav = document.createElement('nav');
+        nav.className = 'eb-bottom-nav';
+        nav.setAttribute('aria-label', 'Mobile and tablet navigation');
+
+        const inner = document.createElement('div');
+        inner.className = 'eb-bottom-nav-inner';
+
+        tabs.forEach((tab) => {
+            const link = document.createElement('a');
+            link.href = tab.href;
+            const isActive = tab.key === activeKey;
+            link.className = `eb-bottom-tab${tab.center ? ' eb-bottom-tab--center' : ''}${isActive ? ' is-active' : ''}`;
+            if (isActive) {
+                link.setAttribute('aria-current', 'page');
+            }
+
+            if (tab.center) {
+                link.innerHTML = `<span class="eb-nav-orb" aria-hidden="true">${tab.icon}</span><span class="eb-bottom-label">${tab.label}</span>`;
+            } else {
+                link.innerHTML = `<span class="eb-bottom-icon" aria-hidden="true">${tab.icon}</span><span class="eb-bottom-label">${tab.label}</span>`;
+            }
+            inner.appendChild(link);
+        });
+
+        nav.appendChild(inner);
+        document.body.appendChild(nav);
+    }
+
     function initShellInteractions() {
-        const privacyToggle = document.getElementById('privacy-balance-toggle');
         const notifToggle = document.getElementById('notif-toggle');
         const notifWrap = document.querySelector('.notif-wrap');
-        const mobileNavToggle = document.getElementById('mobile-nav-toggle');
 
-        if (privacyToggle) {
-            try {
-                privacyToggle.checked = localStorage.getItem(PRIVACY_KEY) === '1';
-                privacyToggle.addEventListener('change', () => {
-                    try {
-                        localStorage.setItem(PRIVACY_KEY, privacyToggle.checked ? '1' : '0');
-                    } catch (_) { /* ignore */ }
-                });
-            } catch (_) { /* ignore */ }
+        initMobileBottomNav();
+
+        const rootEl = document.documentElement;
+        if (rootEl) {
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab' || e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                    rootEl.classList.add('eb-kb-nav');
+                }
+            }, { passive: true });
+            const clearKbNav = () => rootEl.classList.remove('eb-kb-nav');
+            window.addEventListener('pointerdown', clearKbNav, { passive: true });
+            window.addEventListener('touchstart', clearKbNav, { passive: true });
         }
+
+        initScopedPrivacyToggles();
 
         if (notifToggle) {
             notifToggle.addEventListener('change', () => {
@@ -237,35 +939,29 @@
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if (notifToggle && notifToggle.checked) notifToggle.checked = false;
-                if (mobileNavToggle && mobileNavToggle.checked) mobileNavToggle.checked = false;
-                const modal = document.querySelector('.ebulsa-modal-backdrop');
-                if (modal) modal.remove();
             }
         });
 
-        const revealTargets = document.querySelectorAll(
-            '.page-header, .hero-balance-stage, .promo-banner, .secondary-cards-grid .sub-card, .surface-sheet, .bottom-sheet, .page-main > .sub-card'
-        );
-        revealTargets.forEach((el, idx) => {
-            el.style.setProperty('--stagger-delay', `${Math.min(idx * 36, 200)}ms`);
-            el.classList.add('js-reveal-item');
-        });
-
         syncSidebarAndNotifications();
-        window.addEventListener('ebulsa:statechange', syncSidebarAndNotifications);
+        window.addEventListener('ebulsa:statechange', () => {
+            syncSidebarAndNotifications();
+            initScopedPrivacyToggles();
+        });
     }
 
-    // Check auth immediately so unauthenticated visits route cleanly before flicker
     const allowed = checkAuthGuard();
 
-    global.EBulsaShell = {
+    global.EBulsaShell = Object.freeze({
         showToast,
         escapeHTML,
         openAmountDialog,
+        openReviewDialog,
+        openPinSetupDialog,
         getAuthPageUrl,
         getHomeUrl,
-        syncSidebarAndNotifications
-    };
+        syncSidebarAndNotifications,
+        syncScopedPrivacy: initScopedPrivacyToggles
+    });
 
     if (allowed) {
         if (document.readyState === 'loading') {

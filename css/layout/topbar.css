@@ -6,9 +6,9 @@
     position: relative;
     z-index: 25;
     width: 100%;
-    max-width: 1060px;
-    margin: 0 auto;
-    padding: 20px 48px 6px;
+    max-width: none;
+    margin: 0;
+    padding: 16px 28px 6px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -215,13 +215,8 @@
 }
 
 #privacy-balance-toggle:checked ~ .app-shell .privacy-toggle {
-    background: rgba(255, 33, 140, 0.16);
-    border-color: var(--hot-magenta);
-    color: #FFFFFF;
-}
-
-#privacy-balance-toggle:checked ~ .app-shell .privacy-toggle {
-    background: var(--hot-magenta);
+    background: rgba(13, 98, 242, 0.24);
+    border-color: var(--bright-cyan);
     color: #FFFFFF;
 }
 

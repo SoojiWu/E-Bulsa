@@ -8,10 +8,10 @@
 .ebulsa-card {
     position: relative;
     width: 100%;
-    max-width: 456px;
+    max-width: 660px;
     aspect-ratio: 1.586 / 1;
-    padding: 23px 28px 24px;
-    border-radius: 18px;
+    padding: clamp(16px, 2.4vw, 28px) clamp(18px, 2.8vw, 34px);
+    border-radius: 20px;
     background-color: #0848C2;
     background-image: url("../../assets/card-cyan.png");
     background-size: cover;
@@ -21,17 +21,19 @@
     border: 1.5px solid rgba(138, 238, 255, 0.78);
     outline: 1px solid transparent;
     box-shadow:
-        var(--shadow-card),
-        inset 0 1px 0 rgba(190, 248, 255, 0.68),
-        inset 0 0 14px rgba(56, 214, 255, 0.22);
+        0 18px 34px -10px rgba(1, 5, 20, 0.78),
+        inset 0 1px 0 rgba(190, 248, 255, 0.68);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     overflow: hidden;
+    contain: layout style paint;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
-    transform-style: preserve-3d;
 }
 
 /* Iconic Midnight Sapphire Physical Card (Exact Match to Brand Sheet) */
@@ -41,9 +43,8 @@
     color: #FFFFFF;
     border: 1.5px solid rgba(48, 198, 255, 0.74);
     box-shadow:
-        var(--shadow-card),
-        inset 0 1px 0 rgba(110, 224, 255, 0.62),
-        inset 0 0 16px rgba(24, 152, 255, 0.24);
+        0 18px 34px -10px rgba(1, 5, 20, 0.80),
+        inset 0 1px 0 rgba(110, 224, 255, 0.62);
 }
 
 .ebulsa-card-row {
@@ -66,7 +67,6 @@
     width: 36px;
     height: 36px;
     border-radius: 9px;
-    filter: drop-shadow(0 4px 8px rgba(1, 6, 24, 0.48));
 }
 
 .card-brand-name {
@@ -109,17 +109,11 @@
     height: 39px;
     border-radius: 7px;
     flex-shrink: 0;
-    filter: drop-shadow(0 3px 6px rgba(2, 8, 28, 0.35));
 }
 
-.card-emv-chip--virtual {
-    filter:
-        drop-shadow(0 3px 8px rgba(3, 18, 62, 0.36))
-        drop-shadow(0 0 10px rgba(124, 240, 255, 0.28));
-}
-
+.card-emv-chip--virtual,
 .card-emv-chip--physical {
-    filter: drop-shadow(0 4px 8px rgba(1, 5, 20, 0.52));
+    filter: none;
 }
 
 .card-type-label {
@@ -128,10 +122,8 @@
     gap: 6px;
     padding: 4px 11px;
     border-radius: var(--radius-pill);
-    background: rgba(5, 22, 68, 0.34);
-    border: 1px solid rgba(176, 242, 255, 0.42);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: rgba(5, 22, 68, 0.72);
+    border: 1px solid rgba(176, 242, 255, 0.46);
     font-family: var(--font-display);
     font-size: 0.62rem;
     font-weight: 800;
@@ -177,32 +169,295 @@
     box-shadow: 0 0 6px rgba(243, 210, 133, 0.65);
 }
 
-/* Spaced Card Digits */
+/* ==================== FLIPPABLE E-BULSA PHYSICAL CARD (NUMBERLESS FRONT, DETAILS ON BACK) ==================== */
+.ebulsa-card--flippable {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    contain: none !important;
+    perspective: 1200px;
+}
+
+.ebulsa-card-flipper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.ebulsa-card-flipper.is-flipped {
+    transform: rotateY(180deg);
+}
+
+.ebulsa-card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.ebulsa-card-face--front {
+    padding: clamp(16px, 2.4vw, 28px) clamp(18px, 2.8vw, 34px);
+    background-color: #030A26;
+    background-image: url("../../assets/card-surface.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #FFFFFF;
+    border: 1.5px solid rgba(48, 198, 255, 0.74);
+    box-shadow:
+        0 18px 34px -10px rgba(1, 5, 20, 0.80),
+        inset 0 1px 0 rgba(110, 224, 255, 0.62);
+}
+
+.ebulsa-card-face--back {
+    transform: rotateY(180deg);
+    background: linear-gradient(150deg, #071E59 0%, #030D2E 58%, #02071D 100%);
+    color: #FFFFFF;
+    border: 1.5px solid rgba(48, 198, 255, 0.68);
+    box-shadow:
+        0 18px 34px -10px rgba(1, 5, 20, 0.84),
+        inset 0 1px 0 rgba(110, 224, 255, 0.48);
+}
+
+.ebulsa-back-magstripe {
+    height: clamp(30px, 5vw, 44px);
+    margin-top: clamp(14px, 2.2vw, 22px);
+    background: linear-gradient(90deg, #02050F 0%, #101A34 50%, #02050F 100%);
+    border-top: 1px solid rgba(124, 244, 255, 0.14);
+    border-bottom: 1px solid rgba(124, 244, 255, 0.14);
+}
+
+.ebulsa-back-body {
+    flex: 1;
+    padding: clamp(10px, 1.8vw, 18px) clamp(16px, 2.4vw, 26px) clamp(12px, 2vw, 20px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ebulsa-back-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ebulsa-back-issuer {
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: rgba(202, 228, 255, 0.78);
+}
+
+.ebulsa-back-holo {
+    width: 32px;
+    height: 20px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #E8F6FF 0%, #89C8F2 48%, #FFE299 78%, #A8D4F0 100%);
+    opacity: 0.88;
+}
+
+.ebulsa-card-face--back .card-number-row {
+    margin-top: 0;
+    padding: 6px 10px;
+    border-radius: 11px;
+    background: rgba(2, 8, 28, 0.48);
+    border: 1px solid rgba(124, 244, 255, 0.18);
+}
+
+.ebulsa-card-face--back .card-number {
+    font-size: clamp(0.8rem, 1.18vw, 1.14rem);
+    letter-spacing: 0.11em;
+}
+
+.ebulsa-back-sig-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+}
+
+.ebulsa-back-sig-strip {
+    height: 26px;
+    border-radius: 5px;
+    background: repeating-linear-gradient(
+        -45deg,
+        #F2F6FA,
+        #F2F6FA 6px,
+        #DDE5F0 6px,
+        #DDE5F0 12px
+    );
+}
+
+.ebulsa-back-cvv-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    background: #FFFFFF;
+    color: #091326;
+    font-family: var(--font-mono);
+}
+
+.ebulsa-back-cvv-box small {
+    font-size: 0.58rem;
+    font-weight: 800;
+    opacity: 0.65;
+}
+
+.ebulsa-back-cvv-box span {
+    font-size: 0.82rem;
+    font-weight: 800;
+    font-style: italic;
+}
+
+.ebulsa-card-face--back .card-meta-group {
+    gap: 20px;
+}
+
+.ebulsa-back-bancnet {
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 900;
+    font-style: italic;
+    color: rgba(232, 246, 255, 0.90);
+}
+
+.card-caption-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ebulsa-card--flippable .card-frozen-veil {
+    border-radius: 20px;
+}
+
+/* Spaced Card Digits + Inline Side Eyeball Toggle */
+.card-number-row {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 6px;
+}
+
 .card-number {
     position: relative;
     z-index: 2;
     font-family: var(--font-mono);
-    font-size: 1.12rem;
+    font-size: clamp(0.88rem, 1.28vw, 1.26rem);
     font-weight: 600;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.13em;
     color: #FFFFFF;
     text-shadow: 0 2px 6px rgba(2, 8, 28, 0.45);
     font-variant-numeric: tabular-nums;
-    margin-top: 6px;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.card-eye-btn {
+    position: relative;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.78);
+    background: rgba(2, 8, 28, 0.88);
+    color: #FFFFFF;
+    box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color 0.16s var(--ease),
+        border-color 0.16s var(--ease),
+        color 0.16s var(--ease),
+        transform 0.16s var(--ease);
+}
+
+.card-eye-btn:hover {
+    background: rgba(4, 16, 48, 0.96);
+    border-color: #FFFFFF;
+    color: #FFFFFF;
+}
+
+.card-eye-btn:active {
+    transform: scale(0.92);
+}
+
+.card-eye-btn[aria-pressed="true"] {
+    background: rgba(2, 8, 28, 0.94);
+    border-color: #FFC857;
+    color: #FFC857;
+    box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.62),
+        0 0 0 1.5px rgba(255, 200, 87, 0.28);
+}
+
+.card-eye-btn svg {
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+}
+
+.card-eye-btn svg path,
+.card-eye-btn svg circle {
+    stroke-width: 2.2;
+}
+
+.card-eye-btn .eye-icon--closed {
+    display: none;
+}
+
+.card-eye-btn[aria-pressed="true"] .eye-icon--open {
+    display: none;
+}
+
+.card-eye-btn[aria-pressed="true"] .eye-icon--closed {
+    display: block;
 }
 
 .card-number--revealed {
     display: none;
 }
 
-#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"] .card-number--masked,
-#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"] .card-number--masked {
+#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"]:not(.is-card-masked) .card-number--masked,
+#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"]:not(.is-card-masked) .card-number--masked {
     display: none;
 }
 
-#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"] .card-number--revealed,
-#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"] .card-number--revealed {
+#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"]:not(.is-card-masked) .card-number--revealed,
+#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"]:not(.is-card-masked) .card-number--revealed {
     display: block;
+}
+
+.ebulsa-card.is-card-masked .card-number--revealed {
+    display: none !important;
+}
+
+.ebulsa-card.is-card-masked .card-number--masked {
+    display: block !important;
 }
 
 /* Card Footer: Holder, Expiry, CVV & Borderless Overlapping Network Circles */
@@ -239,14 +494,30 @@
     display: none;
 }
 
-#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"] .card-cvv-value--masked,
-#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"] .card-cvv-value--masked {
+#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"]:not(.is-card-masked) .card-cvv-value--masked,
+#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"]:not(.is-card-masked) .card-cvv-value--masked {
     display: none;
 }
 
-#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"] .card-cvv-value--revealed,
-#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"] .card-cvv-value--revealed {
+#reveal-card-toggle:checked ~ .app-shell [data-card-id="virtual"]:not(.is-card-masked) .card-cvv-value--revealed,
+#reveal-physical-toggle:checked ~ .app-shell [data-card-id="physical"]:not(.is-card-masked) .card-cvv-value--revealed {
     display: inline;
+}
+
+.ebulsa-card--flippable:not(.is-card-masked) .card-cvv-value--masked {
+    display: none;
+}
+
+.ebulsa-card--flippable:not(.is-card-masked) .card-cvv-value--revealed {
+    display: inline;
+}
+
+.ebulsa-card.is-card-masked .card-cvv-value--revealed {
+    display: none !important;
+}
+
+.ebulsa-card.is-card-masked .card-cvv-value--masked {
+    display: inline !important;
 }
 
 /* Borderless Translucent Warm-Gold + Crimson-Magenta Network Circles */
@@ -260,14 +531,14 @@
     width: 31px;
     height: 31px;
     border-radius: 50%;
-    background: linear-gradient(145deg, #FFD400 0%, #FFB300 100%);
+    background: linear-gradient(145deg, #FFD37A 0%, #FFC857 100%);
     box-shadow: 0 4px 10px rgba(2, 8, 28, 0.32);
 }
 
 .card-network span + span {
     margin-left: -11px;
-    background: linear-gradient(145deg, #FF2468 0%, #E61256 100%);
-    opacity: 0.92;
+    background: linear-gradient(145deg, #5CE8FF 0%, #0D62F2 100%);
+    opacity: 0.90;
 }
 
 /* Specular Glare Overlay Disabled */
@@ -313,67 +584,48 @@
 /* ==================== GOOGLE WALLET 2-CARD STACK ==================== */
 .wallet-stack {
     position: relative;
+    z-index: 4;
     width: 100%;
-    max-width: 456px;
+    max-width: 660px;
     display: flex;
     flex-direction: column;
+    contain: layout style;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
-/* Minimal Floating Close Button Only When Expanded */
-.wallet-stack-close {
-    position: absolute;
-    top: -4px;
-    right: -6px;
-    z-index: 8;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: var(--bg-elevated);
-    color: var(--ink);
-    border: 1px solid var(--border-strong);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    opacity: 0;
-    transform: scale(0.86);
-    pointer-events: none;
-    transition:
-        opacity 0.2s var(--ease),
-        transform 0.22s var(--ease),
-        border-color 0.18s var(--ease),
-        color 0.18s var(--ease);
+.wallet-stack.is-expanded {
+    z-index: 12;
 }
 
-.wallet-stack-close svg {
-    width: 14px;
-    height: 14px;
-}
-
-.wallet-stack-close:hover {
-    border-color: var(--hot-magenta);
-    color: var(--hot-magenta);
-}
-
-.wallet-stack.is-expanded .wallet-stack-close {
-    opacity: 1;
-    transform: scale(1);
-    pointer-events: auto;
-}
-
-/* Interactive Stage Container — Reserved Top Fan & Bottom Clearance */
+/* Interactive Stage Container — Reserved Safe Bounds (Zero Clipping & Zero Reflow) */
 .wallet-stack-stage {
     position: relative;
     width: 100%;
-    padding-top: 62px;
-    padding-bottom: calc(26px + var(--stage-expand, 0px));
+    padding-top: 66px;
+    padding-bottom: 72px;
     cursor: pointer;
-    outline: none;
-    perspective: 1200px;
+    outline: none !important;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.wallet-stack-stage:focus-visible {
+.wallet-stack-stage:focus,
+.wallet-stack-stage:active {
+    outline: none !important;
+    box-shadow: none;
+}
+
+html.eb-kb-nav .wallet-stack-stage:focus-visible {
     border-radius: 22px;
-    box-shadow: 0 0 0 2px var(--bright-cyan);
+    outline: 2px solid #7CF4FF !important;
+    outline-offset: 4px;
+    box-shadow: 0 0 0 4px rgba(40, 212, 255, 0.28);
 }
 
 /* Intrinsic Sizer Matching Card 1.586:1 Aspect Ratio */
@@ -386,7 +638,7 @@
 
 .wallet-stack-card {
     position: absolute;
-    top: 62px;
+    top: 66px;
     left: 0;
     width: 100%;
     max-width: none;
@@ -394,13 +646,21 @@
     will-change: transform;
 }
 
+.wallet-stack--single .wallet-stack-stage {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    cursor: default;
+}
+
+.wallet-stack--single .wallet-stack-card {
+    top: 8px !important;
+}
+
 .wallet-stack-card[data-slot="front"] {
     z-index: 3;
     box-shadow:
-        0 -10px 28px rgba(0, 0, 0, 0.56),
-        0 24px 48px -12px rgba(0, 8, 32, 0.85),
-        0 0 22px -6px rgba(33, 177, 255, 0.28),
-        inset 0 1px 0 rgba(130, 232, 255, 0.65);
+        0 20px 38px -12px rgba(1, 5, 20, 0.84),
+        inset 0 1px 0 rgba(164, 240, 255, 0.68);
 }
 
 .wallet-stack-card[data-slot="back"] {
@@ -413,10 +673,20 @@
 
 /* Pure-CSS Baseline Poses (Before JS Spring Engine Initializes) */
 .wallet-stack:not(.js-ready) .wallet-stack-card {
-    transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.wallet-stack:not(.js-ready) .wallet-stack-card[data-slot="front"] {
+.wallet-stack:not(.js-ready) .wallet-stack--single .wallet-stack-stage {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    cursor: default;
+}
+
+.wallet-stack--single .wallet-stack-card {
+    top: 8px !important;
+}
+
+.wallet-stack-card[data-slot="front"] {
     transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
 }
 
@@ -425,21 +695,31 @@
 }
 
 /* Left-Pinned Smooth Hover Fan Pure-CSS Fallback */
-.wallet-stack:not(.js-ready):not(.is-expanded) .wallet-stack-stage:hover .wallet-stack-card[data-slot="front"] {
-    transform: translate3d(2px, 6px, 0) rotateZ(1.8deg) rotateX(2.4deg) scale(1);
+.wallet-stack:not(.js-ready):not(.is-expanded) .wallet-stack-stage:hover .wallet-stack--single .wallet-stack-stage {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    cursor: default;
+}
+
+.wallet-stack--single .wallet-stack-card {
+    top: 8px !important;
+}
+
+.wallet-stack-card[data-slot="front"] {
+    transform: translate3d(2px, 6px, 0) rotate(1.8deg) scale(1);
 }
 
 .wallet-stack:not(.js-ready):not(.is-expanded) .wallet-stack-stage:hover .wallet-stack-card[data-slot="back"] {
-    transform: translate3d(-4px, -39px, 0) rotateZ(-7.8deg) rotateX(3.6deg) scale(0.938);
+    transform: translate3d(-4px, -39px, 0) rotate(-6.8deg) scale(0.94);
 }
 
-/* JS Spring-Driven Mode */
+/* JS Spring-Driven Mode: Zero box-shadow/filter repaints during motion (GPU compositor opacity only) */
 .wallet-stack.js-ready .wallet-stack-card {
-    transition: box-shadow 0.28s var(--ease), border-color 0.22s var(--ease), filter 0.24s var(--ease);
+    transition: opacity 0.2s var(--ease);
 }
 
 .wallet-stack.is-expanded .wallet-stack-card[data-slot="back"]:not(.is-approached) {
-    filter: brightness(0.92);
+    opacity: 0.90;
 }
 
 @media (max-width: 640px) {
@@ -457,11 +737,11 @@
     }
 
     .wallet-stack-stage {
-        padding-top: 34px;
-        padding-bottom: calc(22px + var(--stage-expand, 0px));
+        padding-top: 48px;
+        padding-bottom: 54px;
     }
 
     .wallet-stack-card {
-        top: 34px;
+        top: 48px;
     }
 }

@@ -12,19 +12,10 @@
     <link rel="stylesheet" href="../css/pages/cards.css">
 </head>
 <body>
-    <div class="ebulsa-splash" aria-hidden="true">
-        <img src="../assets/logo-ebulsa.svg" alt="">
-    </div>
     <!-- Global & Card Controls -->
-    <input type="checkbox" id="mobile-nav-toggle" class="state-control" aria-label="Toggle Navigation Menu">
-    <input type="checkbox" id="privacy-balance-toggle" class="state-control" aria-label="Hide Pocket Balances">
     <input type="checkbox" id="notif-toggle" class="state-control" aria-label="Toggle Alerts Sheet">
-    <input type="checkbox" id="freeze-card-toggle" class="state-control" aria-label="Freeze Virtual Card">
-    <input type="checkbox" id="reveal-card-toggle" class="state-control" aria-label="Reveal Virtual Card Details">
     <input type="checkbox" id="freeze-physical-toggle" class="state-control" aria-label="Freeze Physical Card">
-    <input type="checkbox" id="reveal-physical-toggle" class="state-control" aria-label="Reveal Physical Card Details">
-
-    <script>try{if(new URLSearchParams(location.search).get('nosplash')==='1'){const sp=document.querySelector('.ebulsa-splash');if(sp)sp.style.display='none';}if(localStorage.getItem('ebulsa_hide_balances')==='1'){document.getElementById('privacy-balance-toggle').checked=true;}}catch(_){}</script>
+    <input type="checkbox" id="reveal-physical-toggle" class="state-control" aria-label="Reveal Physical Card Details" checked>
 
     <div class="app-shell">
         <div class="liquid-bg-stage" aria-hidden="true">
@@ -33,7 +24,6 @@
             <span class="liquid-orb liquid-orb--gold"></span>
             <span class="liquid-orb liquid-orb--azure"></span>
         </div>
-        <label for="mobile-nav-toggle" class="sidebar-backdrop" aria-hidden="true"></label>
 
         <!-- ==================== LEFT NAVIGATION RAIL ==================== -->
         <aside class="sidebar" aria-label="Primary Navigation">
@@ -41,9 +31,6 @@
                 <a href="../index.html" class="brand" aria-label="E-Bulsa Home">
                     <img src="../assets/logo-ebulsa.svg" alt="E-Bulsa" class="brand-lockup">
                 </a>
-                <label for="mobile-nav-toggle" class="icon-btn mobile-close-btn" aria-label="Close navigation">
-                    <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/></svg>
-                </label>
             </div>
 
             <nav class="sidebar-nav">
@@ -56,7 +43,7 @@
                             <rect class="icon-glass-fill icon-stroke" x="3" y="15.5" width="7.5" height="5.5" rx="2"/>
                         </svg>
                     </span>
-                    <span>Home</span>
+                    <span>E-Wallet</span>
                 </a>
                 <a href="payments.html" class="nav-item">
                     <span class="nav-icon" aria-hidden="true">
@@ -113,9 +100,6 @@
 
             <header class="topbar">
                 <div class="topbar-left">
-                    <label for="mobile-nav-toggle" class="icon-btn mobile-menu-btn" aria-label="Open navigation">
-                        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
-                    </label>
                     <a href="../index.html" class="mobile-brand" aria-label="E-Bulsa Home">
                         <img src="../assets/logo-ebulsa.svg" alt="E-Bulsa" class="brand-lockup">
                     </a>
@@ -123,16 +107,9 @@
                 </div>
 
                 <div class="topbar-right">
-                    <label for="privacy-balance-toggle" class="privacy-toggle">
-                        <svg class="eye-open" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-                        <svg class="eye-closed" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-3.2 4.3M6.6 6.6A18.2 18.2 0 0 0 2 12s3.5 7 10 7a10.4 10.4 0 0 0 4.6-1.1" stroke-linecap="round"/></svg>
-                        <span class="label-hide">Hide balances</span>
-                        <span class="label-show">Show balances</span>
-                    </label>
-
                     <div class="notif-wrap">
-                        <label for="notif-toggle" class="icon-btn" title="Notifications">
-                            <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <label for="notif-toggle" class="icon-btn" title="Notifications" aria-label="Open notifications">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
                             <span class="notif-badge" style="display:none;">0</span>
                         </label>
 
@@ -151,175 +128,251 @@
             </header>
 
             <main class="page-main">
-                <div class="page-header">
-                    <h1>Cards</h1>
-                    <button type="button" class="btn-primary" data-toast-msg="Virtual card provisioning ready.">Issue virtual card</button>
+                <div class="page-header cards-page-header">
+                    <div class="cards-header-left">
+                        <h1>Cards</h1>
+                        <div class="cards-section-tabs" role="tablist" aria-label="Card collections">
+                            <button type="button" class="cards-section-tab is-active" data-cards-view="linked" role="tab" aria-selected="true">Partner Cards</button>
+                            <button type="button" class="cards-section-tab" data-cards-view="ebulsa" role="tab" aria-selected="false">E-Bulsa Card</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-primary" id="header-add-partner-btn" data-open-partner-picker="1" style="display:none;">+ Add card</button>
                 </div>
 
-                <section class="cards-wallet-layout" aria-label="E-Bulsa Cards and Controls">
-                    <!-- ==================== LEFT: GOOGLE WALLET 2-CARD STACK ==================== -->
-                    <div class="cards-deck-column">
-                        <div class="card-switcher-bar" role="tablist" aria-label="Select Card">
-                            <button type="button" class="card-switcher-pill is-active" data-select-card="physical" role="tab" aria-selected="true">
-                                <span class="pill-swatch pill-swatch--obsidian" aria-hidden="true"></span>
-                                <span>Physical &bull;&bull;0000</span>
-                            </button>
-                            <button type="button" class="card-switcher-pill" data-select-card="virtual" role="tab" aria-selected="false">
-                                <span class="pill-swatch pill-swatch--cyan" aria-hidden="true"></span>
-                                <span>Virtual &bull;&bull;0000</span>
-                            </button>
+                <!-- ==================== SECTION 1: PARTNER E-WALLET CARDS (GCash, GoTyme, MariBank, GrabPay) ==================== -->
+                <section class="cards-wallet-layout cards-view-panel is-active is-empty" id="partner-cards-view" data-cards-panel="linked" aria-label="Partner E-Wallet Cards">
+                    <!-- LEFT / CENTER: Minimal Empty Slot OR Interactive Multi-Card Stack -->
+                    <div class="cards-deck-column partner-deck-column">
+
+                        <!-- Minimal Empty Slot: ONLY + and "Add a partner card" -->
+                        <button type="button" class="partner-empty-card" id="partner-empty-card" data-open-partner-picker="1">
+                            <span class="partner-empty-plus" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </span>
+                            <span class="partner-empty-label">Add a partner card</span>
+                        </button>
+
+                        <!-- Active / Setup Multi-Card Fan-Out Stack Stage -->
+                        <div class="partner-card-stage partner-stack" id="partner-card-stage" style="display:none;">
+                            <div class="partner-stack-stage" id="partner-stack-inner" tabindex="0" role="group" aria-label="Partner E-Wallet Card Stack">
+                                <div class="partner-stack-sizer" aria-hidden="true"></div>
+                                <div class="partner-stack-mount" id="partner-stack-mount"></div>
+                            </div>
                         </div>
 
-                        <div class="wallet-stack" data-wallet-stack data-active-card="physical">
-                            <button type="button" class="wallet-stack-close" data-stack-collapse aria-label="Collapse card stack">
-                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-                            </button>
+                        <div class="partner-card-caption" id="partner-card-caption" style="display:none;">
+                            <span id="partner-card-caption-text">GCash Visa</span>
+                            <button type="button" class="text-link" id="partner-flip-btn">Flip to back</button>
+                        </div>
+                    </div>
 
-                            <div class="wallet-stack-stage" data-stack-stage tabindex="0" role="group" aria-label="Wallet Card Stack">
+                    <!-- RIGHT: Setup Form OR Linked Card Controls (hidden when empty) -->
+                    <div class="cards-controls-column" id="partner-controls-column" style="display:none;">
+                        <div class="active-card-head partner-panel-head">
+                            <div class="partner-panel-titles">
+                                <h2 id="partner-panel-title">GCash Visa</h2>
+                                <span id="partner-panel-sub">Visa</span>
+                            </div>
+                            <button type="button" class="text-link" id="partner-autofill-btn">Autofill</button>
+                        </div>
+
+                        <!-- Setup / Edit Form -->
+                        <form class="surface-sheet partner-setup-form" id="partner-setup-form" style="display:none;" novalidate>
+                            <div class="partner-form-grid">
+                                <div class="field-group field-group--full">
+                                    <label for="partner-input-holder">Cardholder name</label>
+                                    <div class="input-box">
+                                        <input type="text" id="partner-input-holder" autocomplete="cc-name" placeholder="JUAN DELA CRUZ" maxlength="48" required>
+                                    </div>
+                                </div>
+
+                                <div class="field-group field-group--full">
+                                    <label for="partner-input-number">Card number</label>
+                                    <div class="input-box">
+                                        <input type="text" id="partner-input-number" inputmode="numeric" autocomplete="cc-number" placeholder="4000 1234 5678 9010" maxlength="19" required>
+                                    </div>
+                                </div>
+
+                                <div class="field-group">
+                                    <label for="partner-input-expiry">Expiry</label>
+                                    <div class="input-box">
+                                        <input type="text" id="partner-input-expiry" inputmode="numeric" autocomplete="cc-exp" placeholder="12/28" maxlength="5" required>
+                                    </div>
+                                </div>
+
+                                <div class="field-group">
+                                    <label for="partner-input-cvv">CVV</label>
+                                    <div class="input-box">
+                                        <input type="text" id="partner-input-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="3" required>
+                                    </div>
+                                </div>
+
+                                <div class="field-group field-group--full">
+                                    <label for="partner-input-account">Mobile or account number</label>
+                                    <div class="input-box">
+                                        <input type="text" id="partner-input-account" placeholder="0917 123 4567" maxlength="28">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="partner-form-error" id="partner-form-error" role="alert" style="display:none;"></p>
+
+                            <div class="partner-form-actions">
+                                <button type="submit" class="btn-primary" id="partner-save-btn">Link card</button>
+                                <button type="button" class="btn-secondary" id="partner-cancel-edit-btn">Cancel</button>
+                            </div>
+                        </form>
+
+                        <!-- Linked Card Management Controls -->
+                        <div class="surface-sheet control-list partner-manage-pane" id="partner-manage-pane" style="display:none;">
+                            <div class="control-row">
+                                <div class="control-copy">
+                                    <label for="partner-freeze-switch" class="control-title">Freeze linked card</label>
+                                    <small>Temporarily pause E-Bulsa charges</small>
+                                </div>
+                                <label class="toggle-switch" aria-label="Freeze linked card">
+                                    <input type="checkbox" id="partner-freeze-switch">
+                                    <span class="toggle-knob"></span>
+                                </label>
+                            </div>
+
+                            <div class="control-row">
+                                <div class="control-copy">
+                                    <label for="partner-online-switch" class="control-title">Online &amp; QR top-ups</label>
+                                    <small>Allow instant transfers into E-Bulsa</small>
+                                </div>
+                                <label class="toggle-switch" aria-label="Toggle online top-ups">
+                                    <input type="checkbox" id="partner-online-switch" checked>
+                                    <span class="toggle-knob"></span>
+                                </label>
+                            </div>
+
+                            <div class="range-row">
+                                <div class="range-head">
+                                    <label for="partner-limit-range">Monthly link limit</label>
+                                    <strong class="sensitive-figure" id="partner-limit-output">&#8369;50,000 / &#8369;100,000</strong>
+                                </div>
+                                <input type="range" id="partner-limit-range" min="0" max="100000" step="1000" value="50000" aria-label="Monthly linked card limit">
+                            </div>
+
+                            <div class="partner-manage-actions">
+                                <button type="button" class="btn-primary btn-sm" id="partner-topup-btn">Cash in to E-Bulsa</button>
+                                <button type="button" class="btn-secondary btn-sm" id="partner-edit-btn">Edit details</button>
+                                <button type="button" class="btn-secondary btn-sm partner-unlink-btn" id="partner-unlink-btn">Unlink</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== SECTION 2 (SEPARATED): E-BULSA PHYSICAL CARD ==================== -->
+                <section class="cards-wallet-layout cards-view-panel" id="ebulsa-cards-view" data-cards-panel="ebulsa" aria-label="E-Bulsa Physical Card and Controls" style="display:none;">
+                    <!-- ==================== LEFT: E-BULSA PHYSICAL CARD ==================== -->
+                    <div class="cards-deck-column">
+                        <div class="wallet-stack wallet-stack--single" data-wallet-stack data-active-card="physical">
+                            <div class="wallet-stack-stage" data-stack-stage tabindex="0" role="group" aria-label="E-Bulsa Physical Card">
                                 <div class="wallet-stack-sizer" aria-hidden="true"></div>
 
-                                <!-- Card 1: Electric Azure Virtual Debit Card -->
-                                <article class="ebulsa-card wallet-stack-card" data-card-id="virtual" data-card-title="Virtual Debit · ••0000" data-card-sub="Online &amp; Tap-to-Pay" data-slot="back" aria-label="E-Bulsa Virtual Debit Card">
-                                    <span class="card-glare" aria-hidden="true"></span>
+                                <!-- Iconic Midnight Sapphire Physical Card (Numberless Front + Flippable Details Back) -->
+                                <article class="ebulsa-card ebulsa-card--obsidian ebulsa-card--flippable wallet-stack-card" data-card-id="physical" data-card-title="Physical Debit · ••0000" data-card-sub="BancNet &amp; Visa ATMs" data-card-caption="Physical Debit · ••0000" data-slot="front" aria-label="Physical E-Bulsa Card">
+                                    <div class="ebulsa-card-flipper" data-physical-flipper>
+                                        <!-- FRONT: Clean Numberless Midnight Sapphire Face -->
+                                        <div class="ebulsa-card-face ebulsa-card-face--front">
+                                            <span class="card-glare" aria-hidden="true"></span>
 
-                                    <div class="ebulsa-card-row">
-                                        <span class="card-brand">
-                                            <img src="../assets/logo-mark.svg" alt="" class="card-brand-mark" width="36" height="36">
-                                            <span class="card-brand-name">E<span>-</span>Bulsa</span>
-                                        </span>
+                                            <div class="ebulsa-card-row">
+                                                <span class="card-brand">
+                                                    <img src="../assets/logo-mark.svg" alt="" class="card-brand-mark" width="36" height="36">
+                                                    <span class="card-brand-name">E<span>-</span>Bulsa</span>
+                                                </span>
 
-                                        <svg class="card-contactless" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                            <path d="M6.5 9.8a4.2 4.2 0 0 1 0 4.4M9.6 7.6a7.6 7.6 0 0 1 0 8.8M12.8 5.4a11 11 0 0 1 0 13.2M16 3.2a14.5 14.5 0 0 1 0 17.6" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
-                                        </svg>
-                                    </div>
-
-                                    <div class="card-chip-row">
-                                        <svg class="card-emv-chip card-emv-chip--virtual" viewBox="0 0 54 40" fill="none" aria-hidden="true">
-                                            <defs>
-                                                <linearGradient id="chipCardV" x1="0" y1="0" x2="54" y2="40" gradientUnits="userSpaceOnUse">
-                                                    <stop offset="0%" stop-color="#B8F7FF" stop-opacity="0.46"/>
-                                                    <stop offset="48%" stop-color="#1EA8FF" stop-opacity="0.28"/>
-                                                    <stop offset="100%" stop-color="#063591" stop-opacity="0.54"/>
-                                                </linearGradient>
-                                                <linearGradient id="chipCardVSheen" x1="4" y1="2" x2="48" y2="38" gradientUnits="userSpaceOnUse">
-                                                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.42"/>
-                                                    <stop offset="50%" stop-color="#7EEFFF" stop-opacity="0.06"/>
-                                                    <stop offset="100%" stop-color="#8CF4FF" stop-opacity="0.28"/>
-                                                </linearGradient>
-                                            </defs>
-                                            <rect x="0.75" y="0.75" width="52.5" height="38.5" rx="7" fill="url(#chipCardV)" stroke="#B8F7FF" stroke-opacity="0.92" stroke-width="1.2"/>
-                                            <rect x="1.5" y="1.5" width="51" height="37" rx="6.2" fill="url(#chipCardVSheen)"/>
-                                            <rect x="18.5" y="9.5" width="17" height="21" rx="4.5" fill="#8CF4FF" fill-opacity="0.16" stroke="#D2FBFF" stroke-opacity="0.9" stroke-width="1.2"/>
-                                            <rect x="23" y="14" width="8" height="12" rx="2.2" fill="#C8FAFF" fill-opacity="0.38" stroke="#EEFEFF" stroke-width="1"/>
-                                            <path d="M7 14h11.5M7 20h11.5M7 26h11.5M35.5 14H47M35.5 20H47M35.5 26H47M27 1.5v8M27 30.5v8" stroke="#C4F9FF" stroke-opacity="0.82" stroke-width="1.15" stroke-linecap="round"/>
-                                            <circle cx="7" cy="14" r="1.35" fill="#EEFEFF"/>
-                                            <circle cx="7" cy="20" r="1.35" fill="#EEFEFF"/>
-                                            <circle cx="7" cy="26" r="1.35" fill="#EEFEFF"/>
-                                            <circle cx="47" cy="14" r="1.35" fill="#EEFEFF"/>
-                                            <circle cx="47" cy="20" r="1.35" fill="#EEFEFF"/>
-                                            <circle cx="47" cy="26" r="1.35" fill="#EEFEFF"/>
-                                        </svg>
-                                        <span class="card-type-label card-type-label--virtual">Virtual Card</span>
-                                    </div>
-
-                                    <p class="card-number card-number--masked">4921 &nbsp;&bull;&bull;&bull;&bull; &nbsp;&bull;&bull;&bull;&bull; &nbsp;0000</p>
-                                    <p class="card-number card-number--revealed">4921 &nbsp;0000 &nbsp;0000 &nbsp;0000</p>
-
-                                    <div class="ebulsa-card-row">
-                                        <div class="card-meta-group">
-                                            <div class="card-meta-item">
-                                                <small>Cardholder</small>
-                                                <span>E-BULSA USER</span>
+                                                <svg class="card-contactless" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                    <path d="M6.5 9.8a4.2 4.2 0 0 1 0 4.4M9.6 7.6a7.6 7.6 0 0 1 0 8.8M12.8 5.4a11 11 0 0 1 0 13.2M16 3.2a14.5 14.5 0 0 1 0 17.6" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+                                                </svg>
                                             </div>
-                                            <div class="card-meta-item">
-                                                <small>Expires</small>
-                                                <span>09/29</span>
+
+                                            <div class="card-chip-row">
+                                                <svg class="card-emv-chip card-emv-chip--physical" viewBox="0 0 54 40" fill="none" aria-hidden="true">
+                                                    <defs>
+                                                        <linearGradient id="chipCardP" x1="0" y1="0" x2="54" y2="40" gradientUnits="userSpaceOnUse">
+                                                            <stop offset="0%" stop-color="#FFF9E8"/>
+                                                            <stop offset="28%" stop-color="#EAD298"/>
+                                                            <stop offset="52%" stop-color="#FFF3D4"/>
+                                                            <stop offset="78%" stop-color="#C7A663"/>
+                                                            <stop offset="100%" stop-color="#E3C789"/>
+                                                        </linearGradient>
+                                                    </defs>
+                                                    <rect x="0.75" y="0.75" width="52.5" height="38.5" rx="6.5" fill="url(#chipCardP)" stroke="#9E7E3D" stroke-width="1.1"/>
+                                                    <rect x="1.75" y="1.75" width="50.5" height="36.5" rx="5.6" fill="none" stroke="#FFFDF5" stroke-opacity="0.55" stroke-width="0.75"/>
+                                                    <rect x="19" y="8.5" width="16" height="23" rx="4.8" fill="none" stroke="#6B5120" stroke-opacity="0.74" stroke-width="1.2"/>
+                                                    <path d="M27 1v7.5M27 31.5V39M1 14h18M35 14h18M1 26h18M35 26h18" stroke="#6B5120" stroke-opacity="0.70" stroke-width="1.15"/>
+                                                </svg>
+                                                <span class="card-type-label card-type-label--physical">Physical Card</span>
                                             </div>
-                                            <div class="card-meta-item">
-                                                <small>CVV</small>
-                                                <span class="card-cvv-value--masked">&bull;&bull;&bull;</span>
-                                                <span class="card-cvv-value--revealed">000</span>
+
+                                            <div class="ebulsa-card-row" style="justify-content:flex-end;">
+                                                <div class="card-network" aria-hidden="true">
+                                                    <span></span>
+                                                    <span></span>
+                                                </div>
+                                            </div>
+
+                                            <div class="card-frozen-veil" aria-hidden="true">
+                                                <strong>Card frozen</strong>
+                                                <small>ATM &amp; POS paused</small>
                                             </div>
                                         </div>
 
-                                        <div class="card-network" aria-hidden="true">
-                                            <span></span>
-                                            <span></span>
-                                        </div>
-                                    </div>
+                                        <!-- BACK: Full Details (Card Number, Eyeball, Signature/CVV2, Holder, Expiry) -->
+                                        <div class="ebulsa-card-face ebulsa-card-face--back">
+                                            <div class="ebulsa-back-magstripe" aria-hidden="true"></div>
+                                            <div class="ebulsa-back-body">
+                                                <div class="ebulsa-back-top">
+                                                    <span class="ebulsa-back-issuer">E-Bulsa PH &middot; Physical Debit</span>
+                                                    <span class="ebulsa-back-holo" aria-hidden="true"></span>
+                                                </div>
 
-                                    <div class="card-frozen-veil" aria-hidden="true">
-                                        <strong>Card frozen</strong>
-                                        <small>Transactions paused</small>
-                                    </div>
-                                </article>
+                                                <p class="card-number card-number--masked">**** &nbsp;**** &nbsp;**** &nbsp;0000</p>
+                                                <p class="card-number card-number--revealed">5380 &nbsp;0000 &nbsp;0000 &nbsp;0000</p>
 
-                                <!-- Card 2: Iconic Midnight Sapphire Physical Card -->
-                                <article class="ebulsa-card ebulsa-card--obsidian wallet-stack-card" data-card-id="physical" data-card-title="Physical Debit · ••0000" data-card-sub="BancNet &amp; Visa ATMs" data-slot="front" aria-label="Physical E-Bulsa Card">
-                                    <span class="card-glare" aria-hidden="true"></span>
+                                                <div class="ebulsa-back-sig-row">
+                                                    <div class="ebulsa-back-sig-strip" aria-hidden="true"></div>
+                                                    <div class="ebulsa-back-cvv-box">
+                                                        <small>CVV2</small>
+                                                        <span class="card-cvv-value--masked">***</span>
+                                                        <span class="card-cvv-value--revealed">000</span>
+                                                    </div>
+                                                </div>
 
-                                    <div class="ebulsa-card-row">
-                                        <span class="card-brand">
-                                            <img src="../assets/logo-mark.svg" alt="" class="card-brand-mark" width="36" height="36">
-                                            <span class="card-brand-name">E<span>-</span>Bulsa</span>
-                                        </span>
-
-                                        <svg class="card-contactless" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                            <path d="M6.5 9.8a4.2 4.2 0 0 1 0 4.4M9.6 7.6a7.6 7.6 0 0 1 0 8.8M12.8 5.4a11 11 0 0 1 0 13.2M16 3.2a14.5 14.5 0 0 1 0 17.6" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
-                                        </svg>
-                                    </div>
-
-                                    <div class="card-chip-row">
-                                        <svg class="card-emv-chip card-emv-chip--physical" viewBox="0 0 54 40" fill="none" aria-hidden="true">
-                                            <defs>
-                                                <linearGradient id="chipCardP" x1="0" y1="0" x2="54" y2="40" gradientUnits="userSpaceOnUse">
-                                                    <stop offset="0%" stop-color="#FFF9E8"/>
-                                                    <stop offset="28%" stop-color="#EAD298"/>
-                                                    <stop offset="52%" stop-color="#FFF3D4"/>
-                                                    <stop offset="78%" stop-color="#C7A663"/>
-                                                    <stop offset="100%" stop-color="#E3C789"/>
-                                                </linearGradient>
-                                            </defs>
-                                            <rect x="0.75" y="0.75" width="52.5" height="38.5" rx="6.5" fill="url(#chipCardP)" stroke="#9E7E3D" stroke-width="1.1"/>
-                                            <rect x="1.75" y="1.75" width="50.5" height="36.5" rx="5.6" fill="none" stroke="#FFFDF5" stroke-opacity="0.55" stroke-width="0.75"/>
-                                            <rect x="19" y="8.5" width="16" height="23" rx="4.8" fill="none" stroke="#6B5120" stroke-opacity="0.74" stroke-width="1.2"/>
-                                            <path d="M27 1v7.5M27 31.5V39M1 14h18M35 14h18M1 26h18M35 26h18" stroke="#6B5120" stroke-opacity="0.70" stroke-width="1.15"/>
-                                        </svg>
-                                        <span class="card-type-label card-type-label--physical">Physical Card</span>
-                                    </div>
-
-                                    <p class="card-number card-number--masked">5380 &nbsp;&bull;&bull;&bull;&bull; &nbsp;&bull;&bull;&bull;&bull; &nbsp;0000</p>
-                                    <p class="card-number card-number--revealed">5380 &nbsp;0000 &nbsp;0000 &nbsp;0000</p>
-
-                                    <div class="ebulsa-card-row">
-                                        <div class="card-meta-group">
-                                            <div class="card-meta-item">
-                                                <small>Cardholder</small>
-                                                <span>E-BULSA USER</span>
+                                                <div class="ebulsa-card-row">
+                                                    <div class="card-meta-group">
+                                                        <div class="card-meta-item">
+                                                            <small>Cardholder</small>
+                                                            <span>E-BULSA USER</span>
+                                                        </div>
+                                                        <div class="card-meta-item">
+                                                            <small>Expires</small>
+                                                            <span>11/29</span>
+                                                        </div>
+                                                    </div>
+                                                    <span class="ebulsa-back-bancnet">BancNet</span>
+                                                </div>
                                             </div>
-                                            <div class="card-meta-item">
-                                                <small>Expires</small>
-                                                <span>11/29</span>
-                                            </div>
-                                            <div class="card-meta-item">
-                                                <small>CVV</small>
-                                                <span class="card-cvv-value--masked">&bull;&bull;&bull;</span>
-                                                <span class="card-cvv-value--revealed">000</span>
+
+                                            <div class="card-frozen-veil" aria-hidden="true">
+                                                <strong>Card frozen</strong>
+                                                <small>ATM &amp; POS paused</small>
                                             </div>
                                         </div>
-
-                                        <div class="card-network" aria-hidden="true">
-                                            <span></span>
-                                            <span></span>
-                                        </div>
-                                    </div>
-
-                                    <div class="card-frozen-veil" aria-hidden="true">
-                                        <strong>Card frozen</strong>
-                                        <small>ATM &amp; POS paused</small>
                                     </div>
                                 </article>
                             </div>
+                        </div>
+
+                        <div class="partner-card-caption ebulsa-stack-caption">
+                            <span data-active-card-caption>Physical Debit &middot; &bull;&bull;0000</span>
+                            <button type="button" class="text-link" data-flip-physical-card="1">Flip to back</button>
                         </div>
                     </div>
 
@@ -330,87 +383,44 @@
                             <span data-active-card-sub>BancNet &amp; Visa ATMs</span>
                         </div>
 
-                        <!-- Virtual Card Controls -->
-                        <div class="surface-sheet control-list card-controls-pane" data-controls-for="virtual">
-                            <div class="control-row">
-                                <div class="control-copy">
-                                    <strong>Card details</strong>
-                                    <small>16-digit number &amp; CVV</small>
-                                </div>
-                                <label for="reveal-card-toggle" class="toggle-switch"><span class="toggle-knob"></span></label>
-                            </div>
-
-                            <div class="control-row">
-                                <div class="control-copy">
-                                    <strong>Freeze card</strong>
-                                    <small>Pause online &amp; QR charges</small>
-                                </div>
-                                <label for="freeze-card-toggle" class="toggle-switch"><span class="toggle-knob"></span></label>
-                            </div>
-
-                            <div class="control-row">
-                                <div class="control-copy">
-                                    <strong>Dynamic CVV</strong>
-                                    <small>Auto-rotates every 5 min</small>
-                                </div>
-                                <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-knob"></span></label>
-                            </div>
-
-                            <div class="range-row">
-                                <div class="range-head">
-                                    <span>Monthly limit</span>
-                                    <strong class="sensitive-figure" data-range-output="virtual-limit">&#8369;0 / &#8369;100,000</strong>
-                                </div>
-                                <input type="range" min="0" max="100000" step="1000" value="0" data-range-id="virtual-limit" data-range-suffix=" / ₱100,000" aria-label="Monthly spend limit">
-                            </div>
-                        </div>
-
                         <!-- Physical Card Controls -->
                         <div class="surface-sheet control-list card-controls-pane is-active" data-controls-for="physical">
                             <div class="control-row">
                                 <div class="control-copy">
-                                    <strong>Card details</strong>
-                                    <small>16-digit number &amp; CVV</small>
-                                </div>
-                                <label for="reveal-physical-toggle" class="toggle-switch"><span class="toggle-knob"></span></label>
-                            </div>
-
-                            <div class="control-row">
-                                <div class="control-copy">
-                                    <strong>Freeze card</strong>
+                                    <label for="freeze-physical-toggle" class="control-title">Freeze card</label>
                                     <small>Lock ATM &amp; POS access</small>
                                 </div>
-                                <label for="freeze-physical-toggle" class="toggle-switch"><span class="toggle-knob"></span></label>
+                                <label for="freeze-physical-toggle" class="toggle-switch" aria-label="Freeze physical card"><span class="toggle-knob"></span></label>
                             </div>
 
                             <div class="control-row">
                                 <div class="control-copy">
-                                    <strong>ATM withdrawals</strong>
+                                    <label for="physical-atm-toggle" class="control-title">ATM withdrawals</label>
                                     <small>BancNet &amp; Visa network</small>
                                 </div>
-                                <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-knob"></span></label>
+                                <label class="toggle-switch" aria-label="Toggle ATM withdrawals"><input type="checkbox" id="physical-atm-toggle" aria-label="ATM withdrawals" checked><span class="toggle-knob"></span></label>
                             </div>
 
                             <div class="control-row">
                                 <div class="control-copy">
-                                    <strong>Tap without PIN</strong>
+                                    <label for="physical-tap-toggle" class="control-title">Tap without PIN</label>
                                     <small>Under &#8369;2,000</small>
                                 </div>
-                                <label class="toggle-switch"><input type="checkbox"><span class="toggle-knob"></span></label>
+                                <label class="toggle-switch" aria-label="Toggle Tap without PIN"><input type="checkbox" id="physical-tap-toggle" aria-label="Tap without PIN"><span class="toggle-knob"></span></label>
                             </div>
 
                             <div class="range-row">
                                 <div class="range-head">
-                                    <span>Daily ATM cap</span>
+                                    <label for="physical-limit-range">Daily ATM cap</label>
                                     <strong class="sensitive-figure" data-range-output="physical-limit">&#8369;0 / &#8369;50,000</strong>
                                 </div>
-                                <input type="range" min="0" max="50000" step="1000" value="0" data-range-id="physical-limit" data-range-suffix=" / ₱50,000" aria-label="Daily ATM withdrawal cap">
+                                <input type="range" id="physical-limit-range" min="0" max="50000" step="1000" value="0" data-range-id="physical-limit" data-range-suffix=" / ₱50,000" aria-label="Daily ATM withdrawal cap">
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <aside class="promo-banner" aria-label="BancNet Perks">
+                <aside class="promo-banner" id="ebulsa-cards-promo" aria-label="BancNet Perks" style="display:none;">
                     <div class="promo-copy">
                         <span class="promo-tag">BancNet</span>
                         <span><strong>2 free ATM withdrawals</strong> monthly with your E-Bulsa Physical Card.</span>
@@ -421,7 +431,86 @@
         </div>
     </div>
 
+    <!-- ==================== PARTNER CARD PICKER MODAL ==================== -->
+    <div class="partner-picker-backdrop" id="partner-picker-modal" role="dialog" aria-modal="true" aria-labelledby="partner-picker-title" hidden>
+        <div class="partner-picker-dialog">
+            <div class="partner-picker-head">
+                <h2 id="partner-picker-title">Select card</h2>
+                <button type="button" class="partner-picker-close" id="partner-picker-close" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="partner-picker-grid" id="partner-picker-grid">
+                <button type="button" class="partner-picker-tile" data-pick-provider="gcash">
+                    <div class="partner-tile-thumb">
+                        <img src="../assets/cards/gcash-card.svg" alt="GCash Visa">
+                    </div>
+                    <div class="partner-tile-info">
+                        <strong>GCash</strong>
+                        <span class="partner-tile-meta" data-picker-status="gcash">Visa</span>
+                    </div>
+                </button>
+
+                <button type="button" class="partner-picker-tile" data-pick-provider="gotyme">
+                    <div class="partner-tile-thumb">
+                        <img src="../assets/cards/gotyme-card.svg" alt="GoTyme Visa Debit">
+                    </div>
+                    <div class="partner-tile-info">
+                        <strong>GoTyme</strong>
+                        <span class="partner-tile-meta" data-picker-status="gotyme">Visa Debit</span>
+                    </div>
+                </button>
+
+                <button type="button" class="partner-picker-tile" data-pick-provider="maribank">
+                    <div class="partner-tile-thumb">
+                        <img src="../assets/cards/maribank-card.svg" alt="MariBank Mastercard">
+                    </div>
+                    <div class="partner-tile-info">
+                        <strong>MariBank</strong>
+                        <span class="partner-tile-meta" data-picker-status="maribank">Mastercard</span>
+                    </div>
+                </button>
+
+                <button type="button" class="partner-picker-tile" data-pick-provider="grabpay">
+                    <div class="partner-tile-thumb">
+                        <img src="../assets/cards/grabpay-card.svg" alt="GrabPay Mastercard">
+                    </div>
+                    <div class="partner-tile-info">
+                        <strong>GrabPay</strong>
+                        <span class="partner-tile-meta" data-picker-status="grabpay">Mastercard</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== UNLINK CARD CAUTION MODAL ==================== -->
+    <div class="partner-picker-backdrop" id="partner-unlink-modal" role="alertdialog" aria-modal="true" aria-labelledby="unlink-caution-title" aria-describedby="unlink-caution-desc" hidden>
+        <div class="partner-picker-dialog unlink-caution-dialog">
+            <div class="unlink-caution-header">
+                <span class="unlink-caution-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M12 3.5L2.8 19.5a1.2 1.2 0 0 0 1.04 1.8h16.32a1.2 1.2 0 0 0 1.04-1.8L12 3.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M12 9.5v4.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+                        <circle cx="12" cy="17.2" r="1.15" fill="currentColor"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2 id="unlink-caution-title">Unlink partner card?</h2>
+                    <p id="unlink-caution-desc">Removing this card disconnects it from E-Bulsa instant top-ups and removes it from your stack. You can re-link it anytime.</p>
+                </div>
+            </div>
+            <div class="unlink-caution-actions">
+                <button type="button" class="btn-secondary" id="unlink-cancel-btn">Keep card</button>
+                <button type="button" class="btn-danger-caution" id="unlink-confirm-btn">Yes, unlink card</button>
+            </div>
+        </div>
+    </div>
+
     <script src="../js/liquid-glass.js"></script>
+    <script src="../js/core/money.js"></script>
+    <script src="../js/core/security.js"></script>
+    <script src="../js/core/storage.js"></script>
+    <script src="../js/core/validators.js"></script>
     <script src="../js/core/wallet-store.js"></script>
     <script src="../js/components/splash-loader.js"></script>
     <script src="../js/components/qr-generator.js"></script>

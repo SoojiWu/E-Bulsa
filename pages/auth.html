@@ -12,11 +12,6 @@
     <link rel="stylesheet" href="../css/pages/auth.css">
 </head>
 <body>
-    <div class="ebulsa-splash" aria-hidden="true">
-        <img src="../assets/logo-ebulsa.svg" alt="">
-    </div>
-    <script>try{if(new URLSearchParams(location.search).get('nosplash')==='1'){const sp=document.querySelector('.ebulsa-splash');if(sp)sp.style.display='none';}}catch(_){}</script>
-
     <div class="app-shell auth-shell">
         <div class="liquid-bg-stage" aria-hidden="true">
             <span class="liquid-orb liquid-orb--cyan"></span>
@@ -52,7 +47,7 @@
                         <label for="login-password">Password</label>
                         <div class="input-box">
                             <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password">
-                            <button type="button" class="pw-toggle-btn" data-toggle-pw="login-password">Show</button>
+                            <button type="button" class="pw-toggle-btn" data-toggle-pw="login-password" aria-label="Show password" aria-pressed="false">Show</button>
                         </div>
                     </div>
 
@@ -102,8 +97,8 @@
                         <div class="field">
                             <label for="signup-password">Password</label>
                             <div class="input-box">
-                                <input type="password" id="signup-password" placeholder="Password" autocomplete="new-password">
-                                <button type="button" class="pw-toggle-btn" data-toggle-pw="signup-password">Show</button>
+                                <input type="password" id="signup-password" placeholder="Min. 6 characters" autocomplete="new-password">
+                                <button type="button" class="pw-toggle-btn" data-toggle-pw="signup-password" aria-label="Show password" aria-pressed="false">Show</button>
                             </div>
                         </div>
                         <div class="field">
@@ -111,6 +106,14 @@
                             <div class="input-box">
                                 <input type="password" id="signup-confirm" placeholder="Confirm" autocomplete="new-password">
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="signup-pin">Transaction PIN (4&ndash;6 digits)</label>
+                        <div class="input-box">
+                            <input type="password" id="signup-pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="4 to 6 numeric digits for transfers" autocomplete="one-time-code">
+                            <button type="button" class="pw-toggle-btn" data-toggle-pw="signup-pin" aria-label="Show transaction PIN" aria-pressed="false">Show</button>
                         </div>
                     </div>
 
@@ -137,7 +140,7 @@
                         <label for="forgot-password">New password</label>
                         <div class="input-box">
                             <input type="password" id="forgot-password" placeholder="Enter new password" autocomplete="new-password">
-                            <button type="button" class="pw-toggle-btn" data-toggle-pw="forgot-password">Show</button>
+                            <button type="button" class="pw-toggle-btn" data-toggle-pw="forgot-password" aria-label="Show new password" aria-pressed="false">Show</button>
                         </div>
                     </div>
 
@@ -161,6 +164,10 @@
     </div>
 
     <script src="../js/liquid-glass.js"></script>
+    <script src="../js/core/money.js"></script>
+    <script src="../js/core/security.js"></script>
+    <script src="../js/core/storage.js"></script>
+    <script src="../js/core/validators.js"></script>
     <script src="../js/core/wallet-store.js"></script>
     <script src="../js/components/splash-loader.js"></script>
     <script src="../js/components/shell-ui.js"></script>

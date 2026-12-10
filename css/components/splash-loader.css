@@ -21,29 +21,18 @@
     color: #F7FBFF;
     overflow: hidden;
     pointer-events: auto;
-    /* Override legacy fade-out from reset.css so JS Circle Iris Reveal controls dismissal */
     animation: none !important;
-    --iris-x: 50%;
-    --iris-y: 50%;
-    --iris-r: 0px;
+    transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ebulsa-splash::after {
     display: none !important;
 }
 
-.ebulsa-splash.is-iris-opening {
+.ebulsa-splash.is-dismissing {
+    opacity: 0;
+    transform: scale(1.04);
     pointer-events: none;
-    -webkit-mask-image: radial-gradient(
-        circle at var(--iris-x) var(--iris-y),
-        transparent calc(var(--iris-r) - 1px),
-        #000000 calc(var(--iris-r) + 2px)
-    );
-    mask-image: radial-gradient(
-        circle at var(--iris-x) var(--iris-y),
-        transparent calc(var(--iris-r) - 1px),
-        #000000 calc(var(--iris-r) + 2px)
-    );
 }
 
 .ebulsa-splash.is-hidden {
@@ -88,8 +77,8 @@
     transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
 }
 
-.ebulsa-splash.is-iris-opening .ebulsa-splash-stage {
-    transform: scale(1.10);
+.ebulsa-splash.is-dismissing .ebulsa-splash-stage {
+    transform: scale(1.06);
     opacity: 0;
 }
 
@@ -97,7 +86,15 @@
     width: min(330px, 78vw);
     height: auto;
     overflow: visible;
-    filter: drop-shadow(0 18px 38px rgba(1, 6, 24, 0.78));
+    filter: drop-shadow(0 12px 24px rgba(1, 6, 24, 0.65));
+}
+
+html.eb-low-end .ebulsa-kinetic-svg {
+    filter: none;
+}
+
+html.eb-low-end .ebulsa-splash-orbit {
+    animation: none;
 }
 
 /* Staggered Vector Part Animations */
@@ -154,9 +151,8 @@
 }
 
 @keyframes ebChipSnap {
-    0%   { opacity: 0; transform: scale(0.2) rotate(-18deg); filter: brightness(1.8); }
-    70%  { opacity: 1; filter: brightness(1.35); }
-    100% { opacity: 1; transform: scale(1) rotate(0deg); filter: brightness(1); }
+    0%   { opacity: 0; transform: scale(0.25) rotate(-14deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
 }
 
 @keyframes ebSwooshSweep {
@@ -201,7 +197,7 @@
     width: 100%;
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #0D62F2 0%, #28D4FF 55%, #FFE047 100%);
+    background: linear-gradient(90deg, #0D62F2 0%, #28D4FF 55%, #FFC857 100%);
     transform-origin: left center;
     animation: ebBarFill 1.18s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
 }
@@ -248,31 +244,33 @@
     opacity: 1;
 }
 
-/* Outbound Circle Wipe Portal (on Login / Sign Up / Logout click) */
+/* Lightweight Outbound Fade Portal (GPU-only opacity + scale, zero clip-path repaints) */
 .ebulsa-circle-wipe {
     position: fixed;
     inset: 0;
     z-index: 10001;
     pointer-events: all;
     background:
-        radial-gradient(circle at var(--wipe-x, 50%) var(--wipe-y, 50%), rgba(40, 212, 255, 0.26) 0%, transparent 52%),
+        radial-gradient(circle at 50% 48%, rgba(40, 212, 255, 0.22) 0%, transparent 52%),
         linear-gradient(145deg, #010410 0%, #041036 54%, #020618 100%);
-    clip-path: circle(0px at var(--wipe-x, 50%) var(--wipe-y, 50%));
-    transition: clip-path 0.62s cubic-bezier(0.65, 0, 0.35, 1);
+    opacity: 0;
+    transform: scale(1.03);
+    transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     display: grid;
     place-items: center;
 }
 
 .ebulsa-circle-wipe.is-expanding {
-    clip-path: circle(150vmax at var(--wipe-x, 50%) var(--wipe-y, 50%));
+    opacity: 1;
+    transform: scale(1);
 }
 
 .ebulsa-circle-wipe img {
     height: 52px;
     width: auto;
     opacity: 0;
-    transform: scale(0.88);
-    transition: opacity 0.28s ease 0.18s, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+    transform: scale(0.92);
+    transition: opacity 0.2s ease 0.06s, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
 }
 
 .ebulsa-circle-wipe.is-expanding img {

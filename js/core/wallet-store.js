@@ -1,55 +1,44 @@
 /*!
- * E-Bulsa — Connected Cross-Page Auth & Zero-Based Wallet State Store
- * • Persists accounts, MPIN sessions, ₱0.00-base pockets, transactions, alerts, cards, stashes & disputes
- * • Synchronizes live across index.html, auth.html, payments.html, cards.html, activity.html & account.html
+ * E-Bulsa — Domain Facade & Immutable Ledger Service (js/core/wallet-store.js)
+ * • Composes modular EBulsaMoney (integer centavos), EBulsaSecurity (PBKDF2 + sanitization),
+ *   EBulsaStorage (persistence + migration), and EBulsaValidators (business rules)
+ * • Treats all completed transactions as immutable ledger entries; reversals append separate REVERSAL records
  */
 (function (global) {
     'use strict';
 
-    const ACCOUNTS_KEY = 'ebulsa_accounts_v2';
-    const SESSION_KEY = 'ebulsa_active_session_v2';
+    const Money = global.EBulsaMoney;
+    const Sec = global.EBulsaSecurity;
+    const Storage = global.EBulsaStorage;
+    const Validators = global.EBulsaValidators;
 
-    function formatPHP(num, decimals = 2) {
-        const safe = Number.isFinite(Number(num)) ? Number(num) : 0;
-        return '\u20B1' + safe.toLocaleString('en-PH', {
-            minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals
-        });
-    }
-
-    function normalizePHMobile(raw) {
-        let digits = String(raw || '').replace(/\D/g, '');
-        if (digits.startsWith('639') && digits.length === 12) {
-            digits = '0' + digits.slice(2);
-        } else if (digits.startsWith('9') && digits.length === 10) {
-            digits = '0' + digits;
-        }
-        return digits;
-    }
-
-    function formatPHMobileDisplay(mobile11, withCountry = false) {
-        const d = normalizePHMobile(mobile11);
-        if (d.length !== 11) return String(mobile11 || '');
-        const p1 = d.slice(1, 4);
-        const p2 = d.slice(4, 7);
-        const p3 = d.slice(7, 11);
-        return withCountry ? `+63 ${p1} ${p2} ${p3}` : `0${p1} ${p2} ${p3}`;
-    }
+    const PIN_MAX_ATTEMPTS = 5;
+    const PIN_LOCKOUT_MS = 30000;
+    let pinFailCount = 0;
+    let pinLockedUntil = 0;
 
     function randomDigits(len) {
-        let out = '';
-        for (let i = 0; i < len; i++) {
-            out += Math.floor(Math.random() * 10);
+        const bytes = new Uint8Array(len);
+        if (global.crypto && typeof global.crypto.getRandomValues === 'function') {
+            global.crypto.getRandomValues(bytes);
+        } else {
+            for (let i = 0; i < len; i++) bytes[i] = Math.floor(Math.random() * 256);
         }
+        let out = '';
+        for (let i = 0; i < len; i++) out += String(bytes[i] % 10);
         return out;
     }
 
     function randomHex(len) {
         const chars = '0123456789abcdef';
-        let out = '';
-        for (let i = 0; i < len; i++) {
-            out += chars[Math.floor(Math.random() * chars.length)];
+        const bytes = new Uint8Array(len);
+        if (global.crypto && typeof global.crypto.getRandomValues === 'function') {
+            global.crypto.getRandomValues(bytes);
+        } else {
+            for (let i = 0; i < len; i++) bytes[i] = Math.floor(Math.random() * 256);
         }
+        let out = '';
+        for (let i = 0; i < len; i++) out += chars[bytes[i] % 16];
         return out;
     }
 
@@ -68,6 +57,7 @@
             shortDate: `${mon} ${day}`,
             fullDate: `${mon} ${day}, ${year} \u00B7 ${hr}:${min} ${ampm}`,
             monthLabel: `${mon} ${year}`,
+            iso: now.toISOString(),
             refCode: `EB-${ymd}-${randomDigits(4)}`
         };
     }
@@ -78,16 +68,21 @@
         return (f + l) || f || 'EB';
     }
 
-    function createFreshZeroWallet({ firstName, lastName, mobile, email, password, mpin }) {
-        const cleanFirst = String(firstName || 'E-Bulsa').trim();
-        const cleanLast = String(lastName || 'User').trim();
+    function emitChange() {
+        window.dispatchEvent(new CustomEvent('ebulsa:statechange'));
+    }
+
+    function createFreshZeroWallet({ firstName, lastName, mobile, email, passwordHash, pinHash }) {
+        const cleanFirst = Sec.sanitizeText(firstName || 'E-Bulsa', 50);
+        const cleanLast = Sec.sanitizeText(lastName || '', 50);
         const fullName = `${cleanFirst} ${cleanLast}`.trim();
         const slug = cleanFirst.toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';
-        const normMobile = normalizePHMobile(mobile);
+        const normMobile = Sec.normalizePHMobile(mobile);
         const vLast4 = randomDigits(4);
         const pLast4 = randomDigits(4);
 
         return {
+            schemaVersion: Storage.SCHEMA_VERSION,
             id: 'usr_' + Date.now() + '_' + randomHex(4),
             firstName: cleanFirst,
             lastName: cleanLast,
@@ -95,43 +90,43 @@
             cardholderName: fullName.toUpperCase(),
             initials: computeInitials(cleanFirst, cleanLast),
             mobile: normMobile,
-            email: String(email || '').trim(),
+            email: Sec.sanitizeEmail(email),
             handle: `@${slug}.ebulsa`,
             handleSlug: slug,
-            password: String(password || mpin || ""),
-            mpin: String(mpin || password || ""),
+            passwordHash,
+            pinHash,
             pocketId: 'EB' + randomHex(17),
             otcCode: `${randomDigits(4)} \u00B7 ${randomDigits(4)} \u00B7 ${randomDigits(4)}`,
             createdAt: Date.now(),
 
-            // All monetary balances start strictly at ₱0.00
-            mainPocket: 0,
-            savePocket: 0,
-            upcomingBills: 0,
-            totalIn: 0,
-            totalOut: 0,
+            // Exact integer centavos (1 PHP = 100 centavos)
+            mainPocketCentavos: 0,
+            savePocketCentavos: 0,
+            upcomingBillsCentavos: 0,
+            totalInCentavos: 0,
+            totalOutCentavos: 0,
 
             transactions: [],
             notifications: [],
             disputes: [],
 
             stashes: [
-                { id: 'siargao', name: 'Siargao Trip', saved: 0, goal: 0, accent: 'yellow' },
-                { id: 'emergency', name: 'Emergency Fund', saved: 0, goal: 0, accent: 'cyan' },
-                { id: 'workstation', name: 'Workstation', saved: 0, goal: 0, accent: 'magenta' }
+                { id: 'siargao', name: 'Siargao Trip', savedCentavos: 0, goalCentavos: 0, accent: 'yellow' },
+                { id: 'emergency', name: 'Emergency Fund', savedCentavos: 0, goalCentavos: 0, accent: 'cyan' },
+                { id: 'workstation', name: 'Workstation', savedCentavos: 0, goalCentavos: 0, accent: 'magenta' }
             ],
 
             billers: [
-                { id: 'meralco', name: 'Meralco', sub: 'CAN \u2022\u20226041', due: 0, autopay: false, paidCount: 0, category: 'Utilities' },
-                { id: 'converge', name: 'Converge Fiber', sub: 'Acct \u2022\u20221192', due: 0, autopay: false, paidCount: 0, category: 'Utilities' },
-                { id: 'globe', name: 'Globe 5G Load', sub: normMobile ? formatPHMobileDisplay(normMobile) : 'Mobile Prepaid', due: 0, autopay: false, paidCount: 0, category: 'Subscriptions' },
-                { id: 'maynilad', name: 'Maynilad Water', sub: 'Acct \u2022\u20228320', due: 0, autopay: false, paidCount: 0, category: 'Utilities' }
+                { id: 'meralco', name: 'Meralco', sub: 'CAN \u2022\u20226041', dueCentavos: 0, autopay: false, paidCount: 0, category: 'Utilities' },
+                { id: 'converge', name: 'Converge Fiber', sub: 'Acct \u2022\u20221192', dueCentavos: 0, autopay: false, paidCount: 0, category: 'Utilities' },
+                { id: 'globe', name: 'Globe 5G Load', sub: normMobile ? Sec.formatPHMobileDisplay(normMobile) : 'Mobile Prepaid', dueCentavos: 0, autopay: false, paidCount: 0, category: 'Subscriptions' },
+                { id: 'maynilad', name: 'Maynilad Water', sub: 'Acct \u2022\u20228320', dueCentavos: 0, autopay: false, paidCount: 0, category: 'Utilities' }
             ],
 
             contacts: [
-                { name: 'Maya Rivera', mobile: '0917 890 4421', handle: '@maya.ebulsa', lastSent: 0 },
-                { name: 'Jordan Lee', mobile: '0918 412 9083', handle: '@jordan.ebulsa', lastSent: 0 },
-                { name: 'Sam Kim', mobile: '0995 304 1172', handle: '@sam.ebulsa', lastSent: 0 }
+                { name: 'Maya Rivera', mobile: '0917 890 4421', handle: '@maya.ebulsa', lastSentCentavos: 0 },
+                { name: 'Jordan Lee', mobile: '0918 412 9083', handle: '@jordan.ebulsa', lastSentCentavos: 0 },
+                { name: 'Sam Kim', mobile: '0995 304 1172', handle: '@sam.ebulsa', lastSentCentavos: 0 }
             ],
 
             cards: {
@@ -143,8 +138,8 @@
                     cvv: randomDigits(3),
                     frozen: false,
                     dynamicCvv: true,
-                    limit: 0,
-                    maxLimit: 100000
+                    limitCentavos: 0,
+                    maxLimitCentavos: 10000000
                 },
                 physical: {
                     last4: pLast4,
@@ -154,59 +149,39 @@
                     frozen: false,
                     atmEnabled: true,
                     tapNoPin: false,
-                    limit: 0,
-                    maxLimit: 50000
+                    limitCentavos: 0,
+                    maxLimitCentavos: 5000000
                 }
+            },
+
+            linkedCards: {
+                activeProvider: 'gcash',
+                gcash: null,
+                gotyme: null,
+                maribank: null,
+                grabpay: null
             },
 
             security: {
                 passkeys: true,
                 singleDevice: true,
                 velocityShield: true,
-                dailyCap: 0
+                dailyCapCentavos: 0
             }
         };
     }
 
-    function loadAccounts() {
-        try {
-            const raw = localStorage.getItem(ACCOUNTS_KEY);
-            const parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (_) {
-            return [];
-        }
-    }
-
-    function saveAccounts(accounts) {
-        try {
-            localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-        } catch (_) { /* ignore */ }
-    }
-
-    function emitChange() {
-        window.dispatchEvent(new CustomEvent('ebulsa:statechange'));
-    }
-
-    function getActiveSessionId() {
-        try {
-            return localStorage.getItem(SESSION_KEY) || '';
-        } catch (_) {
-            return '';
-        }
-    }
-
     function getActiveUser() {
-        const sid = getActiveSessionId();
+        const sid = Storage.getActiveSessionId();
         if (!sid) return null;
-        const accounts = loadAccounts();
+        const accounts = Storage.loadAccounts();
         return accounts.find((a) => a.id === sid) || null;
     }
 
     function mutateActiveUser(mutator) {
-        const sid = getActiveSessionId();
+        const sid = Storage.getActiveSessionId();
         if (!sid) return { ok: false, error: 'Please log in to your E-Bulsa account.' };
-        const accounts = loadAccounts();
+        const accounts = Storage.loadAccounts();
         const idx = accounts.findIndex((a) => a.id === sid);
         if (idx === -1) return { ok: false, error: 'Account session expired. Please log in again.' };
 
@@ -216,22 +191,22 @@
             return res;
         }
 
-        // Recompute derived totals strictly
-        user.savePocket = (user.stashes || []).reduce((sum, s) => sum + (Number(s.saved) || 0), 0);
-        user.upcomingBills = (user.billers || []).reduce((sum, b) => sum + (Number(b.due) || 0), 0);
+        // Recompute derived totals strictly in integer centavos
+        user.savePocketCentavos = Money.sumCentavos(user.stashes, (s) => s.savedCentavos);
+        user.upcomingBillsCentavos = Money.sumCentavos(user.billers, (b) => b.dueCentavos);
         accounts[idx] = user;
-        saveAccounts(accounts);
+        Storage.saveAccounts(accounts);
         emitChange();
         return Object.assign({ ok: true, user }, res || {});
     }
 
-/* ==================== STANDARD AUTHENTICATION (EMAIL / MOBILE + PASSWORD) ==================== */
+    /* ==================== AUTHENTICATION & SALTED CREDENTIAL HASHING ==================== */
     function findAccountByIdentifier(rawId) {
-        const clean = String(rawId || '').trim();
+        const clean = Sec.sanitizeText(rawId, 120);
         if (!clean) return null;
         const lower = clean.toLowerCase();
-        const normMob = normalizePHMobile(clean);
-        return loadAccounts().find((a) =>
+        const normMob = Sec.normalizePHMobile(clean);
+        return Storage.loadAccounts().find((a) =>
             (a.email && a.email.toLowerCase() === lower) ||
             (normMob.length === 11 && a.mobile === normMob) ||
             (a.mobile && a.mobile === clean.replace(/\s+/g, '')) ||
@@ -239,130 +214,191 @@
         ) || null;
     }
 
-    function findAccountByMobile(rawMobile) {
-        return findAccountByIdentifier(rawMobile);
-    }
+    async function registerAccount(payload) {
+        const check = Validators.validateRegistration(payload);
+        if (!check.ok) return check;
+        const { firstName, lastName, email, mobile, password, pin } = check.data;
 
-    function registerAccount({ fullName, firstName, lastName, mobile, email, password, mpin }) {
-        let fName = String(firstName || '').trim();
-        let lName = String(lastName || '').trim();
-        if (!fName && String(fullName || '').trim()) {
-            const parts = String(fullName).trim().split(/\s+/);
-            fName = parts[0] || '';
-            lName = parts.slice(1).join(' ') || 'User';
-        }
-        if (!fName) {
-            return { ok: false, error: 'Please enter your name.' };
-        }
-        if (!lName) lName = '';
-
-        const cleanEmail = String(email || '').trim();
-        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-            return { ok: false, error: 'Please enter a valid email address.' };
-        }
-
-        const rawMob = String(mobile || '').trim();
-        const normMob = rawMob ? normalizePHMobile(rawMob) : '';
-        if (rawMob && !/^09\d{9}$/.test(normMob)) {
-            return { ok: false, error: 'Please enter a valid PH mobile number (e.g. 0917 123 4567).' };
-        }
-
-        const secret = String(password ?? mpin ?? '');
-        if (secret.length < 4) {
-            return { ok: false, error: 'Password must be at least 4 characters.' };
-        }
-
-        const accounts = loadAccounts();
-        if (accounts.some((a) => a.email && a.email.toLowerCase() === cleanEmail.toLowerCase())) {
+        const accounts = Storage.loadAccounts();
+        if (accounts.some((a) => a.email && a.email.toLowerCase() === email)) {
             return { ok: false, error: 'An account with this email already exists. Please log in.' };
         }
-        if (normMob && accounts.some((a) => a.mobile === normMob)) {
+        if (mobile && accounts.some((a) => a.mobile === mobile)) {
             return { ok: false, error: 'This mobile number is already registered. Please log in.' };
         }
 
+        const [passwordHash, pinHash] = await Promise.all([
+            Sec.hashSecret(password),
+            Sec.hashSecret(pin)
+        ]);
+
         const newUser = createFreshZeroWallet({
-            firstName: fName,
-            lastName: lName,
-            mobile: normMob,
-            email: cleanEmail,
-            password: secret,
-            mpin: secret
+            firstName,
+            lastName,
+            mobile,
+            email,
+            passwordHash,
+            pinHash
         });
+
         accounts.push(newUser);
-        saveAccounts(accounts);
-        try {
-            localStorage.setItem(SESSION_KEY, newUser.id);
-        } catch (_) { /* ignore */ }
+        Storage.saveAccounts(accounts);
+        Storage.setActiveSessionId(newUser.id);
         emitChange();
         return { ok: true, user: newUser };
     }
 
-    function loginAccount(identifier, password) {
-        const cleanId = String(identifier || '').trim();
-        if (!cleanId) {
-            return { ok: false, error: 'Please enter your email or mobile number.' };
-        }
-        if (!String(password || '')) {
-            return { ok: false, error: 'Please enter your password.' };
-        }
+    async function loginAccount(identifier, password) {
+        const check = Validators.validateLogin(identifier, password);
+        if (!check.ok) return check;
 
-        const user = findAccountByIdentifier(cleanId);
-        if (!user) {
+        const accounts = Storage.loadAccounts();
+        const userIdx = accounts.findIndex((a) => {
+            const clean = check.data.identifier;
+            const lower = clean.toLowerCase();
+            const normMob = Sec.normalizePHMobile(clean);
+            return (
+                (a.email && a.email.toLowerCase() === lower) ||
+                (normMob.length === 11 && a.mobile === normMob) ||
+                (a.mobile && a.mobile === clean.replace(/\s+/g, '')) ||
+                (a.handle && a.handle.toLowerCase() === lower)
+            );
+        });
+
+        if (userIdx === -1) {
             return { ok: false, error: 'Account not found. Please check your details or sign up.' };
         }
 
-        const storedSecret = String(user.password ?? user.mpin ?? '');
-        if (storedSecret !== String(password)) {
+        const user = accounts[userIdx];
+        let matched = false;
+
+        if (user.passwordHash && user.passwordHash.hash) {
+            matched = await Sec.verifySecret(check.data.password, user.passwordHash);
+        } else {
+            // Transparent one-time upgrade for legacy accounts that stored plaintext password
+            const legacySecret = String(user.password ?? user.mpin ?? '');
+            if (legacySecret && legacySecret === check.data.password) {
+                matched = true;
+                user.passwordHash = await Sec.hashSecret(check.data.password);
+                delete user.password;
+                delete user.mpin;
+                accounts[userIdx] = user;
+                Storage.saveAccounts(accounts);
+            }
+        }
+
+        if (!matched) {
             return { ok: false, error: 'Incorrect password. Please try again.' };
         }
 
-        try {
-            localStorage.setItem(SESSION_KEY, user.id);
-        } catch (_) { /* ignore */ }
+        Storage.setActiveSessionId(user.id);
         emitChange();
         return { ok: true, user };
     }
 
-    function resetPassword(identifier, newPassword) {
-        const user = findAccountByIdentifier(identifier);
-        if (!user) {
+    async function resetPassword(identifier, newPassword) {
+        const check = Validators.validatePasswordReset(identifier, newPassword);
+        if (!check.ok) return check;
+
+        const target = findAccountByIdentifier(check.data.identifier);
+        if (!target) {
             return { ok: false, error: 'No account found with that email or mobile number.' };
         }
-        if (String(newPassword || '').length < 4) {
-            return { ok: false, error: 'New password must be at least 4 characters.' };
-        }
 
-        const accounts = loadAccounts();
-        const idx = accounts.findIndex((a) => a.id === user.id);
+        const accounts = Storage.loadAccounts();
+        const idx = accounts.findIndex((a) => a.id === target.id);
         if (idx === -1) return { ok: false, error: 'Account not found.' };
 
-        accounts[idx].password = String(newPassword);
-        accounts[idx].mpin = String(newPassword);
-        saveAccounts(accounts);
-        try {
-            localStorage.setItem(SESSION_KEY, accounts[idx].id);
-        } catch (_) { /* ignore */ }
+        accounts[idx].passwordHash = await Sec.hashSecret(check.data.newPassword);
+        delete accounts[idx].password;
+        delete accounts[idx].mpin;
+        Storage.saveAccounts(accounts);
+        Storage.setActiveSessionId(accounts[idx].id);
         emitChange();
         return { ok: true, user: accounts[idx] };
     }
 
-    const loginWithMpin = loginAccount;
-    const resetMpin = resetPassword;
+    function hasTransactionPin() {
+        const user = getActiveUser();
+        return Boolean(user && user.pinHash && user.pinHash.hash);
+    }
+
+    async function setTransactionPin(newPin, currentPin) {
+        const cleanNew = String(newPin ?? '').trim();
+        if (!Sec.isValidPin(cleanNew)) {
+            return { ok: false, error: 'Transaction PIN must be 4 to 6 numeric digits.' };
+        }
+
+        const sid = Storage.getActiveSessionId();
+        if (!sid) return { ok: false, error: 'Please log in to your E-Bulsa account.' };
+        const accounts = Storage.loadAccounts();
+        const idx = accounts.findIndex((a) => a.id === sid);
+        if (idx === -1) return { ok: false, error: 'Account session expired.' };
+
+        const user = accounts[idx];
+        if (user.pinHash && user.pinHash.hash) {
+            const okCurrent = await Sec.verifySecret(String(currentPin ?? '').trim(), user.pinHash);
+            if (!okCurrent) {
+                return { ok: false, error: 'Current Transaction PIN is incorrect.' };
+            }
+        }
+
+        user.pinHash = await Sec.hashSecret(cleanNew);
+        accounts[idx] = user;
+        Storage.saveAccounts(accounts);
+        pinFailCount = 0;
+        pinLockedUntil = 0;
+        emitChange();
+        return { ok: true };
+    }
+
+    async function verifyTransactionPin(pin) {
+        const now = Date.now();
+        if (pinLockedUntil > now) {
+            const waitSec = Math.ceil((pinLockedUntil - now) / 1000);
+            return { ok: false, error: `Too many incorrect PIN attempts. Try again in ${waitSec}s.` };
+        }
+
+        const cleanPin = String(pin ?? '').trim();
+        if (!Sec.isValidPin(cleanPin)) {
+            return { ok: false, error: 'Enter a valid 4- to 6-digit numeric Transaction PIN.' };
+        }
+
+        const user = getActiveUser();
+        if (!user) return { ok: false, error: 'Please log in to continue.' };
+        if (!user.pinHash || !user.pinHash.hash) {
+            return { ok: false, needsSetup: true, error: 'Set up your 4- to 6-digit Transaction PIN first.' };
+        }
+
+        const valid = await Sec.verifySecret(cleanPin, user.pinHash);
+        if (!valid) {
+            pinFailCount += 1;
+            if (pinFailCount >= PIN_MAX_ATTEMPTS) {
+                pinLockedUntil = Date.now() + PIN_LOCKOUT_MS;
+                pinFailCount = 0;
+                return { ok: false, error: 'Too many incorrect PIN attempts. Locked for 30 seconds.' };
+            }
+            const remaining = PIN_MAX_ATTEMPTS - pinFailCount;
+            return { ok: false, error: `Incorrect Transaction PIN (${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} left).` };
+        }
+
+        pinFailCount = 0;
+        pinLockedUntil = 0;
+        return { ok: true };
+    }
 
     function logout() {
-        try {
-            localStorage.removeItem(SESSION_KEY);
-        } catch (_) { /* ignore */ }
+        Storage.clearSession();
         emitChange();
     }
 
-    /* ==================== CONNECTED WALLET TRANSACTIONS ==================== */
+    /* ==================== IMMUTABLE AUDIT LEDGER & ALERTS ==================== */
     function pushAlert(user, title, sub) {
         user.notifications = user.notifications || [];
         user.notifications.unshift({
             id: 'ntf_' + Date.now() + '_' + randomHex(3),
-            title,
-            sub,
+            title: Sec.sanitizeText(title, 90),
+            sub: Sec.sanitizeText(sub, 110),
             unread: true
         });
         if (user.notifications.length > 15) {
@@ -370,276 +406,364 @@
         }
     }
 
-    function pushTransaction(user, tx) {
+    function appendLedgerEntry(user, tx) {
         const stamp = formatNowStamp();
-        const entry = {
+        user.transactions = user.transactions || [];
+        const nextSeq = user.transactions.length
+            ? (Math.max(...user.transactions.map((t) => Number(t.seq) || 0)) + 1)
+            : 1;
+
+        const amountCentavos = Money.ensureCentavos(tx.amountCentavos);
+        const feeCentavos = Money.ensureCentavos(tx.feeCentavos || 0);
+        const principalCentavos = tx.principalCentavos !== undefined
+            ? Money.ensureCentavos(tx.principalCentavos)
+            : Math.max(0, Money.sub(amountCentavos, feeCentavos));
+
+        const entry = Object.freeze({
             id: 'tx_' + Date.now() + '_' + randomHex(4),
-            title: tx.title,
-            subtitle: `${stamp.shortDate} \u00B7 ${tx.method}`,
-            amount: Number(tx.amount) || 0,
-            direction: tx.direction, // 'in' | 'out' | 'internal'
-            statusLabel: tx.statusLabel || (tx.direction === 'in' ? 'Received' : 'Completed'),
+            seq: nextSeq,
+            entryType: tx.entryType || (tx.direction === 'in' ? 'CREDIT' : 'DEBIT'),
+            reversesRef: tx.reversesRef ? Sec.sanitizeText(tx.reversesRef, 40) : '',
+            title: Sec.sanitizeText(tx.title, 100),
+            subtitle: `${stamp.shortDate} \u00B7 ${Sec.sanitizeText(tx.method, 60)}`,
+            amountCentavos,
+            principalCentavos,
+            feeCentavos,
+            direction: tx.direction === 'in' ? 'in' : 'out',
+            statusLabel: Sec.sanitizeText(tx.statusLabel || (tx.direction === 'in' ? 'Received' : 'Completed'), 40),
             dateFull: stamp.fullDate,
             monthLabel: stamp.monthLabel,
+            createdAtIso: stamp.iso,
             reference: stamp.refCode,
-            method: tx.method,
-            category: tx.category || 'Transfers',
-            note: tx.note || '',
-            disputed: false
-        };
-        user.transactions = user.transactions || [];
+            method: Sec.sanitizeText(tx.method, 60),
+            category: Sec.sanitizeText(tx.category || 'Transfers', 40),
+            note: Sec.sanitizeNote(tx.note || ''),
+            balanceAfterCentavos: Money.ensureCentavos(user.mainPocketCentavos),
+            immutable: true
+        });
+
         user.transactions.unshift(entry);
         return entry;
     }
 
-    function cashIn({ bankName, amount }) {
-        const val = Math.round((Number(amount) || 0) * 100) / 100;
-        if (val <= 0) {
-            return { ok: false, error: 'Enter a Cash In amount greater than \u20B10.00.' };
+    function getTransactionAuditMeta(user, tx) {
+        if (!user || !tx) {
+            return { disputed: false, disputeCase: '', reversed: false, reversalRef: '' };
         }
-        if (val > 100000) {
-            return { ok: false, error: 'Single Cash In exceeds the \u20B1100,000 daily bank cap.' };
-        }
+        const dispute = (user.disputes || []).find((d) => d.txId === tx.id || d.txReference === tx.reference);
+        const reversal = (user.transactions || []).find((t) => t.entryType === 'REVERSAL' && t.reversesRef === tx.reference);
+        return {
+            disputed: Boolean(dispute),
+            disputeCase: dispute ? dispute.caseCode : '',
+            disputeStatus: dispute ? dispute.status : '',
+            reversed: Boolean(reversal),
+            reversalRef: reversal ? reversal.reference : ''
+        };
+    }
+
+    /* ==================== CONNECTED WALLET TRANSACTIONS (EXACT CENTAVOS) ==================== */
+    function cashIn({ bankName, amountCentavos, amount }) {
+        const cents = amountCentavos !== undefined ? Money.ensureCentavos(amountCentavos) : Money.toCentavos(amount);
+        const check = Validators.validateCashIn(cents);
+        if (!check.ok) return check;
+
+        const cleanBank = Sec.sanitizeText(bankName || 'Linked Bank Cash In', 60);
 
         return mutateActiveUser((user) => {
-            user.mainPocket = Math.round((user.mainPocket + val) * 100) / 100;
-            user.totalIn = Math.round((user.totalIn + val) * 100) / 100;
+            user.mainPocketCentavos = Money.add(user.mainPocketCentavos, check.amountCentavos);
+            user.totalInCentavos = Money.add(user.totalInCentavos, check.amountCentavos);
             const stamp = formatNowStamp();
-            const tx = pushTransaction(user, {
-                title: bankName || 'Linked Bank Cash In',
-                amount: val,
+            const tx = appendLedgerEntry(user, {
+                entryType: 'CREDIT',
+                title: cleanBank,
+                amountCentavos: check.amountCentavos,
+                principalCentavos: check.amountCentavos,
+                feeCentavos: 0,
                 direction: 'in',
                 statusLabel: 'Cash In Completed',
                 method: 'InstaPay \u00B7 Cash In',
                 category: 'Cash In',
                 note: 'Main Pocket top-up'
             });
-            pushAlert(user, `+${formatPHP(val, 2)} cashed in`, `${bankName || 'Linked Bank'} \u00B7 ${stamp.shortDate}`);
+            pushAlert(user, `+${Money.formatCentavos(check.amountCentavos)} cashed in`, `${cleanBank} \u00B7 ${stamp.shortDate}`);
             return { tx };
         });
     }
 
-    function withdrawToBank({ bankName, amount }) {
-        const val = Math.round((Number(amount) || 0) * 100) / 100;
-        if (val <= 0) {
-            return { ok: false, error: 'Enter a withdrawal amount greater than \u20B10.00.' };
-        }
+    function withdrawToBank({ bankName, amountCentavos, amount }) {
+        const cents = amountCentavos !== undefined ? Money.ensureCentavos(amountCentavos) : Money.toCentavos(amount);
+        const cleanBank = Sec.sanitizeText(bankName || 'Linked Bank', 60);
 
         return mutateActiveUser((user) => {
-            if (user.mainPocket < val) {
-                return { ok: false, error: `Insufficient Main Pocket balance (${formatPHP(user.mainPocket, 2)}).` };
-            }
-            user.mainPocket = Math.round((user.mainPocket - val) * 100) / 100;
-            user.totalOut = Math.round((user.totalOut + val) * 100) / 100;
+            const check = Validators.validateWithdrawal(user, cents);
+            if (!check.ok) return check;
+
+            user.mainPocketCentavos = Money.sub(user.mainPocketCentavos, check.totalCentavos);
+            user.totalOutCentavos = Money.add(user.totalOutCentavos, check.totalCentavos);
             const stamp = formatNowStamp();
-            const tx = pushTransaction(user, {
-                title: `${bankName || 'Bank'} Withdrawal`,
-                amount: val,
+            const tx = appendLedgerEntry(user, {
+                entryType: 'DEBIT',
+                title: `${cleanBank} Withdrawal`,
+                amountCentavos: check.totalCentavos,
+                principalCentavos: check.amountCentavos,
+                feeCentavos: check.feeCentavos,
                 direction: 'out',
                 statusLabel: 'Transferred Out',
                 method: 'InstaPay \u00B7 Withdraw',
                 category: 'Transfers',
                 note: 'Cash out to linked bank'
             });
-            pushAlert(user, `-${formatPHP(val, 2)} withdrawn`, `${bankName || 'Linked Bank'} \u00B7 ${stamp.shortDate}`);
+            pushAlert(user, `-${Money.formatCentavos(check.totalCentavos)} withdrawn`, `${cleanBank} \u00B7 ${stamp.shortDate}`);
             return { tx };
         });
     }
 
-    function sendMoney({ recipient, amount, rail, note }) {
-        const val = Math.round((Number(amount) || 0) * 100) / 100;
-        const cleanRec = String(recipient || '').trim();
-        if (!cleanRec) {
-            return { ok: false, error: 'Enter a recipient mobile number or @username.' };
-        }
-        if (val <= 0) {
-            return { ok: false, error: 'Enter an amount greater than \u20B10.00.' };
-        }
-
-        const fee = rail === 'instapay' ? 15 : 0;
-        const railLabel = rail === 'instapay' ? 'InstaPay' : (rail === 'pesonet' ? 'PESONet' : 'E-Bulsa Express');
-        const totalDebit = Math.round((val + fee) * 100) / 100;
+    function sendMoney({ recipient, amountCentavos, amount, rail, note }) {
+        const cents = amountCentavos !== undefined ? Money.ensureCentavos(amountCentavos) : Money.toCentavos(amount);
 
         return mutateActiveUser((user) => {
-            const cap = Number(user.security?.dailyCap) || 0;
-            if (cap > 0 && totalDebit > cap) {
-                return { ok: false, error: `Amount exceeds your ${formatPHP(cap, 0)}/day security cap (Account > Security).` };
-            }
-            if (user.mainPocket < totalDebit) {
-                return { ok: false, error: `Insufficient Main Pocket balance (${formatPHP(user.mainPocket, 2)}). Cash in first.` };
-            }
+            const check = Validators.validateTransfer(user, { recipient, amountCentavos: cents, rail, note });
+            if (!check.ok) return check;
 
-            user.mainPocket = Math.round((user.mainPocket - totalDebit) * 100) / 100;
-            user.totalOut = Math.round((user.totalOut + totalDebit) * 100) / 100;
+            const d = check.data;
+            user.mainPocketCentavos = Money.sub(user.mainPocketCentavos, d.totalCentavos);
+            user.totalOutCentavos = Money.add(user.totalOutCentavos, d.totalCentavos);
 
-            // Update or add to Recent Contacts
             user.contacts = user.contacts || [];
             const match = user.contacts.find((c) =>
-                cleanRec.toLowerCase().includes(c.handle.toLowerCase()) ||
-                (c.mobile && cleanRec.replace(/\s/g, '').includes(c.mobile.replace(/\s/g, ''))) ||
-                c.name.toLowerCase() === cleanRec.toLowerCase()
+                d.recipient.toLowerCase().includes(c.handle.toLowerCase()) ||
+                (c.mobile && d.recipient.replace(/\s/g, '').includes(c.mobile.replace(/\s/g, ''))) ||
+                c.name.toLowerCase() === d.recipient.toLowerCase()
             );
-            let displayRecipient = cleanRec;
+            let displayRecipient = d.recipient;
             if (match) {
-                match.lastSent = val;
+                match.lastSentCentavos = d.amountCentavos;
                 displayRecipient = match.name;
             } else {
-                const shortName = cleanRec.split('\u00B7')[0].trim();
+                const shortName = Sec.sanitizeText(d.recipient.split('\u00B7')[0], 60);
                 user.contacts.unshift({
                     name: shortName,
                     mobile: /^(\+?63|09)/.test(shortName) ? shortName : '',
                     handle: shortName.startsWith('@') ? shortName : `@${shortName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'contact'}.ebulsa`,
-                    lastSent: val
+                    lastSentCentavos: d.amountCentavos
                 });
                 if (user.contacts.length > 5) user.contacts.length = 5;
             }
 
             const stamp = formatNowStamp();
-            const tx = pushTransaction(user, {
+            const tx = appendLedgerEntry(user, {
+                entryType: 'DEBIT',
                 title: displayRecipient,
-                amount: totalDebit,
+                amountCentavos: d.totalCentavos,
+                principalCentavos: d.amountCentavos,
+                feeCentavos: d.feeCentavos,
                 direction: 'out',
                 statusLabel: 'Sent',
-                method: railLabel,
-                category: note && /dinner|food|cafe|coffee|lunch|bistro/i.test(note) ? 'Dining' :
-                          (note && /grab|ride|trip|gas|beep|flight/i.test(note) ? 'Travel' : 'Transfers'),
-                note: String(note || '').trim() || `Sent via ${railLabel}`
+                method: d.railLabel,
+                category: d.note && /dinner|food|cafe|coffee|lunch|bistro/i.test(d.note) ? 'Dining' :
+                          (d.note && /grab|ride|trip|gas|beep|flight/i.test(d.note) ? 'Travel' : 'Transfers'),
+                note: d.note || `Sent via ${d.railLabel}`
             });
-            pushAlert(user, `Sent ${formatPHP(totalDebit, 2)}`, `${displayRecipient} \u00B7 ${stamp.shortDate}`);
+            pushAlert(user, `Sent ${Money.formatCentavos(d.totalCentavos)}`, `${displayRecipient} \u00B7 ${stamp.shortDate}`);
             return { tx };
         });
     }
 
-    function payBiller({ billerId, amount }) {
-        const val = Math.round((Number(amount) || 0) * 100) / 100;
-        if (val <= 0) {
-            return { ok: false, error: 'Enter a bill/load amount greater than \u20B10.00.' };
-        }
+    function payBiller({ billerId, amountCentavos, amount }) {
+        const cents = amountCentavos !== undefined ? Money.ensureCentavos(amountCentavos) : Money.toCentavos(amount);
 
         return mutateActiveUser((user) => {
-            if (user.cards?.virtual?.frozen) {
-                return { ok: false, error: 'Your Virtual Card is frozen. Unfreeze it on the Cards page to pay bills/QR.' };
-            }
-            if (user.mainPocket < val) {
-                return { ok: false, error: `Insufficient Main Pocket balance (${formatPHP(user.mainPocket, 2)}). Cash in first.` };
-            }
+            const check = Validators.validateBillPayment(user, cents);
+            if (!check.ok) return check;
 
             const biller = (user.billers || []).find((b) => b.id === billerId);
             const name = biller ? biller.name : 'Biller Payment';
             const cat = biller ? biller.category : 'Utilities';
 
-            user.mainPocket = Math.round((user.mainPocket - val) * 100) / 100;
-            user.totalOut = Math.round((user.totalOut + val) * 100) / 100;
+            user.mainPocketCentavos = Money.sub(user.mainPocketCentavos, check.totalCentavos);
+            user.totalOutCentavos = Money.add(user.totalOutCentavos, check.totalCentavos);
             if (biller) {
-                biller.due = Math.max(0, Math.round((biller.due - val) * 100) / 100);
+                biller.dueCentavos = Money.clampNonNegative(Money.sub(biller.dueCentavos, check.amountCentavos));
                 biller.paidCount = (biller.paidCount || 0) + 1;
             }
 
             const stamp = formatNowStamp();
-            const tx = pushTransaction(user, {
+            const tx = appendLedgerEntry(user, {
+                entryType: 'DEBIT',
                 title: name,
-                amount: val,
+                amountCentavos: check.totalCentavos,
+                principalCentavos: check.amountCentavos,
+                feeCentavos: 0,
                 direction: 'out',
                 statusLabel: 'Bill Paid',
-                method: `Virtual \u2022\u2022${user.cards?.virtual?.last4 || '8842'}`,
+                method: `E-Bulsa Card \u2022\u2022${user.cards?.physical?.last4 || '0000'}`,
                 category: cat,
                 note: biller ? biller.sub : 'QR Ph Biller'
             });
-            pushAlert(user, `Paid ${formatPHP(val, 2)} to ${name}`, `Confirmed \u00B7 ${stamp.shortDate}`);
+            pushAlert(user, `Paid ${Money.formatCentavos(check.totalCentavos)} to ${name}`, `Confirmed \u00B7 ${stamp.shortDate}`);
             return { tx };
         });
     }
 
-    function transferStash({ stashId, amount, direction, goal }) {
-        const val = Math.round((Number(amount) || 0) * 100) / 100;
+    function transferStash({ stashId, amountCentavos, amount, direction, goalCentavos, goal }) {
+        const cents = amountCentavos !== undefined ? Money.ensureCentavos(amountCentavos) : Money.toCentavos(amount);
+        const goalCents = goalCentavos !== undefined
+            ? Money.ensureCentavos(goalCentavos)
+            : (goal !== undefined ? Money.toCentavos(goal) : undefined);
+
         return mutateActiveUser((user) => {
-            const stash = (user.stashes || []).find((s) => s.id === stashId);
-            if (!stash) return { ok: false, error: 'Savings stash not found.' };
+            const check = Validators.validateStashTransfer(user, {
+                stashId,
+                amountCentavos: cents,
+                direction,
+                goalCentavos: goalCents
+            });
+            if (!check.ok) return check;
 
-            if (goal !== undefined && Number(goal) >= 0) {
-                stash.goal = Math.round(Number(goal) * 100) / 100;
+            const stash = check.stash;
+            if (check.goalCentavos !== undefined && check.goalCentavos >= 0) {
+                stash.goalCentavos = check.goalCentavos;
             }
-
-            if (val <= 0) {
-                if (goal !== undefined) return { stash };
-                return { ok: false, error: 'Enter an amount greater than \u20B10.00.' };
+            if (check.goalOnly) {
+                return { stash };
             }
 
             const stamp = formatNowStamp();
             if (direction === 'toMain') {
-                if (stash.saved < val) {
-                    return { ok: false, error: `Stash only has ${formatPHP(stash.saved, 2)} available.` };
-                }
-                stash.saved = Math.round((stash.saved - val) * 100) / 100;
-                user.mainPocket = Math.round((user.mainPocket + val) * 100) / 100;
-                pushTransaction(user, {
-                    title: `E-Bulsa Save \u2192 Main`,
-                    amount: val,
+                stash.savedCentavos = Money.sub(stash.savedCentavos, check.amountCentavos);
+                user.mainPocketCentavos = Money.add(user.mainPocketCentavos, check.amountCentavos);
+                appendLedgerEntry(user, {
+                    entryType: 'CREDIT',
+                    title: 'E-Bulsa Save \u2192 Main',
+                    amountCentavos: check.amountCentavos,
+                    principalCentavos: check.amountCentavos,
+                    feeCentavos: 0,
                     direction: 'in',
                     statusLabel: 'Stash Withdrawal',
                     method: stash.name,
                     category: 'Savings',
                     note: `Moved from ${stash.name}`
                 });
-                pushAlert(user, `Moved ${formatPHP(val, 2)} to Main Pocket`, `${stash.name} \u00B7 ${stamp.shortDate}`);
+                pushAlert(user, `Moved ${Money.formatCentavos(check.amountCentavos)} to Main Pocket`, `${stash.name} \u00B7 ${stamp.shortDate}`);
             } else {
-                if (user.mainPocket < val) {
-                    return { ok: false, error: `Insufficient Main Pocket balance (${formatPHP(user.mainPocket, 2)}). Cash in first.` };
+                user.mainPocketCentavos = Money.sub(user.mainPocketCentavos, check.amountCentavos);
+                stash.savedCentavos = Money.add(stash.savedCentavos, check.amountCentavos);
+                if (stash.goalCentavos < stash.savedCentavos) {
+                    stash.goalCentavos = stash.savedCentavos;
                 }
-                user.mainPocket = Math.round((user.mainPocket - val) * 100) / 100;
-                stash.saved = Math.round((stash.saved + val) * 100) / 100;
-                if (stash.goal < stash.saved) {
-                    stash.goal = stash.saved;
-                }
-                pushTransaction(user, {
+                appendLedgerEntry(user, {
+                    entryType: 'DEBIT',
                     title: `Main \u2192 ${stash.name}`,
-                    amount: val,
+                    amountCentavos: check.amountCentavos,
+                    principalCentavos: check.amountCentavos,
+                    feeCentavos: 0,
                     direction: 'out',
                     statusLabel: 'Saved to Stash',
                     method: 'E-Bulsa Save (5.5% p.a.)',
                     category: 'Savings',
                     note: `Saved into ${stash.name}`
                 });
-                pushAlert(user, `Saved ${formatPHP(val, 2)}`, `${stash.name} \u00B7 ${stamp.shortDate}`);
+                pushAlert(user, `Saved ${Money.formatCentavos(check.amountCentavos)}`, `${stash.name} \u00B7 ${stamp.shortDate}`);
             }
             return { stash };
         });
     }
 
+    /**
+     * Audit-safe Dispute Filing: NEVER mutates the original ledger transaction record.
+     */
     function reportDispute(txId) {
         return mutateActiveUser((user) => {
             const tx = (user.transactions || []).find((t) => t.id === txId);
             if (!tx) return { ok: false, error: 'Transaction not found.' };
-            if (tx.disputed) return { ok: false, error: 'A dispute is already open for this transaction.' };
 
-            tx.disputed = true;
-            tx.statusLabel = 'Under review';
+            const audit = getTransactionAuditMeta(user, tx);
+            if (audit.reversed) {
+                return { ok: false, error: `Transaction already reversed (${audit.reversalRef}).` };
+            }
+            if (audit.disputed) {
+                return { ok: false, error: `Dispute ${audit.disputeCase} is already open for this transaction.` };
+            }
+
             const caseCode = `#DSP-${randomDigits(4)}`;
-            tx.disputeCase = caseCode;
-
             const stamp = formatNowStamp();
             user.disputes = user.disputes || [];
             user.disputes.unshift({
-                id: 'dsp_' + Date.now(),
+                id: 'dsp_' + Date.now() + '_' + randomHex(3),
                 caseCode,
+                txId: tx.id,
+                txReference: tx.reference,
                 title: `${caseCode} \u00B7 ${tx.title}`,
                 sub: `${stamp.shortDate} \u00B7 Ref ${tx.reference}`,
                 status: 'Under review',
-                amount: tx.amount
+                amountCentavos: Money.ensureCentavos(tx.amountCentavos)
             });
-            pushAlert(user, `Dispute ${caseCode} opened`, `${tx.title} \u00B7 ${formatPHP(tx.amount, 2)}`);
+            pushAlert(user, `Dispute ${caseCode} opened`, `${tx.title} \u00B7 ${Money.formatCentavos(tx.amountCentavos)}`);
             return { caseCode };
         });
     }
 
+    /**
+     * Audit-safe Ledger Reversal: preserves the original immutable debit and appends a separate REVERSAL credit entry.
+     */
+    function reverseTransaction(txId, reason) {
+        return mutateActiveUser((user) => {
+            const tx = (user.transactions || []).find((t) => t.id === txId);
+            if (!tx) return { ok: false, error: 'Original transaction not found.' };
+            if (tx.direction !== 'out' || tx.category === 'Savings') {
+                return { ok: false, error: 'Only completed outgoing payments or transfers can be reversed.' };
+            }
+
+            const audit = getTransactionAuditMeta(user, tx);
+            if (audit.reversed) {
+                return { ok: false, error: `Already reversed under ref ${audit.reversalRef}.` };
+            }
+
+            const refundCentavos = Money.ensureCentavos(tx.amountCentavos);
+            user.mainPocketCentavos = Money.add(user.mainPocketCentavos, refundCentavos);
+            user.totalInCentavos = Money.add(user.totalInCentavos, refundCentavos);
+
+            const cleanReason = Sec.sanitizeNote(reason || `Reversal of ${tx.reference}`);
+            const reversalTx = appendLedgerEntry(user, {
+                entryType: 'REVERSAL',
+                reversesRef: tx.reference,
+                title: `Reversal \u00B7 ${tx.title}`,
+                amountCentavos: refundCentavos,
+                principalCentavos: refundCentavos,
+                feeCentavos: 0,
+                direction: 'in',
+                statusLabel: 'Reversal Credit',
+                method: `Ledger Reversal (${tx.reference})`,
+                category: 'Reversal',
+                note: cleanReason
+            });
+
+            // Mark matching dispute resolved (without altering original tx)
+            const matchingDispute = (user.disputes || []).find((d) => d.txId === tx.id || d.txReference === tx.reference);
+            if (matchingDispute) {
+                matchingDispute.status = `Reversed (${reversalTx.reference})`;
+            }
+
+            const stamp = formatNowStamp();
+            pushAlert(user, `+${Money.formatCentavos(refundCentavos)} reversed`, `Ref ${tx.reference} \u00B7 ${stamp.shortDate}`);
+            return { tx: reversalTx };
+        });
+    }
+
+    /* ==================== CARD, SECURITY & PREFERENCE MUTATORS ==================== */
     function updateCardSettings(cardType, patch) {
         return mutateActiveUser((user) => {
             if (cardType === 'activeCard') {
-                user.cards.activeCard = patch;
+                user.cards.activeCard = patch === 'virtual' ? 'virtual' : 'physical';
                 return {};
             }
             if (user.cards && user.cards[cardType]) {
-                Object.assign(user.cards[cardType], patch);
+                const safePatch = { ...patch };
+                if (safePatch.limit !== undefined && safePatch.limitCentavos === undefined) {
+                    safePatch.limitCentavos = Money.toCentavos(safePatch.limit);
+                    delete safePatch.limit;
+                }
+                Object.assign(user.cards[cardType], safePatch);
             }
             return {};
         });
@@ -650,6 +774,124 @@
             const nextCvv = randomDigits(3);
             user.cards.virtual.cvv = nextCvv;
             return { cvv: nextCvv };
+        });
+    }
+
+    const VALID_LINKED_PROVIDERS = ['gcash', 'gotyme', 'maribank', 'grabpay'];
+    const LINKED_PROVIDER_NAMES = {
+        gcash: 'GCash Visa',
+        gotyme: 'GoTyme Visa Debit',
+        maribank: 'MariBank MariCard',
+        grabpay: 'GrabPay Mastercard'
+    };
+
+    function ensureLinkedCardsContainer(user) {
+        if (!user.linkedCards || typeof user.linkedCards !== 'object') {
+            user.linkedCards = {
+                activeProvider: 'gcash',
+                gcash: null,
+                gotyme: null,
+                maribank: null,
+                grabpay: null
+            };
+        }
+        return user.linkedCards;
+    }
+
+    function saveLinkedCard(provider, payload) {
+        const key = String(provider || '').toLowerCase();
+        if (!VALID_LINKED_PROVIDERS.includes(key)) {
+            return { ok: false, error: 'Unsupported card provider.' };
+        }
+        const rawDigits = String(payload && payload.cardNumber || '').replace(/\D/g, '');
+        if (rawDigits.length !== 16) {
+            return { ok: false, error: 'Please enter a valid 16-digit card number.' };
+        }
+        const holder = Sec.sanitizeText(payload && payload.cardholderName || '', 60).toUpperCase();
+        if (holder.length < 2) {
+            return { ok: false, error: 'Please enter the cardholder name.' };
+        }
+        const expClean = Sec.sanitizeText(payload && payload.expiry || '', 7);
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expClean)) {
+            return { ok: false, error: 'Please enter expiry in MM/YY format (e.g. 12/28).' };
+        }
+        const cvvClean = String(payload && payload.cvv || '').replace(/\D/g, '');
+        if (cvvClean.length !== 3) {
+            return { ok: false, error: 'Please enter a 3-digit CVV.' };
+        }
+        const linkedMobile = Sec.sanitizeText(payload && payload.linkedAccount || '', 32);
+        const limitCents = Money.ensureCentavos(payload && payload.limitCentavos !== undefined ? payload.limitCentavos : 5000000);
+        const formattedPan = `${rawDigits.slice(0, 4)}  ${rawDigits.slice(4, 8)}  ${rawDigits.slice(8, 12)}  ${rawDigits.slice(12, 16)}`;
+        const last4 = rawDigits.slice(12, 16);
+
+        return mutateActiveUser((user) => {
+            const container = ensureLinkedCardsContainer(user);
+            const prev = container[key] || {};
+            const cardRecord = {
+                provider: key,
+                brandName: LINKED_PROVIDER_NAMES[key],
+                cardholderName: holder,
+                fullNumber: formattedPan,
+                last4,
+                expiry: expClean,
+                cvv: cvvClean,
+                linkedAccount: linkedMobile || user.mobile || '',
+                frozen: Boolean(prev.frozen),
+                onlineEnabled: prev.onlineEnabled !== undefined ? Boolean(prev.onlineEnabled) : true,
+                contactlessEnabled: prev.contactlessEnabled !== undefined ? Boolean(prev.contactlessEnabled) : true,
+                limitCentavos: limitCents,
+                maxLimitCentavos: 10000000,
+                linkedAt: prev.linkedAt || new Date().toISOString()
+            };
+            container[key] = cardRecord;
+            container.activeProvider = key;
+            const stamp = formatNowStamp();
+            pushAlert(user, `${LINKED_PROVIDER_NAMES[key]} linked`, `Card \u2022\u2022${last4} connected \u00B7 ${stamp.shortDate}`);
+            return { card: cardRecord };
+        });
+    }
+
+    function updateLinkedCard(provider, patch) {
+        const key = String(provider || '').toLowerCase();
+        if (key === 'activeProvider') {
+            const nextKey = VALID_LINKED_PROVIDERS.includes(String(patch || '').toLowerCase())
+                ? String(patch).toLowerCase()
+                : 'gcash';
+            return mutateActiveUser((user) => {
+                const container = ensureLinkedCardsContainer(user);
+                container.activeProvider = nextKey;
+                return {};
+            });
+        }
+        if (!VALID_LINKED_PROVIDERS.includes(key)) {
+            return { ok: false, error: 'Unsupported card provider.' };
+        }
+        return mutateActiveUser((user) => {
+            const container = ensureLinkedCardsContainer(user);
+            if (!container[key]) return { ok: false, error: 'Card is not linked yet.' };
+            const safePatch = { ...patch };
+            if (safePatch.limitCentavos !== undefined) {
+                safePatch.limitCentavos = Money.ensureCentavos(safePatch.limitCentavos);
+            }
+            Object.assign(container[key], safePatch);
+            return { card: container[key] };
+        });
+    }
+
+    function unlinkCard(provider) {
+        const key = String(provider || '').toLowerCase();
+        if (!VALID_LINKED_PROVIDERS.includes(key)) {
+            return { ok: false, error: 'Unsupported card provider.' };
+        }
+        return mutateActiveUser((user) => {
+            const container = ensureLinkedCardsContainer(user);
+            const prev = container[key];
+            container[key] = null;
+            if (prev) {
+                const stamp = formatNowStamp();
+                pushAlert(user, `${LINKED_PROVIDER_NAMES[key]} unlinked`, `Card \u2022\u2022${prev.last4} removed \u00B7 ${stamp.shortDate}`);
+            }
+            return {};
         });
     }
 
@@ -666,9 +908,73 @@
         });
     }
 
+    function updateProfile({ fullName, mobile }) {
+        const cleanName = Sec.sanitizeText(fullName, 80);
+        if (!cleanName) {
+            return { ok: false, error: 'Please enter your full name.' };
+        }
+        const rawMob = Sec.sanitizeText(mobile || '', 24);
+        const normMob = rawMob ? Sec.normalizePHMobile(rawMob) : '';
+        if (rawMob && !/^09\d{9}$/.test(normMob)) {
+            return { ok: false, error: 'Please enter a valid PH mobile number (e.g. 0917 123 4567).' };
+        }
+
+        const parts = cleanName.split(/\s+/);
+        const fName = parts[0] || cleanName;
+        const lName = parts.slice(1).join(' ');
+        const slug = fName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';
+
+        return mutateActiveUser((user) => {
+            user.firstName = fName;
+            user.lastName = lName;
+            user.fullName = cleanName;
+            user.cardholderName = cleanName.toUpperCase();
+            user.initials = computeInitials(fName, lName);
+            user.handle = `@${slug}.ebulsa`;
+            user.handleSlug = slug;
+            if (normMob) {
+                user.mobile = normMob;
+                const globe = (user.billers || []).find((b) => b.id === 'globe');
+                if (globe) globe.sub = Sec.formatPHMobileDisplay(normMob);
+            }
+            const stamp = formatNowStamp();
+            pushAlert(user, 'Profile details updated', `${cleanName} \u00B7 ${stamp.shortDate}`);
+            return {};
+        });
+    }
+
+    function submitSupportTicket({ topic, message }) {
+        const cleanTopic = Sec.sanitizeText(topic || 'General Inquiry', 60);
+        const cleanMsg = Sec.sanitizeText(message || '', 300);
+        if (cleanMsg.length < 6) {
+            return { ok: false, error: 'Please enter a brief description (at least 6 characters).' };
+        }
+
+        return mutateActiveUser((user) => {
+            const ticketCode = `#SUP-${randomDigits(4)}`;
+            const stamp = formatNowStamp();
+            user.supportTickets = user.supportTickets || [];
+            user.supportTickets.unshift({
+                id: 'sup_' + Date.now() + '_' + randomHex(3),
+                ticketCode,
+                topic: cleanTopic,
+                message: cleanMsg,
+                status: 'Received',
+                createdAt: stamp.fullDate
+            });
+            pushAlert(user, `Support ${ticketCode} received`, `${cleanTopic} \u00B7 ${stamp.shortDate}`);
+            return { ticketCode };
+        });
+    }
+
     function updateSecurity(patch) {
         return mutateActiveUser((user) => {
-            user.security = Object.assign(user.security || {}, patch);
+            const safePatch = { ...patch };
+            if (safePatch.dailyCap !== undefined && safePatch.dailyCapCentavos === undefined) {
+                safePatch.dailyCapCentavos = Money.toCentavos(safePatch.dailyCap);
+                delete safePatch.dailyCap;
+            }
+            user.security = Object.assign(user.security || {}, safePatch);
             return {};
         });
     }
@@ -688,37 +994,52 @@
         });
     }
 
-    window.addEventListener('storage', (e) => {
-        if (e.key === ACCOUNTS_KEY || e.key === SESSION_KEY) {
-            emitChange();
-        }
-    });
+    Storage.subscribeCrossTab(emitChange);
 
-    global.EBulsaStore = {
-        formatPHP,
-        normalizePHMobile,
-        formatPHMobileDisplay,
-        loadAccounts,
+    global.EBulsaStore = Object.freeze({
+        // Money & formatting delegates
+        formatPHP: Money.formatPHP,
+        formatCentavos: Money.formatCentavos,
+        toCentavos: Money.toCentavos,
+        fromCentavos: Money.fromCentavos,
+        parseInputToCentavos: Money.parseInputToCentavos,
+        // Security delegates
+        normalizePHMobile: Sec.normalizePHMobile,
+        formatPHMobileDisplay: Sec.formatPHMobileDisplay,
+        // Account & auth
+        loadAccounts: Storage.loadAccounts,
         findAccountByIdentifier,
-        findAccountByMobile,
-        loginAccount,
-        resetPassword,
+        findAccountByMobile: findAccountByIdentifier,
         getActiveUser,
         registerAccount,
-        loginWithMpin,
-        resetMpin,
+        loginAccount,
+        loginWithMpin: loginAccount,
+        resetPassword,
+        resetMpin: resetPassword,
+        hasTransactionPin,
+        setTransactionPin,
+        verifyTransactionPin,
         logout,
+        // Ledger & transactions
+        getTransactionAuditMeta,
         cashIn,
         withdrawToBank,
         sendMoney,
         payBiller,
         transferStash,
         reportDispute,
+        reverseTransaction,
+        // Settings & Profile
+        updateProfile,
+        submitSupportTicket,
         updateCardSettings,
+        saveLinkedCard,
+        updateLinkedCard,
+        unlinkCard,
         rotateVirtualCvv,
         issueNewVirtualCard,
         updateSecurity,
         toggleAutopay,
         markNotificationsRead
-    };
+    });
 })(window);

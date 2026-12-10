@@ -8,6 +8,7 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    -webkit-tap-highlight-color: transparent;
 }
 
 html {
@@ -61,44 +62,167 @@ svg {
 
 .sensitive-figure {
     font-variant-numeric: tabular-nums;
-    transition: filter 0.2s var(--ease);
 }
 
-#privacy-balance-toggle:checked ~ .app-shell .sensitive-figure {
-    filter: blur(7px);
+/* Scoped Asterisk Masking when a card's eyeball toggle is active (zero blur, zero layout shift) */
+.is-masked .sensitive-figure {
+    position: relative;
+    color: transparent !important;
+    text-shadow: none !important;
     user-select: none;
 }
 
-/* ==================== DEEP DARK BLACK SPLASH SCREEN ==================== */
-.ebulsa-splash {
-    position: fixed;
+.is-masked span.sensitive-figure,
+.is-masked strong.sensitive-figure {
+    display: inline-block;
+    min-width: 4.2ch;
+}
+
+.is-masked .sensitive-figure * {
+    color: transparent !important;
+    visibility: hidden;
+}
+
+.is-masked .sensitive-figure::after {
+    content: "****";
+    position: absolute;
     inset: 0;
-    z-index: 100;
-    background-color: #07090D;
-    color: #F5F7FA;
-    display: flex;
-    flex-direction: column;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    color: var(--ink);
+    letter-spacing: 0.14em;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.is-masked .balance-amount-display.sensitive-figure::after,
+.is-masked .receipt-total.sensitive-figure::after,
+.is-masked .spend-hero-figure.sensitive-figure::after {
+    content: "******";
+    letter-spacing: 0.14em;
+}
+
+.is-masked .ledger-right .sensitive-figure::after,
+.is-masked .biller-row .amount.sensitive-figure::after,
+.is-masked .receipt-meta dd.sensitive-figure::after,
+.is-masked .breakdown-head .sensitive-figure::after,
+.is-masked .stash-head .sensitive-figure::after,
+.is-masked .range-head .sensitive-figure::after,
+.is-masked .limit-pill .sensitive-figure::after {
+    justify-content: flex-end;
+}
+
+.is-masked .spend-donut-center .sensitive-figure::after {
+    justify-content: center;
+}
+
+.is-masked .balance-flow-pill .sensitive-figure::after {
+    color: var(--bright-cyan);
+}
+
+/* SVG chart data-label asterisk masking */
+.svg-sensitive-mask {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.is-masked .svg-sensitive-val {
+    opacity: 0;
+}
+
+.is-masked .svg-sensitive-mask {
+    opacity: 1;
+}
+
+/* Inline Per-Card Eyeball Privacy Toggle Button (High-Contrast on ALL Light/Dark Surfaces) */
+.eye-toggle-btn {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 18px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.5px solid rgba(196, 240, 255, 0.62);
+    background: rgba(2, 8, 28, 0.90);
+    color: #FFFFFF;
+    box-shadow:
+        0 4px 12px rgba(0, 4, 18, 0.52),
+        inset 0 1px 1px rgba(255, 255, 255, 0.18);
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color 0.16s var(--ease),
+        border-color 0.16s var(--ease),
+        color 0.16s var(--ease),
+        transform 0.16s var(--ease);
+}
+
+.eye-toggle-btn:hover {
+    background: rgba(6, 24, 72, 0.96);
+    border-color: #7CF4FF;
+    color: #FFFFFF;
+}
+
+.eye-toggle-btn:active {
+    transform: scale(0.94);
+}
+
+.eye-toggle-btn[aria-pressed="true"] {
+    background: rgba(2, 8, 28, 0.94);
+    border-color: #FFC857;
+    color: #FFC857;
+    box-shadow:
+        0 4px 14px rgba(0, 4, 18, 0.62),
+        0 0 0 1px rgba(255, 200, 87, 0.25);
+}
+
+.eye-toggle-btn svg {
+    width: 17px;
+    height: 17px;
     pointer-events: none;
-    animation: splashDismiss 0.6s var(--ease) 0.42s forwards;
 }
 
-.ebulsa-splash img {
-    height: 58px;
-    width: auto;
+.eye-toggle-btn svg path,
+.eye-toggle-btn svg circle {
+    stroke-width: 2.15;
 }
 
-.ebulsa-splash::after {
-    content: "";
-    width: 96px;
-    height: 3px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--bright-cyan) 0%, var(--electric-yellow) 50%, var(--hot-magenta) 100%);
+.eye-toggle-btn .eye-icon--closed {
+    display: none;
 }
 
-@keyframes splashDismiss {
-    0% { opacity: 1; visibility: visible; }
-    100% { opacity: 0; visibility: hidden; }
+.eye-toggle-btn[aria-pressed="true"] .eye-icon--open {
+    display: none;
+}
+
+.eye-toggle-btn[aria-pressed="true"] .eye-icon--closed {
+    display: block;
+}
+
+.section-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.balance-amount-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+}
+
+.balance-amount-row .eye-toggle-btn {
+    width: 36px;
+    height: 36px;
+}
+
+.balance-amount-row .eye-toggle-btn svg {
+    width: 18px;
+    height: 18px;
 }

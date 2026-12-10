@@ -1,22 +1,23 @@
 /* ==========================================================================
    Page: Home / Overview (index.html)
    • Left  : Interactive Google Wallet 2-Card Stack
-   • Right : Total E-Bulsa Balance (PHP) + Primary/Secondary Actions
+   • Right : Full-Width Balance Command Sheet (Balance, Live Cash Flow & 4 Equal CTAs)
    • Below : Tri-Sub-Color Pockets (Cyan, Yellow, Magenta) & Activity
    ========================================================================== */
 
 .hero-balance-stage {
     display: grid;
-    grid-template-columns: minmax(0, 456px) minmax(0, 1fr);
-    gap: 52px;
+    grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+    gap: 28px;
     align-items: center;
-    padding: 4px 0 6px;
+    padding: 0;
 }
 
 .hero-card-wrap {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
+    min-width: 0;
 }
 
 .card-caption-bar {
@@ -31,11 +32,22 @@
     padding: 0 4px;
 }
 
+/* Right-Hand Balance Command Sheet (Balanced ~40% vs ~60% Card Hero) */
 .hero-balance-header {
+    width: 100%;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    justify-content: space-between;
     gap: 18px;
+    min-height: 0;
+}
+
+.balance-sheet-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
 .balance-kicker {
@@ -59,12 +71,41 @@
     box-shadow: 0 0 10px rgba(33, 177, 255, 0.75);
 }
 
+.balance-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 200, 87, 0.14);
+    border: 1px solid rgba(255, 200, 87, 0.42);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #FFC857;
+    font-variant-numeric: tabular-nums;
+}
+
+.balance-hero-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.balance-primary-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+}
+
 .balance-amount-display {
     font-family: var(--font-display);
-    font-size: 3.45rem;
+    font-size: clamp(2.25rem, 3.8vw, 3.25rem);
     font-weight: 800;
     letter-spacing: -0.045em;
     line-height: 1.02;
+    font-variant-numeric: tabular-nums;
     color: var(--ink);
 }
 
@@ -84,27 +125,165 @@
 }
 
 .balance-flow-pill:hover {
-    border-color: rgba(255, 216, 0, 0.45);
+    border-color: rgba(255, 200, 87, 0.50);
 }
 
 .balance-flow-pill strong {
-    color: var(--positive-text);
+    color: var(--ink);
     font-weight: 800;
 }
 
-.hero-cta-row {
+.balance-flow-pill strong.net-positive {
+    color: var(--money-in);
+}
+
+.balance-flow-pill strong.net-negative {
+    color: var(--money-out);
+}
+
+/* Live Cash Flow Summary Panel (Utilizes Right Side of Hero) */
+.balance-flow-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+    padding: 16px 18px;
+    border-radius: var(--radius-md);
+    background: rgba(2, 10, 34, 0.48);
+    border: 1px solid rgba(164, 232, 255, 0.20);
+}
+
+.flow-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.flow-metric small {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+}
+
+.flow-metric strong {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.flow-metric--in {
+    color: var(--money-in);
+}
+
+.flow-metric--out {
+    color: var(--money-out);
+}
+
+.flow-ratio-track {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: rgba(248, 113, 113, 0.46);
+    overflow: hidden;
+}
+
+.flow-ratio-in {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, #22C55E 0%, #4ADE80 100%);
+    transition: width 0.35s var(--ease);
+}
+
+/* Quick Access Section inside Balance Command Sheet */
+.quick-access-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-hairline);
+}
+
+.quick-access-head {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.quick-access-label {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+/* Crisp 2x2 Quick Access Grid inside Right ~40% Balance Sheet */
+.hero-cta-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.hero-cta-row > a,
+.hero-cta-row > button {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    text-align: center;
+}
+
+.quick-access-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 2;
+    fill: none;
+    flex-shrink: 0;
+}
+
+/* Quick Access Modal Preset & Contact Chips */
+.qa-chip-row {
+    display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 4px;
+    gap: 6px;
+}
+
+.qa-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    background: rgba(40, 212, 255, 0.10);
+    border: 1px solid rgba(164, 232, 255, 0.28);
+    color: var(--ink-secondary);
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+
+.qa-chip:hover {
+    background: rgba(40, 212, 255, 0.22);
+    border-color: rgba(196, 244, 255, 0.62);
+    color: #FFFFFF;
 }
 
 /* 3 Sub-Color Pocket Cards (Cyan, Yellow, Magenta) */
 .secondary-cards-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
+    gap: 24px;
+    align-items: stretch;
 }
 
 .pocket-stat-card {
@@ -132,6 +311,7 @@
     font-size: 1.44rem;
     font-weight: 800;
     letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
     color: var(--ink);
 }
 
@@ -143,24 +323,79 @@
     border-top: 1px solid var(--border-sub-line);
 }
 
-@media (max-width: 960px) {
+/* ==================== TABLET & IPAD (<= 1024px, incl. 768px) ==================== */
+@media (max-width: 1024px) {
     .hero-balance-stage {
         grid-template-columns: minmax(0, 1fr);
-        gap: 32px;
+        gap: 20px;
+    }
+
+    .hero-balance-header {
+        min-height: 0;
+        gap: 18px;
+    }
+
+    .balance-hero-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        gap: 18px;
+        align-items: center;
+    }
+
+    .hero-cta-row {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .secondary-cards-grid {
         grid-template-columns: 1fr;
+        gap: 16px;
     }
 }
 
+/* ==================== LARGE MOBILE / SMALL TABLET (<= 640px) ==================== */
 @media (max-width: 640px) {
+    .balance-hero-body {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
     .balance-amount-display {
-        font-size: 2.55rem;
+        font-size: clamp(2rem, 8.2vw, 2.55rem);
+    }
+
+    .hero-cta-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
     }
 
     .promo-banner {
         flex-direction: column;
         align-items: flex-start;
+    }
+}
+
+/* ==================== MOBILE VIEWPORTS (360px–430px) ==================== */
+@media (max-width: 430px) {
+    .hero-balance-header {
+        gap: 16px;
+    }
+
+    .balance-flow-panel {
+        padding: 13px 14px;
+        gap: 10px 12px;
+    }
+
+    .flow-metric strong {
+        font-size: 0.9rem;
+    }
+
+    .hero-cta-row {
+        gap: 8px;
+    }
+
+    .hero-cta-row > a,
+    .hero-cta-row > button {
+        padding: 10px 10px;
+        font-size: 0.84rem;
     }
 }

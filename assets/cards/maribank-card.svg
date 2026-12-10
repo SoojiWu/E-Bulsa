@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 856 540" width="856" height="540" fill="none">
+  <defs>
+    <!-- Authentic MariBank Vibrant Scarlet-Red Base -->
+    <linearGradient id="mbRed" x1="0" y1="0" x2="856" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F22112"/>
+      <stop offset="48%" stop-color="#E11206"/>
+      <stop offset="100%" stop-color="#BA0802"/>
+    </linearGradient>
+    <radialGradient id="mbHighlight" cx="24%" cy="18%" r="65%">
+      <stop offset="0%" stop-color="#FF5A44" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FF5A44" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Authentic Purple-Indigo Circular MariBank M Badge -->
+    <linearGradient id="mbBadge" x1="0" y1="0" x2="68" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7B6BFF"/>
+      <stop offset="100%" stop-color="#4A35D6"/>
+    </linearGradient>
+    <linearGradient id="mbGoldChip" x1="0" y1="0" x2="76" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF9E3"/>
+      <stop offset="30%" stop-color="#E9CB84"/>
+      <stop offset="56%" stop-color="#FFF2C6"/>
+      <stop offset="84%" stop-color="#C19A4A"/>
+      <stop offset="100%" stop-color="#E3C175"/>
+    </linearGradient>
+    <clipPath id="cardClipMB">
+      <rect width="856" height="540" rx="34"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClipMB)">
+    <rect width="856" height="540" fill="url(#mbRed)"/>
+    <rect width="856" height="540" fill="url(#mbHighlight)"/>
+
+    <!-- Subtle Dark-Crimson Playful Heart + Smiley Face Watermark (Exact MariCard Detail) -->
+    <g transform="translate(568, 72)" opacity="0.28" fill="#8E0400" stroke="#8E0400">
+      <!-- Heart left eye -->
+      <path d="M 18 32 C 18 22, 4 22, 4 32 C 4 42, 18 52, 18 52 C 18 52, 32 42, 32 32 C 32 22, 18 22, 18 32 Z" stroke="none"/>
+      <!-- Right wink eyes -->
+      <path d="M 60 22 L 54 44" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <path d="M 86 28 L 80 50" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <!-- Wide joyful smile -->
+      <path d="M 28 66 Q 60 98 98 70" stroke-width="8.5" stroke-linecap="round" fill="none"/>
+    </g>
+
+    <!-- Massive Iconic Bold White Stacked "Mari Bank" Typography (Exact MariCard Look) -->
+    <g opacity="0.22">
+      <text x="54" y="346" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="148" font-weight="900" letter-spacing="-6">Mari</text>
+      <text x="368" y="346" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="148" font-weight="900" letter-spacing="-6">Bank</text>
+      <!-- Dynamic Curved Swoosh Underline -->
+      <path d="M 190 388 Q 480 356 786 392" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" fill="none"/>
+      <path d="M 320 408 Q 550 384 780 412" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.65"/>
+    </g>
+
+    <!-- Crisp Top-Left Purple-Indigo M Wave Badge + Wordmark -->
+    <g transform="translate(60, 44)">
+      <circle cx="30" cy="30" r="28" fill="url(#mbBadge)" stroke="#FFFFFF" stroke-width="2.5" stroke-opacity="0.88"/>
+      <!-- White stylized M wave ribbon inside circle -->
+      <path d="M 15 39 V 23 C 15 19 20 19 23 24 L 30 33 L 37 24 C 40 19 45 19 45 23 V 39" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M 14 43 Q 30 37 46 43" stroke="#C9BFFF" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+      <text x="72" y="39" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="31" font-weight="900" letter-spacing="-0.8">MariBank</text>
+    </g>
+
+    <!-- Contactless NFC Waves Top Right -->
+    <g transform="translate(762, 54)" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.92">
+      <path d="M4 13a8 8 0 0 1 0 10"/>
+      <path d="M11 8.5a14 14 0 0 1 0 19"/>
+      <path d="M18 4a20 20 0 0 1 0 28"/>
+      <path d="M25 0a26 26 0 0 1 0 36"/>
+    </g>
+
+    <!-- Metallic Gold EMV Chip -->
+    <g transform="translate(66, 152)">
+      <rect x="0" y="0" width="76" height="58" rx="10" fill="url(#mbGoldChip)" stroke="#8F6B28" stroke-width="1.5"/>
+      <rect x="2.5" y="2.5" width="71" height="53" rx="8" stroke="#FFFDF5" stroke-opacity="0.58" stroke-width="1"/>
+      <rect x="25" y="13" width="26" height="32" rx="6" stroke="#6E4F18" stroke-opacity="0.72" stroke-width="1.5"/>
+      <path d="M38 1v12M38 45v12M1 21h24M51 21h24M1 37h24M51 37h24" stroke="#6E4F18" stroke-opacity="0.68" stroke-width="1.5"/>
+    </g>
+
+    <!-- Authentic Overlapping Mastercard Circles with Crisp White Outline Bottom-Right -->
+    <g transform="translate(722, 466)">
+      <circle cx="0" cy="0" r="32" fill="#EB001B" stroke="#FFFFFF" stroke-width="2.4" stroke-opacity="0.9"/>
+      <circle cx="40" cy="0" r="32" fill="#F79E1B" fill-opacity="0.92" stroke="#FFFFFF" stroke-width="2.4" stroke-opacity="0.9"/>
+      <!-- Intersecting flame orange lens -->
+      <path d="M 20 -25.6 A 32 32 0 0 1 20 25.6 A 32 32 0 0 1 20 -25.6 Z" fill="#FF5F00"/>
+    </g>
+  </g>
+</svg>

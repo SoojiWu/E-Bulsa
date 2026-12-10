@@ -7,7 +7,7 @@
 .payments-tabs {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 20px;
 }
 
 #pay-tab-send:checked ~ .tabs-bar:not(.has-glider) label[for="pay-tab-send"],
@@ -37,8 +37,9 @@
 #pay-tab-send:checked ~ .panel-send,
 #pay-tab-fund:checked ~ .panel-fund,
 #pay-tab-bills:checked ~ .panel-bills {
-    display: block;
-    animation: tabPanelReveal 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    display: flex;
+    flex-direction: column;
+    animation: tabPanelReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes tabPanelReveal {
@@ -55,9 +56,23 @@
 .transfer-layout,
 .bills-qr-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
-    gap: 28px;
-    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: stretch;
+}
+
+.transfer-layout > *,
+.bills-qr-layout > * {
+    height: 100%;
+}
+
+.bills-qr-layout .surface-sheet .ledger-list {
+    flex: 1;
+    justify-content: space-between;
+}
+
+.transfer-layout .clean-form .btn-primary.btn-full {
+    margin-top: auto;
 }
 
 .contact-list {
@@ -100,6 +115,7 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
+    margin-top: auto;
     padding-top: 14px;
     border-top: 1px solid var(--border-sub-line);
 }
@@ -160,33 +176,149 @@
 .barcode-lines span:nth-child(3n) { width: 4px; }
 .barcode-lines span:nth-child(5n) { width: 1px; }
 
+.qr-showcase-sheet {
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+}
+
+.qr-showcase-sheet .section-head {
+    width: 100%;
+}
+
 .qr-code-svg {
-    width: 152px;
-    height: 152px;
-    padding: 12px;
+    display: block;
+    width: min(100%, 42dvh, 360px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    margin: auto;
+    padding: 14px;
     background: #FFFFFF;
-    border-radius: var(--radius-md);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    border-radius: 20px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
 }
 
 .qr-caption {
+    width: 100%;
+    text-align: center;
     font-size: 0.82rem;
     color: var(--ink-muted);
     line-height: 1.45;
+    overflow-wrap: anywhere;
 }
 
 .qr-caption strong {
     color: var(--ink);
 }
 
+.qr-showcase-sheet .qr-actions-row {
+    width: 100%;
+    justify-content: center;
+    gap: 8px;
+}
+
+@media (min-width: 1025px) and (min-height: 580px) {
+    html:has(.payments-tabs),
+    body:has(.payments-tabs),
+    .app-shell:has(.payments-tabs) {
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    .app-shell:has(.payments-tabs) .workspace {
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    .app-shell:has(.payments-tabs) .page-main {
+        flex: 1;
+        min-height: 0;
+        padding-top: 8px;
+        padding-bottom: 24px;
+        gap: 14px;
+    }
+
+    .app-shell:has(.payments-tabs) .page-header h1 {
+        font-size: 1.56rem;
+    }
+
+    .payments-tabs {
+        flex: 1;
+        min-height: 0;
+        gap: 16px;
+    }
+
+    #pay-tab-send:checked ~ .panel-send,
+    #pay-tab-fund:checked ~ .panel-fund,
+    #pay-tab-bills:checked ~ .panel-bills {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .transfer-layout,
+    .bills-qr-layout {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .transfer-layout .clean-form {
+        gap: 14px;
+    }
+
+    .transfer-layout .contact-list {
+        flex: 1;
+        justify-content: space-evenly;
+    }
+
+    .panel-fund > .section-block {
+        flex: 1;
+        min-height: 0;
+        gap: 20px;
+    }
+
+    .panel-fund .surface-sheet {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .panel-fund .surface-sheet .ledger-list {
+        flex: 1;
+        justify-content: space-between;
+    }
+}
+
 @media (max-width: 860px) {
     .transfer-layout,
     .bills-qr-layout {
         grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .qr-showcase-sheet .qr-code-svg {
+        width: min(100%, 360px);
+        padding: 14px;
     }
 
     .retail-ref-row {
         flex-direction: column;
         align-items: flex-start;
+    }
+}
+
+@media (max-width: 640px) {
+    .transfer-layout,
+    .bills-qr-layout {
+        gap: 16px;
+    }
+
+    .qr-showcase-sheet .qr-code-svg {
+        width: 100%;
+        max-width: 100%;
+        padding: 12px;
+        border-radius: 18px;
+    }
+
+    .qr-showcase-sheet .qr-actions-row > button {
+        flex: 1 1 auto;
     }
 }

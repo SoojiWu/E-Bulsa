@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 856 540" width="856" height="540" fill="none">
+  <defs>
+    <!-- GCash Deep Navy to Electric Cobalt Radial Base -->
+    <radialGradient id="gcBg" cx="54%" cy="50%" r="72%" fx="56%" fy="48%">
+      <stop offset="0%" stop-color="#0B7BFF"/>
+      <stop offset="34%" stop-color="#044CC0"/>
+      <stop offset="68%" stop-color="#032169"/>
+      <stop offset="100%" stop-color="#010B2B"/>
+    </radialGradient>
+    <radialGradient id="gcGlow" cx="58%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#38C6FF" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#007DFE" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#007DFE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gcRing1" x1="250" y1="70" x2="720" y2="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5CE1FF" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#0F82FF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0639A3" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="gcRing2" x1="330" y1="110" x2="670" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE6FF" stop-opacity="0.58"/>
+      <stop offset="55%" stop-color="#1993FF" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#0A54D1" stop-opacity="0.20"/>
+    </linearGradient>
+    <linearGradient id="gcGStroke" x1="380" y1="130" x2="620" y2="395" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5CE4FF"/>
+      <stop offset="48%" stop-color="#1A9BFF"/>
+      <stop offset="100%" stop-color="#0066E8"/>
+    </linearGradient>
+    <linearGradient id="gcGoldChip" x1="0" y1="0" x2="74" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF7DC"/>
+      <stop offset="30%" stop-color="#E6CA85"/>
+      <stop offset="55%" stop-color="#FFF1C2"/>
+      <stop offset="82%" stop-color="#BE9A4E"/>
+      <stop offset="100%" stop-color="#DFC078"/>
+    </linearGradient>
+    <linearGradient id="gcSheen" x1="0" y1="0" x2="856" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="36%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="100%" stop-color="#00081F" stop-opacity="0.18"/>
+    </linearGradient>
+    <clipPath id="cardClipGC">
+      <rect width="856" height="540" rx="34"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClipGC)">
+    <rect width="856" height="540" fill="url(#gcBg)"/>
+    <rect width="856" height="540" fill="url(#gcGlow)"/>
+
+    <!-- Iconic Concentric Glowing GCash G Wave Emblem -->
+    <g transform="translate(520, 268)">
+      <!-- Outer soft radar halos -->
+      <circle cx="0" cy="0" r="244" stroke="url(#gcRing1)" stroke-width="26" opacity="0.52"/>
+      <circle cx="0" cy="0" r="196" stroke="url(#gcRing2)" stroke-width="26" opacity="0.72"/>
+      <circle cx="0" cy="0" r="144" stroke="url(#gcGStroke)" stroke-width="34" opacity="0.92"/>
+      <!-- Inner bright glowing G emblem -->
+      <path d="M 88 -52 A 102 102 0 1 0 100 18 L 100 0 L 18 0"
+            stroke="#59D9FF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.95"/>
+      <path d="M 88 -52 A 102 102 0 1 0 100 18 L 100 0 L 18 0"
+            stroke="#A8F0FF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.45"/>
+      <!-- Center glowing orb -->
+      <circle cx="-4" cy="0" r="44" fill="#189BFF" opacity="0.22"/>
+    </g>
+
+    <!-- Diagonal satin sheen -->
+    <rect width="856" height="540" fill="url(#gcSheen)"/>
+
+    <!-- Metallic Gold EMV Chip -->
+    <g transform="translate(66, 152)">
+      <rect x="0" y="0" width="76" height="58" rx="10" fill="url(#gcGoldChip)" stroke="#8F7030" stroke-width="1.5"/>
+      <rect x="2.5" y="2.5" width="71" height="53" rx="8" stroke="#FFFDF5" stroke-opacity="0.55" stroke-width="1"/>
+      <rect x="25" y="13" width="26" height="32" rx="6" stroke="#6E521C" stroke-opacity="0.72" stroke-width="1.5"/>
+      <path d="M38 1v12M38 45v12M1 21h24M51 21h24M1 37h24M51 37h24" stroke="#6E521C" stroke-opacity="0.68" stroke-width="1.5"/>
+    </g>
+
+    <!-- Contactless NFC Wave Icon -->
+    <g transform="translate(160, 163)" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.92">
+      <path d="M4 13a8 8 0 0 1 0 10"/>
+      <path d="M11 8.5a14 14 0 0 1 0 19"/>
+      <path d="M18 4a20 20 0 0 1 0 28"/>
+      <path d="M25 0a26 26 0 0 1 0 36"/>
+    </g>
+
+    <!-- Top-Right Authentic GCash Wordmark -->
+    <g transform="translate(642, 46)">
+      <circle cx="22" cy="22" r="20" fill="#007DFE" stroke="#7CE5FF" stroke-width="2"/>
+      <path d="M29 14.5A10.5 10.5 0 1 0 32.5 23h-10" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="30" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="27" font-weight="800" letter-spacing="-0.6">GCash</text>
+    </g>
+
+    <!-- Bottom-Right Crisp Italic White VISA Wordmark -->
+    <text x="794" y="492" text-anchor="end" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="48" font-weight="900" font-style="italic" letter-spacing="1.5">VISA</text>
+  </g>
+</svg>

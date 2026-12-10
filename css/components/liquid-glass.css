@@ -27,14 +27,12 @@ body {
 
 /* ==================== 1. LIVE MOVING CARD-PALETTE WAVE STAGE ==================== */
 .app-shell {
-    background:
-        url("../../assets/card-wave-backdrop.svg") center top / cover fixed no-repeat,
-        linear-gradient(145deg, #010410 0%, #030B26 48%, #020618 100%);
+    background: linear-gradient(145deg, #010410 0%, #030B26 48%, #020618 100%);
 }
 
-@media (min-width: 961px) {
+@media (min-width: 1025px) {
     .app-shell {
-        grid-template-columns: 248px minmax(0, 1fr);
+        grid-template-columns: 236px minmax(0, 1fr);
     }
 }
 
@@ -58,56 +56,40 @@ body {
 .liquid-orb {
     position: absolute;
     border-radius: 50%;
-    filter: blur(68px);
-    opacity: 0.28;
-    mix-blend-mode: screen;
-    will-change: transform;
+    opacity: 0.32;
+    pointer-events: none;
 }
 
 .liquid-orb--cyan {
-    width: 520px;
-    height: 520px;
-    top: -120px;
-    left: 18%;
-    background: radial-gradient(circle, rgba(40, 212, 255, 0.42) 0%, rgba(40, 212, 255, 0) 70%);
-    animation: liquidDriftA 18s ease-in-out infinite alternate;
+    width: 560px;
+    height: 560px;
+    top: -140px;
+    left: 16%;
+    background: radial-gradient(circle, rgba(40, 212, 255, 0.28) 0%, rgba(40, 212, 255, 0.08) 42%, rgba(40, 212, 255, 0) 72%);
 }
 
 .liquid-orb--magenta {
-    width: 480px;
-    height: 480px;
-    top: 8%;
-    right: -90px;
-    background: radial-gradient(circle, rgba(20, 128, 255, 0.38) 0%, rgba(13, 98, 242, 0) 70%);
-    animation: liquidDriftB 22s ease-in-out infinite alternate;
+    width: 520px;
+    height: 520px;
+    top: 6%;
+    right: -110px;
+    background: radial-gradient(circle, rgba(20, 128, 255, 0.26) 0%, rgba(13, 98, 242, 0.07) 44%, rgba(13, 98, 242, 0) 72%);
 }
 
 .liquid-orb--gold {
-    width: 440px;
-    height: 440px;
-    bottom: -100px;
-    left: 44%;
-    background: radial-gradient(circle, rgba(84, 232, 255, 0.28) 0%, rgba(13, 98, 242, 0) 70%);
-    animation: liquidDriftA 24s ease-in-out infinite alternate-reverse;
+    width: 480px;
+    height: 480px;
+    bottom: -120px;
+    left: 42%;
+    background: radial-gradient(circle, rgba(84, 232, 255, 0.20) 0%, rgba(13, 98, 242, 0.05) 45%, rgba(13, 98, 242, 0) 72%);
 }
 
 .liquid-orb--azure {
-    width: 460px;
-    height: 460px;
-    bottom: 6%;
-    left: -80px;
-    background: radial-gradient(circle, rgba(13, 98, 242, 0.40) 0%, rgba(6, 26, 80, 0) 70%);
-    animation: liquidDriftB 20s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes liquidDriftA {
-    0%   { transform: translate3d(0, 0, 0) scale(1); }
-    100% { transform: translate3d(56px, 42px, 0) scale(1.10); }
-}
-
-@keyframes liquidDriftB {
-    0%   { transform: translate3d(0, 0, 0) scale(1); }
-    100% { transform: translate3d(-52px, 36px, 0) scale(1.08); }
+    width: 500px;
+    height: 500px;
+    bottom: 4%;
+    left: -100px;
+    background: radial-gradient(circle, rgba(13, 98, 242, 0.28) 0%, rgba(6, 26, 80, 0.08) 45%, rgba(6, 26, 80, 0) 72%);
 }
 
 .app-shell .workspace {
@@ -150,7 +132,7 @@ body {
     z-index: 2;
 }
 
-.app-shell :is(.sub-card, .promo-banner, .surface-sheet, .bottom-sheet) > * {
+.app-shell :is(.sub-card, .promo-banner, .surface-sheet, .bottom-sheet) > *:not(.sheet-handle) {
     position: relative;
     z-index: 1;
 }
@@ -197,27 +179,8 @@ body {
     pointer-events: none;
 }
 
-@media (max-width: 960px) {
-    .app-shell .sidebar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        height: 100vh;
-        height: 100dvh;
-        margin: 0;
-        border-radius: 0;
-        background: linear-gradient(180deg, rgba(10, 42, 114, 0.84) 0%, rgba(3, 12, 42, 0.90) 100%);
-    }
-
-    #mobile-nav-toggle:checked ~ .app-shell .sidebar-backdrop {
-        background: rgba(2, 8, 28, 0.56);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-    }
-}
 .app-shell .nav-item {
-    color: rgba(214, 236, 255, 0.76);
+    color: rgba(224, 242, 255, 0.84);
     border-radius: 999px;
     padding: 10px 14px;
 }
@@ -294,7 +257,7 @@ body {
 }
 
 .app-shell .user-copy small {
-    color: rgba(182, 216, 255, 0.62);
+    color: rgba(214, 234, 255, 0.84);
 }
 
 /* ==================== 4. TOPBAR DROPLET PILLS & NOTIFICATION GLASS SHEET ==================== */
@@ -344,9 +307,10 @@ body {
 }
 
 .app-shell .notif-badge {
-    background: linear-gradient(135deg, #FF3888 0%, #E61264 100%);
-    border-color: rgba(220, 250, 255, 0.78);
-    box-shadow: 0 4px 12px rgba(255, 36, 104, 0.52);
+    background: linear-gradient(135deg, #FFC857 0%, #E0A42E 100%);
+    color: #030A24;
+    border-color: rgba(255, 240, 200, 0.82);
+    box-shadow: 0 4px 12px rgba(255, 200, 87, 0.42);
 }
 
 .app-shell .notif-sheet {
@@ -368,19 +332,8 @@ body {
 /* ==================== 5. WALLET CARD STACK HALO & LIQUID DROPLET BUTTONS ==================== */
 .app-shell .wallet-stack-card[data-slot="front"] {
     box-shadow:
-        0 -8px 24px rgba(1, 6, 24, 0.55),
-        0 28px 56px -12px rgba(1, 5, 20, 0.86),
-        0 0 32px -6px rgba(40, 212, 255, 0.34),
-        inset 0 1.5px 0 rgba(196, 248, 255, 0.76);
-}
-
-.app-shell .wallet-stack-close {
-    background: rgba(12, 48, 128, 0.54);
-    backdrop-filter: blur(10px) saturate(190%);
-    -webkit-backdrop-filter: blur(10px) saturate(190%);
-    border: 1px solid rgba(186, 242, 255, 0.56);
-    box-shadow: 0 8px 18px -4px rgba(1, 6, 24, 0.62), inset 0 1.5px 1px rgba(224, 250, 255, 0.68);
-    color: #F7FBFF;
+        0 20px 38px -12px rgba(1, 5, 20, 0.84),
+        inset 0 1px 0 rgba(196, 248, 255, 0.72);
 }
 
 .app-shell .balance-flow-pill {
@@ -480,21 +433,21 @@ body {
 .app-shell .btn-secondary--yellow:hover {
     background: linear-gradient(
         180deg,
-        rgba(255, 224, 82, 0.28) 0%,
+        rgba(255, 200, 87, 0.26) 0%,
         rgba(18, 68, 168, 0.40) 100%
     );
-    border-color: rgba(255, 228, 112, 0.78);
-    color: #FFF4B8;
+    border-color: rgba(255, 200, 87, 0.80);
+    color: #FFE7B3;
     box-shadow:
-        0 14px 28px -6px rgba(255, 212, 0, 0.28),
-        inset 0 2px 1.5px rgba(255, 248, 208, 0.82);
+        0 14px 28px -6px rgba(255, 200, 87, 0.28),
+        inset 0 2px 1.5px rgba(255, 240, 200, 0.78);
 }
 
 /* ==================== 6. PURE REFRACTIVE SAPPHIRE-GLASS CARDS, BANNERS & SHEETS ==================== */
 .app-shell .promo-banner {
     border-radius: 999px;
     background:
-        linear-gradient(95deg, rgba(56, 214, 255, 0.12) 0%, rgba(13, 98, 242, 0.08) 54%, rgba(255, 212, 0, 0.06) 100%),
+        linear-gradient(95deg, rgba(56, 214, 255, 0.12) 0%, rgba(13, 98, 242, 0.08) 54%, rgba(255, 200, 87, 0.08) 100%),
         linear-gradient(155deg, rgba(136, 228, 255, 0.10) 0%, rgba(3, 12, 42, 0.20) 54%, rgba(24, 118, 236, 0.12) 100%);
     backdrop-filter: blur(6px) saturate(175%) brightness(1.04);
     -webkit-backdrop-filter: blur(6px) saturate(175%) brightness(1.04);
@@ -507,12 +460,12 @@ body {
 }
 
 .app-shell .promo-tag {
-    background: linear-gradient(145deg, #FFE44D 0%, #FFB800 100%);
+    background: linear-gradient(145deg, #FFD37A 0%, #FFC857 100%);
     color: #030A24;
-    border: 1px solid rgba(255, 252, 220, 0.72);
+    border: 1px solid rgba(255, 240, 200, 0.78);
     box-shadow:
-        0 4px 12px -2px rgba(255, 196, 0, 0.36),
-        inset 0 1px 1px rgba(255, 255, 255, 0.85);
+        0 4px 12px -2px rgba(255, 200, 87, 0.34),
+        inset 0 1px 1px rgba(255, 255, 255, 0.82);
 }
 
 /* Pocket Cards & Accent Sub-Cards: Clear Optical Center + Curved Meniscus Rim Glow */
@@ -568,7 +521,7 @@ body {
 }
 
 .app-shell .sheet-handle {
-    background: linear-gradient(90deg, #0D62F2, #28D4FF, #FFD400);
+    background: linear-gradient(90deg, #0D62F2, #28D4FF, #FFC857);
 }
 
 /* ==================== 7. SEGMENTED GLASS TABS, INPUTS & CONTROLS ==================== */
@@ -690,7 +643,7 @@ body {
 }
 
 .app-shell .meter-fill--yellow {
-    background: linear-gradient(90deg, #FFB800 0%, #FFE44D 100%);
+    background: linear-gradient(90deg, #E2A83A 0%, #FFC857 100%);
 }
 
 /* No hover glow on containers or rows */
@@ -716,49 +669,106 @@ body {
         inset 0 1px 1px rgba(224, 250, 255, 0.36);
 }
 
-/* ==================== 8. CARD-HARMONIZED JEWEL ACCENT TYPOGRAPHY ==================== */
+/* ==================== 8. NAVY, LIGHT BLUE, CHAMPAGNE GOLD & SEMANTIC MONEY TYPOGRAPHY ==================== */
 .app-shell .sub-accent--cyan .pocket-stat-foot,
 .app-shell .status-text--accent,
 .app-shell .mono-value,
 .app-shell .request-link-code,
-.app-shell .range-head strong,
-.app-shell .amount--credit {
+.app-shell .range-head strong {
     color: #74F2FF;
 }
 
-.app-shell .sub-accent--yellow .pocket-stat-foot,
-.app-shell .input-prefix,
-.app-shell .input-unit {
-    color: #FFE047;
+.app-shell .amount--credit {
+    color: var(--money-in);
 }
 
-.app-shell .sub-accent--magenta .pocket-stat-foot {
-    color: #FF6CA8;
+.app-shell .amount--debit {
+    color: var(--money-out);
+}
+
+.app-shell .sub-accent--yellow .pocket-stat-foot,
+.app-shell .sub-accent--magenta .pocket-stat-foot,
+.app-shell .input-prefix,
+.app-shell .input-unit {
+    color: #FFC857;
 }
 
 .app-shell .text-link {
-    color: rgba(224, 242, 255, 0.86);
-    text-decoration-color: #28D4FF;
+    background: linear-gradient(145deg, rgba(40, 212, 255, 0.24) 0%, rgba(13, 98, 242, 0.38) 100%);
+    border: 1px solid rgba(152, 236, 255, 0.58);
+    color: #F7FBFF;
+    text-decoration: none;
 }
 
 .app-shell .text-link:hover {
+    background: linear-gradient(145deg, rgba(64, 222, 255, 0.38) 0%, rgba(18, 114, 252, 0.54) 100%);
+    border-color: rgba(214, 250, 255, 0.86);
     color: #FFFFFF;
-    text-decoration-color: #8CF6FF;
 }
 
 /* Floating Dynamic Island Sapphire-Glass Toast */
 .ebulsa-toast {
-    background: linear-gradient(155deg, rgba(18, 78, 192, 0.68) 0%, rgba(5, 20, 62, 0.78) 100%);
-    backdrop-filter: blur(14px) saturate(195%) brightness(1.02);
-    -webkit-backdrop-filter: blur(14px) saturate(195%) brightness(1.02);
+    background: linear-gradient(155deg, rgba(18, 78, 192, 0.78) 0%, rgba(5, 20, 62, 0.90) 100%);
+    backdrop-filter: blur(14px) saturate(185%) brightness(1.02);
+    -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.02);
     color: #F7FBFF;
-    border: 1px solid rgba(186, 244, 255, 0.58);
+    border: 1px solid rgba(186, 244, 255, 0.56);
     box-shadow:
         0 20px 42px -8px rgba(1, 5, 20, 0.76),
         inset 0 1.5px 1.5px rgba(228, 252, 255, 0.72);
 }
 
 .ebulsa-toast-dot {
-    background: #5CE8FF;
-    box-shadow: 0 0 0 3px rgba(40, 212, 255, 0.28);
+    background: #FFC857;
+    box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.28);
+}
+
+/* ==================== 9. LOW-END DEVICE GPU FAST PATH ==================== */
+html.eb-low-end .liquid-orb {
+    display: none;
+}
+
+html.eb-low-end .app-shell :is(
+    .sidebar,
+    .privacy-toggle,
+    .topbar .icon-btn,
+    .notif-sheet,
+    .balance-flow-pill,
+    .btn-secondary,
+    .promo-banner,
+    .sub-card,
+    .surface-sheet,
+    .bottom-sheet,
+    .tabs-bar,
+    .card-switcher-bar,
+    .card-type-label,
+    .card-frozen-veil,
+    .ebulsa-toast
+),
+html.eb-low-end .ebulsa-modal-backdrop,
+html.eb-low-end .ebulsa-toast {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html.eb-low-end .app-shell .surface-sheet,
+html.eb-low-end .app-shell .bottom-sheet,
+html.eb-low-end .app-shell .sub-card {
+    background-color: rgba(5, 18, 54, 0.86);
+}
+
+html.eb-low-end .app-shell .notif-sheet {
+    background: linear-gradient(155deg, rgba(12, 46, 122, 0.96) 0%, rgba(4, 15, 48, 0.98) 100%);
+}
+
+html.eb-low-end .ebulsa-modal-backdrop {
+    background: rgba(1, 5, 20, 0.80);
+}
+
+html.eb-low-end .ebulsa-toast {
+    background: rgba(8, 30, 86, 0.96);
+}
+
+html.eb-low-end .js-reveal-item {
+    animation: none !important;
 }

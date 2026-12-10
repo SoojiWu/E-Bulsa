@@ -112,6 +112,8 @@
                 const show = inp.type === 'password';
                 inp.type = show ? 'text' : 'password';
                 btn.textContent = show ? 'Hide' : 'Show';
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
             });
         });
 
@@ -124,76 +126,99 @@
             }
         } catch (_) { /* ignore */ }
 
-        // 1. Log In Submit
+        // Keep Transaction PIN strictly numeric
+        const signupPinEl = document.getElementById('signup-pin');
+        if (signupPinEl) {
+            signupPinEl.addEventListener('input', () => {
+                signupPinEl.value = signupPinEl.value.replace(/\D/g, '').slice(0, 6);
+            });
+        }
+
+        // 1. Log In Submit (async PBKDF2 verification)
         if (loginForm && Store) {
-            loginForm.addEventListener('submit', (e) => {
+            loginForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 setFeedback(loginFeedback, '');
 
+                const submitBtn = document.getElementById('login-submit-btn');
                 const identifier = document.getElementById('login-identifier')?.value || '';
                 const password = document.getElementById('login-password')?.value || '';
                 const remember = document.getElementById('login-remember')?.checked;
 
-                const res = Store.loginAccount(identifier, password);
-                if (!res.ok) {
-                    setFeedback(loginFeedback, res.error);
-                    return;
-                }
-
+                if (submitBtn) submitBtn.disabled = true;
                 try {
-                    if (remember) localStorage.setItem('ebulsa_remember_id', identifier.trim());
-                    else localStorage.removeItem('ebulsa_remember_id');
-                } catch (_) { /* ignore */ }
+                    const res = await Store.loginAccount(identifier, password);
+                    if (!res.ok) {
+                        setFeedback(loginFeedback, res.error);
+                        return;
+                    }
 
-                if (Shell) Shell.showToast(`Welcome back, ${res.user.firstName}`);
-                enterWallet(document.getElementById('login-submit-btn'));
+                    try {
+                        if (remember) localStorage.setItem('ebulsa_remember_id', identifier.trim());
+                        else localStorage.removeItem('ebulsa_remember_id');
+                    } catch (_) { /* ignore */ }
+
+                    if (Shell) Shell.showToast(`Welcome back, ${res.user.firstName}`);
+                    enterWallet(submitBtn);
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
             });
         }
 
-        // 2. Sign Up Submit
+        // 2. Sign Up Submit (async PBKDF2 hashing for password + 4-6 digit PIN)
         if (signupForm && Store) {
-            signupForm.addEventListener('submit', (e) => {
+            signupForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 setFeedback(signupFeedback, '');
 
+                const submitBtn = document.getElementById('signup-submit-btn');
                 const fullName = document.getElementById('signup-name')?.value || '';
                 const email = document.getElementById('signup-email')?.value || '';
                 const mobile = document.getElementById('signup-mobile')?.value || '';
                 const password = document.getElementById('signup-password')?.value || '';
                 const confirm = document.getElementById('signup-confirm')?.value || '';
+                const pin = document.getElementById('signup-pin')?.value || '';
 
                 if (password !== confirm) {
                     setFeedback(signupFeedback, 'Passwords do not match.');
                     return;
                 }
 
-                const res = Store.registerAccount({
-                    fullName,
-                    email,
-                    mobile,
-                    password
-                });
-
-                if (!res.ok) {
-                    setFeedback(signupFeedback, res.error);
-                    return;
-                }
-
+                if (submitBtn) submitBtn.disabled = true;
                 try {
-                    localStorage.setItem('ebulsa_remember_id', email.trim() || mobile.trim());
-                } catch (_) { /* ignore */ }
+                    const res = await Store.registerAccount({
+                        fullName,
+                        email,
+                        mobile,
+                        password,
+                        pin
+                    });
 
-                if (Shell) Shell.showToast('Account created!');
-                enterWallet(document.getElementById('signup-submit-btn'));
+                    if (!res.ok) {
+                        setFeedback(signupFeedback, res.error);
+                        return;
+                    }
+
+                    try {
+                        localStorage.setItem('ebulsa_remember_id', email.trim() || mobile.trim());
+                    } catch (_) { /* ignore */ }
+
+                    if (Shell) Shell.showToast('Account created!');
+                    enterWallet(submitBtn);
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
             });
         }
 
-        // 3. Forgot Password Submit
+        // 3. Forgot Password Submit (async PBKDF2 password reset)
         if (forgotForm && Store) {
-            forgotForm.addEventListener('submit', (e) => {
+            forgotForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 setFeedback(forgotFeedback, '');
 
+                const submitBtn = document.getElementById('forgot-submit-btn');
                 const identifier = document.getElementById('forgot-identifier')?.value || '';
                 const newPw = document.getElementById('forgot-password')?.value || '';
                 const confirmPw = document.getElementById('forgot-confirm')?.value || '';
@@ -203,14 +228,19 @@
                     return;
                 }
 
-                const res = Store.resetPassword(identifier, newPw);
-                if (!res.ok) {
-                    setFeedback(forgotFeedback, res.error);
-                    return;
-                }
+                if (submitBtn) submitBtn.disabled = true;
+                try {
+                    const res = await Store.resetPassword(identifier, newPw);
+                    if (!res.ok) {
+                        setFeedback(forgotFeedback, res.error);
+                        return;
+                    }
 
-                if (Shell) Shell.showToast('Password updated!');
-                enterWallet(document.getElementById('forgot-submit-btn'));
+                    if (Shell) Shell.showToast('Password updated!');
+                    enterWallet(submitBtn);
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
             });
         }
 

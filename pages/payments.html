@@ -12,14 +12,7 @@
     <link rel="stylesheet" href="../css/pages/payments.css">
 </head>
 <body>
-    <div class="ebulsa-splash" aria-hidden="true">
-        <img src="../assets/logo-ebulsa.svg" alt="">
-    </div>
-    <input type="checkbox" id="mobile-nav-toggle" class="state-control" aria-label="Toggle Navigation Menu">
-    <input type="checkbox" id="privacy-balance-toggle" class="state-control" aria-label="Hide Pocket Balances">
     <input type="checkbox" id="notif-toggle" class="state-control" aria-label="Toggle Alerts Sheet">
-
-    <script>try{if(new URLSearchParams(location.search).get('nosplash')==='1'){const sp=document.querySelector('.ebulsa-splash');if(sp)sp.style.display='none';}if(localStorage.getItem('ebulsa_hide_balances')==='1'){document.getElementById('privacy-balance-toggle').checked=true;}}catch(_){}</script>
 
     <div class="app-shell">
         <div class="liquid-bg-stage" aria-hidden="true">
@@ -28,7 +21,6 @@
             <span class="liquid-orb liquid-orb--gold"></span>
             <span class="liquid-orb liquid-orb--azure"></span>
         </div>
-        <label for="mobile-nav-toggle" class="sidebar-backdrop" aria-hidden="true"></label>
 
         <!-- ==================== LEFT NAVIGATION RAIL ==================== -->
         <aside class="sidebar" aria-label="Primary Navigation">
@@ -36,9 +28,6 @@
                 <a href="../index.html" class="brand" aria-label="E-Bulsa Home">
                     <img src="../assets/logo-ebulsa.svg" alt="E-Bulsa" class="brand-lockup">
                 </a>
-                <label for="mobile-nav-toggle" class="icon-btn mobile-close-btn" aria-label="Close navigation">
-                    <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/></svg>
-                </label>
             </div>
 
             <nav class="sidebar-nav">
@@ -51,7 +40,7 @@
                             <rect class="icon-glass-fill icon-stroke" x="3" y="15.5" width="7.5" height="5.5" rx="2"/>
                         </svg>
                     </span>
-                    <span>Home</span>
+                    <span>E-Wallet</span>
                 </a>
                 <a href="payments.html" class="nav-item active" aria-current="page">
                     <span class="nav-icon" aria-hidden="true">
@@ -108,9 +97,6 @@
 
             <header class="topbar">
                 <div class="topbar-left">
-                    <label for="mobile-nav-toggle" class="icon-btn mobile-menu-btn" aria-label="Open navigation">
-                        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
-                    </label>
                     <a href="../index.html" class="mobile-brand" aria-label="E-Bulsa Home">
                         <img src="../assets/logo-ebulsa.svg" alt="E-Bulsa" class="brand-lockup">
                     </a>
@@ -118,16 +104,9 @@
                 </div>
 
                 <div class="topbar-right">
-                    <label for="privacy-balance-toggle" class="privacy-toggle">
-                        <svg class="eye-open" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-                        <svg class="eye-closed" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-3.2 4.3M6.6 6.6A18.2 18.2 0 0 0 2 12s3.5 7 10 7a10.4 10.4 0 0 0 4.6-1.1" stroke-linecap="round"/></svg>
-                        <span class="label-hide">Hide balances</span>
-                        <span class="label-show">Show balances</span>
-                    </label>
-
                     <div class="notif-wrap">
-                        <label for="notif-toggle" class="icon-btn" title="Notifications">
-                            <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <label for="notif-toggle" class="icon-btn" title="Notifications" aria-label="Open notifications">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
                             <span class="notif-badge" style="display:none;">0</span>
                         </label>
 
@@ -151,22 +130,22 @@
                 </div>
 
                 <div class="payments-tabs">
-                    <input type="radio" name="payments-tab" id="pay-tab-send" class="state-control" checked>
-                    <input type="radio" name="payments-tab" id="pay-tab-bills" class="state-control">
-                    <input type="radio" name="payments-tab" id="pay-tab-fund" class="state-control">
+                    <input type="radio" name="payments-tab" id="pay-tab-send" class="state-control" aria-label="Send money tab" checked>
+                    <input type="radio" name="payments-tab" id="pay-tab-bills" class="state-control" aria-label="Bills and QR tab">
+                    <input type="radio" name="payments-tab" id="pay-tab-fund" class="state-control" aria-label="Cash in and out tab">
 
-                    <div class="tabs-bar" role="tablist">
+                    <div class="tabs-bar" role="tablist" aria-label="Payment actions">
                         <label for="pay-tab-send" class="tab-label">
-                            <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H8M17 7v9" stroke-linecap="round" stroke-linejoin="round"/></svg>
                             <span>Send</span>
                         </label>
                         <label for="pay-tab-bills" class="tab-label" id="bills">
-                            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h6v6h-6z"/></svg>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h6v6h-6z"/></svg>
                             <span>Bills &amp; QR</span>
                             <span class="inline-badge" style="display:none;">0</span>
                         </label>
                         <label for="pay-tab-fund" class="tab-label" id="funding">
-                            <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg>
                             <span>Cash in &amp; out</span>
                         </label>
                     </div>
@@ -215,7 +194,7 @@
                                     <strong>&#8369;0.00</strong>
                                 </div>
 
-                                <button type="button" class="btn-primary btn-full">Send &#8369;0.00</button>
+                                <button type="submit" class="btn-primary btn-full">Review transfer &middot; &#8369;0.00</button>
                             </form>
 
                             <aside class="bottom-sheet sub-accent--cyan" aria-label="Recent Contacts">
@@ -307,7 +286,7 @@
                                 </ul>
                             </div>
 
-                            <aside class="bottom-sheet sub-accent--yellow" aria-label="E-Bulsa Website QR Code">
+                            <aside class="bottom-sheet sub-accent--yellow qr-showcase-sheet" aria-label="E-Bulsa Website QR Code">
                                 <div class="sheet-handle" aria-hidden="true"></div>
                                 <div class="section-head">
                                     <h2>E-Bulsa Website QR</h2>
@@ -371,13 +350,16 @@
                                 <div class="retail-ref-row">
                                     <div class="ledger-main">
                                         <strong>Over-the-counter barcode</strong>
-                                        <div class="retail-ref-code">0000 &middot; 0000 &middot; 0000</div>
+                                        <div class="retail-ref-code" id="otc-ref-code" tabindex="0" role="button" aria-label="Copy over-the-counter reference code">0000 &middot; 0000 &middot; 0000</div>
                                         <small>7-Eleven &middot; Alfamart &middot; Cebuana</small>
                                     </div>
-                                    <div class="barcode-lines" aria-hidden="true">
-                                        <span></span><span></span><span></span><span></span><span></span><span></span>
-                                        <span></span><span></span><span></span><span></span><span></span><span></span>
-                                        <span></span><span></span><span></span><span></span><span></span><span></span>
+                                    <div class="qr-actions-row">
+                                        <button type="button" class="btn-secondary btn-sm" id="otc-cashin-btn">Cash in OTC</button>
+                                        <div class="barcode-lines" aria-hidden="true">
+                                            <span></span><span></span><span></span><span></span><span></span><span></span>
+                                            <span></span><span></span><span></span><span></span><span></span><span></span>
+                                            <span></span><span></span><span></span><span></span><span></span><span></span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -389,6 +371,10 @@
     </div>
 
     <script src="../js/liquid-glass.js"></script>
+    <script src="../js/core/money.js"></script>
+    <script src="../js/core/security.js"></script>
+    <script src="../js/core/storage.js"></script>
+    <script src="../js/core/validators.js"></script>
     <script src="../js/core/wallet-store.js"></script>
     <script src="../js/components/splash-loader.js"></script>
     <script src="../js/components/qr-generator.js"></script>
