@@ -8,19 +8,23 @@
 
 :root {
     /* 30% Light Blue & Royal Blue */
-    --bright-cyan: #28D4FF;
-    --bright-cyan-rgb: 40, 212, 255;
+    --bright-cyan: #21B1FF;
+    --bright-cyan-rgb: 33, 177, 255;
 
-    /* 10% Champagne Gold Accent */
-    --champagne-gold: #FFC857;
-    --champagne-gold-rgb: 255, 200, 87;
-    --accent-gold: #FFC857;
+    /* 10% Signature E-Bulsa Brand Accents (#FFD800 Yellow, #21B1FF Cyan, #FF218C Magenta, #0F172A Navy) */
+    --ebulsa-yellow: #FFD800;
+    --ebulsa-cyan: #21B1FF;
+    --ebulsa-magenta: #FF218C;
+    --ebulsa-navy: #0F172A;
 
-    /* Legacy token aliases mapped strictly to Champagne Gold & Light Blue (zero magenta/neon yellow) */
-    --electric-yellow: #FFC857;
-    --electric-yellow-rgb: 255, 200, 87;
-    --hot-magenta: #0D62F2;
-    --hot-magenta-rgb: 13, 98, 242;
+    --champagne-gold: #FFD800;
+    --champagne-gold-rgb: 255, 216, 0;
+    --accent-gold: #FFD800;
+
+    --electric-yellow: #FFD800;
+    --electric-yellow-rgb: 255, 216, 0;
+    --hot-magenta: #FF218C;
+    --hot-magenta-rgb: 255, 33, 140;
 
     /* Semantic Financial Indicators */
     --money-in: #4ADE80;

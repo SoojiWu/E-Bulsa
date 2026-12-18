@@ -11,6 +11,192 @@
 
     const MAX_CASHIN_CENTAVOS = 10000000; // ₱100,000.00
     const INSTAPAY_FEE_CENTAVOS = 1500;   // ₱15.00
+    const MIN_KYC_AGE = 18;
+    const MIN_POINTS_CONVERT = 100;
+
+    const OFFICIAL_PH_IDS = Object.freeze([
+        { id: 'philsys', label: 'Philippine National ID (PhilSys / ePhilID)' },
+        { id: 'passport', label: 'Philippine Passport' },
+        { id: 'drivers_license', label: "LTO Driver's License" },
+        { id: 'umid_sss', label: 'UMID / SSS ID' },
+        { id: 'prc', label: 'PRC ID' },
+        { id: 'postal', label: 'Postal ID' },
+        { id: 'voters', label: "COMELEC Voter's ID" },
+        { id: 'tin_philhealth', label: 'TIN / PhilHealth ID' }
+    ]);
+
+    function calculateAgeFromDob(dobStr) {
+        if (!dobStr) return null;
+        const parts = String(dobStr).split('-').map(Number);
+        if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+        const [y, m, d] = parts;
+        const birth = new Date(y, m - 1, d);
+        if (Number.isNaN(birth.getTime())) return null;
+        const today = new Date();
+        let age = today.getFullYear() - birth.getFullYear();
+        const mDiff = today.getMonth() - birth.getMonth();
+        if (mDiff < 0 || (mDiff === 0 && today.getDate() < birth.getDate())) {
+            age -= 1;
+        }
+        return age;
+    }
+
+    function evaluatePasswordStrength(password) {
+        const s = String(password || '');
+        let score = 0;
+        if (s.length >= 8) score += 1;
+        if (/[A-Z]/.test(s) && /[a-z]/.test(s)) score += 1;
+        if (/\d/.test(s)) score += 1;
+        if (/[^A-Za-z0-9]/.test(s)) score += 1;
+        const labels = ['Too short', 'Weak', 'Fair', 'Strong', 'Very Strong'];
+        return { score, label: labels[score] || 'Weak' };
+    }
+
+    function validateKycIdentity({ firstName, middleName, noMiddleName, lastName, dateOfBirth }) {
+        const fName = Sec.sanitizeText(firstName || '', 50);
+        const mName = noMiddleName ? '' : Sec.sanitizeText(middleName || '', 50);
+        const lName = Sec.sanitizeText(lastName || '', 50);
+
+        if (fName.length < 2) {
+            return { ok: false, field: 'kyc-first-name', error: 'Please enter your legal First Name (at least 2 characters).' };
+        }
+        if (!noMiddleName && mName.length > 0 && mName.length < 2) {
+            return { ok: false, field: 'kyc-middle-name', error: 'Enter your Middle Name or check "No Middle Name".' };
+        }
+        if (lName.length < 2) {
+            return { ok: false, field: 'kyc-last-name', error: 'Please enter your legal Last Name / Surname.' };
+        }
+
+        const age = calculateAgeFromDob(dateOfBirth);
+        if (age === null) {
+            return { ok: false, field: 'kyc-dob', error: 'Please select your Date of Birth.' };
+        }
+        if (age < MIN_KYC_AGE) {
+            return {
+                ok: false,
+                field: 'kyc-dob',
+                error: `You must be at least ${MIN_KYC_AGE} years old to open an E-Bulsa KYC wallet (calculated age: ${Math.max(0, age)}).`
+            };
+        }
+        if (age > 120) {
+            return { ok: false, field: 'kyc-dob', error: 'Please enter a valid Date of Birth.' };
+        }
+
+        return {
+            ok: true,
+            data: {
+                firstName: fName,
+                middleName: mName,
+                lastName: lName,
+                dateOfBirth: String(dateOfBirth),
+                age
+            }
+        };
+    }
+
+    function validateKycContact({ mobile, email }) {
+        const rawMob = Sec.sanitizeText(mobile || '', 24);
+        const normMob = Sec.normalizePHMobile(rawMob);
+        if (!/^09\d{9}$/.test(normMob)) {
+            return {
+                ok: false,
+                field: 'kyc-mobile',
+                error: 'Enter a valid Philippine mobile number (+63 9XX XXX XXXX or 09XXXXXXXXX).'
+            };
+        }
+
+        const cleanEmail = Sec.sanitizeEmail(email);
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            return { ok: false, field: 'kyc-email', error: 'Please enter a valid email address.' };
+        }
+
+        return {
+            ok: true,
+            data: {
+                mobile: normMob,
+                email: cleanEmail
+            }
+        };
+    }
+
+    function validateKycSecurity({ password, confirmPassword, mpin }) {
+        const secret = String(password ?? '');
+        if (secret.length < 8 || !/[A-Za-z]/.test(secret) || !/\d/.test(secret)) {
+            return {
+                ok: false,
+                field: 'kyc-password',
+                error: 'Password must be at least 8 characters and include both letters and numbers.'
+            };
+        }
+        if (confirmPassword !== undefined && secret !== String(confirmPassword)) {
+            return { ok: false, field: 'kyc-confirm-password', error: 'Passwords do not match.' };
+        }
+
+        const cleanMpin = String(mpin ?? '').trim();
+        if (!/^\d{6}$/.test(cleanMpin)) {
+            return { ok: false, field: 'kyc-mpin', error: 'MPIN must be exactly 6 numeric digits (0–9).' };
+        }
+
+        return {
+            ok: true,
+            data: {
+                password: secret,
+                pin: cleanMpin
+            }
+        };
+    }
+
+    function validateKycStep1({
+        firstName,
+        middleName,
+        noMiddleName,
+        lastName,
+        dateOfBirth,
+        mobile,
+        email,
+        password,
+        confirmPassword,
+        mpin
+    }) {
+        const idCheck = validateKycIdentity({ firstName, middleName, noMiddleName, lastName, dateOfBirth });
+        if (!idCheck.ok) return idCheck;
+        const contactCheck = validateKycContact({ mobile, email });
+        if (!contactCheck.ok) return contactCheck;
+        const secCheck = validateKycSecurity({ password, confirmPassword, mpin });
+        if (!secCheck.ok) return secCheck;
+
+        return {
+            ok: true,
+            data: {
+                ...idCheck.data,
+                ...contactCheck.data,
+                ...secCheck.data
+            }
+        };
+    }
+
+    function validateKycStep2({ idType, idNumber, frontImageData }) {
+        const validType = OFFICIAL_PH_IDS.find((x) => x.id === idType);
+        if (!validType) {
+            return { ok: false, field: 'kyc-id-type', error: 'Please select an official Philippine government ID.' };
+        }
+        const cleanIdNum = Sec.sanitizeText(idNumber || '', 40);
+        if (cleanIdNum.length < 5) {
+            return { ok: false, field: 'kyc-id-number', error: 'Enter your valid ID number (at least 5 characters).' };
+        }
+        if (!frontImageData) {
+            return { ok: false, field: 'kyc-id-front', error: 'Capture or upload a clear photo of the front of your ID.' };
+        }
+        return {
+            ok: true,
+            data: {
+                idType: validType.id,
+                idLabel: validType.label,
+                idNumber: cleanIdNum,
+                frontImageData
+            }
+        };
+    }
 
     function validateRegistration({ fullName, firstName, lastName, email, mobile, password, pin }) {
         let fName = Sec.sanitizeText(firstName || '', 50);
@@ -209,6 +395,16 @@
     global.EBulsaValidators = Object.freeze({
         MAX_CASHIN_CENTAVOS,
         INSTAPAY_FEE_CENTAVOS,
+        MIN_KYC_AGE,
+        MIN_POINTS_CONVERT,
+        OFFICIAL_PH_IDS,
+        calculateAgeFromDob,
+        evaluatePasswordStrength,
+        validateKycIdentity,
+        validateKycContact,
+        validateKycSecurity,
+        validateKycStep1,
+        validateKycStep2,
         getRailFeeCentavos,
         getRailLabel,
         validateRegistration,

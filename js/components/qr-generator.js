@@ -492,12 +492,169 @@
         });
     }
 
+    function buildReceivePayload({ uid, phone, amount }) {
+        const cleanUid = String(uid || 'guest').trim().replace(/[:\s]/g, '');
+        let cleanPhone = String(phone || '').replace(/\D/g, '');
+        if (cleanPhone.startsWith('639') && cleanPhone.length === 12) cleanPhone = '0' + cleanPhone.slice(2);
+        else if (cleanPhone.startsWith('9') && cleanPhone.length === 10) cleanPhone = '0' + cleanPhone;
+        const base = `EBULSA:v1:${cleanUid}:${cleanPhone || '09000000000'}`;
+        const numAmt = Number(amount);
+        if (Number.isFinite(numAmt) && numAmt > 0) {
+            return `${base}:amt=${numAmt.toFixed(2)}`;
+        }
+        return base;
+    }
+
+    function parseEBulsaQrPayload(rawText) {
+        const txt = String(rawText || '').trim();
+        if (!txt) return { ok: false, error: 'Empty QR code payload.' };
+
+        // Standard structured format: EBULSA:v1:<uid>:<phone>[:amt=<amount>]
+        if (/^EBULSA:v1:/i.test(txt)) {
+            const parts = txt.split(':');
+            const uid = (parts[2] || '').trim();
+            const phone = (parts[3] || '').trim();
+            let amount = null;
+            for (let i = 4; i < parts.length; i++) {
+                if (/^amt=/i.test(parts[i])) {
+                    const parsedAmt = parseFloat(parts[i].slice(4));
+                    if (Number.isFinite(parsedAmt) && parsedAmt > 0) amount = parsedAmt;
+                }
+            }
+            if (!uid && !phone) {
+                return { ok: false, error: 'Invalid E-Bulsa QR code payload.' };
+            }
+            return { ok: true, format: 'EBULSA_V1', uid, phone, amount, raw: txt };
+        }
+
+        // Also support raw PH mobile or ebulsa.ph/pay/<handle> QR links gracefully
+        const digits = txt.replace(/\D/g, '');
+        if (/^(09\d{9}|639\d{9})$/.test(digits)) {
+            const phone = digits.startsWith('639') ? '0' + digits.slice(2) : digits;
+            return { ok: true, format: 'PH_MOBILE', uid: '', phone, amount: null, raw: txt };
+        }
+        const payMatch = txt.match(/ebulsa\.ph\/pay\/([a-z0-9._-]+)/i);
+        if (payMatch) {
+            return { ok: true, format: 'HANDLE_LINK', uid: '', phone: '', handle: `@${payMatch[1].toLowerCase()}.ebulsa`, amount: null, raw: txt };
+        }
+
+        return { ok: false, error: 'QR code is not a valid E-Bulsa payment code (expected EBULSA:v1:...).' };
+    }
+
+    function downloadReceiveQrPng({ payload, displayName = 'E-Bulsa Member', phoneDisplay = '', amountLabel = '', filename = 'ebulsa-my-qr.png' }) {
+        const { matrix, size } = generateMatrix(payload);
+        const quiet = 4;
+        const total = size + quiet * 2;
+        const qrPx = 860;
+        const cell = qrPx / total;
+        const cardW = 1024;
+        const cardH = 1220;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = cardW;
+        canvas.height = cardH;
+        const ctx = canvas.getContext('2d');
+
+        // Deep Navy Flagship Card Background
+        const grad = ctx.createLinearGradient(0, 0, cardW, cardH);
+        grad.addColorStop(0, '#0F172A');
+        grad.addColorStop(1, '#072252');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, cardW, cardH);
+
+        // Top Yellow/Cyan Accent Strip
+        const stripGrad = ctx.createLinearGradient(0, 0, cardW, 0);
+        stripGrad.addColorStop(0, '#21B1FF');
+        stripGrad.addColorStop(0.55, '#FFD800');
+        stripGrad.addColorStop(1, '#FF218C');
+        ctx.fillStyle = stripGrad;
+        ctx.fillRect(0, 0, cardW, 14);
+
+        // Header Copy
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 44px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('E-Bulsa Pay · Scan to Send', cardW / 2, 86);
+
+        ctx.fillStyle = '#FFD800';
+        ctx.font = '700 28px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+        ctx.fillText(displayName + (phoneDisplay ? ` · ${phoneDisplay}` : ''), cardW / 2, 134);
+
+        // White QR Backing Frame
+        const qrX = (cardW - qrPx) / 2;
+        const qrY = 174;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(qrX - 24, qrY - 24, qrPx + 48, qrPx + 48, 36);
+        else ctx.rect(qrX - 24, qrY - 24, qrPx + 48, qrPx + 48);
+        ctx.fill();
+
+        // QR Modules
+        ctx.fillStyle = '#0F172A';
+        for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+                if (matrix[r][c]) {
+                    const x = Math.floor(qrX + (c + quiet) * cell);
+                    const y = Math.floor(qrY + (r + quiet) * cell);
+                    const w = Math.ceil(qrX + (c + quiet + 1) * cell) - x;
+                    const h = Math.ceil(qrY + (r + quiet + 1) * cell) - y;
+                    ctx.fillRect(x, y, w, h);
+                }
+            }
+        }
+
+        // Center Jewel Badge
+        const bCells = size * 0.125;
+        const bx = qrX + (total - bCells) * 0.5 * cell;
+        const by = qrY + (total - bCells) * 0.5 * cell;
+        const bw = bCells * cell;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, bw, bw, 18);
+        else ctx.rect(bx, by, bw, bw);
+        ctx.fill();
+
+        const pad = cell * 0.55;
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx + pad, by + pad, bw - pad * 2, bw - pad * 2, 14);
+        else ctx.rect(bx + pad, by + pad, bw - pad * 2, bw - pad * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFD800';
+        ctx.font = `800 ${Math.round(bw * 0.48)}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('E', qrX + qrPx * 0.5, qrY + qrPx * 0.5 + 2);
+
+        // Footer Request Amount / Payload
+        ctx.textBaseline = 'alphabetic';
+        if (amountLabel) {
+            ctx.fillStyle = '#21B1FF';
+            ctx.font = '800 34px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+            ctx.fillText(`Requested Amount: ${amountLabel}`, cardW / 2, 1118);
+        }
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '600 22px monospace';
+        ctx.fillText(payload, cardW / 2, 1168);
+
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    }
+
     global.EBulsaQR = {
         generateMatrix,
         getWebsiteUrl,
         setCustomPublishedUrl,
+        buildReceivePayload,
+        parseEBulsaQrPayload,
         renderToSVG,
         downloadQRPng,
+        downloadReceiveQrPng,
         refreshAllQRTargets
     };
 

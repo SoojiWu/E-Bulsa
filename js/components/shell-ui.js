@@ -602,18 +602,42 @@
             extraRowsHtml.push(`<div><dt>Note</dt><dd>${escapeHTML(opts.note)}</dd></div>`);
         }
 
+        const user = Store ? Store.getActiveUser() : null;
+        const Bio = global.EBulsaBiometrics;
+        const bioEnrolled = Boolean(
+            user &&
+            (user.biometricEnabled || (Bio && Bio.getEnrolledForUser(user.id)))
+        );
+        const bioCredId = (user && user.biometricCredentialId) ||
+            (Bio && user && Bio.getEnrolledForUser(user.id)?.credentialId) || '';
+
         const disclaimer = opts.disclaimer || (
             requirePin && !hasPin
-                ? 'Create a 4- to 6-digit Transaction PIN to authorize this transfer and future cash-outs.'
-                : 'Verify recipient, amount, fee, and total, then enter your 4- to 6-digit Transaction PIN to confirm.'
+                ? 'Create a 6-digit MPIN to authorize this transfer and future cash-outs.'
+                : (bioEnrolled
+                    ? 'Authorize instantly with Fingerprint / Face ID, or enter your 6-digit MPIN fallback below.'
+                    : 'Verify recipient, amount, fee, and total, then enter your 6-digit MPIN to confirm.')
         );
 
+        const biometricBlockHtml = (requirePin && bioEnrolled && Bio) ? `
+            <div class="ebulsa-bio-auth-box">
+                <button type="button" class="btn-bio-verify" id="eb-review-bio-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" width="20" height="20" aria-hidden="true">
+                        <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Authorize with Biometrics (Fingerprint / Face ID)</span>
+                </button>
+                <div class="ebulsa-bio-divider"><span>or use 6-digit MPIN fallback</span></div>
+            </div>
+        ` : '';
+
         const pinFieldHtml = requirePin ? `
+            ${biometricBlockHtml}
             <div class="field">
-                <label for="eb-review-pin">${hasPin ? 'Transaction PIN (4&ndash;6 digits)' : 'Create Transaction PIN (4&ndash;6 digits)'}</label>
+                <label for="eb-review-pin">${hasPin ? '6-Digit MPIN' : 'Create 6-Digit MPIN'}</label>
                 <div class="input-box">
-                    <input type="password" id="eb-review-pin" class="ebulsa-pin-input" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="&bull;&bull;&bull;&bull;" autocomplete="one-time-code">
-                    <button type="button" class="ebulsa-pin-toggle" data-toggle-review-pin aria-label="Show transaction PIN" aria-pressed="false">Show</button>
+                    <input type="password" id="eb-review-pin" class="ebulsa-pin-input" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="one-time-code">
+                    <button type="button" class="ebulsa-pin-toggle" data-toggle-review-pin aria-label="Show MPIN" aria-pressed="false">Show</button>
                 </div>
             </div>
             <div class="ebulsa-pin-error" id="eb-review-pin-error" role="alert"></div>
@@ -663,10 +687,45 @@
         const pinInput = backdrop.querySelector('#eb-review-pin');
         const pinError = backdrop.querySelector('#eb-review-pin-error');
         const pinToggle = backdrop.querySelector('[data-toggle-review-pin]');
+        const bioBtn = backdrop.querySelector('#eb-review-bio-btn');
         const confirmBtn = backdrop.querySelector('[data-review-confirm]');
         let closed = false;
         let submitting = false;
         let cleanupA11y = () => {};
+
+        if (bioBtn && Bio) {
+            bioBtn.addEventListener('click', async () => {
+                if (submitting) return;
+                setPinError('');
+                submitting = true;
+                bioBtn.disabled = true;
+                if (confirmBtn) confirmBtn.disabled = true;
+                const origSpan = bioBtn.querySelector('span');
+                const origText = origSpan ? origSpan.textContent : '';
+                if (origSpan) origSpan.textContent = 'Waiting for device biometric…';
+                try {
+                    const ver = await Bio.verifyBiometric({
+                        userId: user ? user.id : '',
+                        credentialId: bioCredId
+                    });
+                    if (!ver.ok) {
+                        setPinError(ver.error || 'Biometric verification did not complete. Enter your 6-digit MPIN below.');
+                        return;
+                    }
+                    if (typeof opts.onConfirm === 'function') {
+                        const ok = await opts.onConfirm({ authMethod: 'WEBAUTHN_BIOMETRIC' });
+                        if (ok !== false) close(true);
+                    } else {
+                        close(true);
+                    }
+                } finally {
+                    submitting = false;
+                    bioBtn.disabled = false;
+                    if (confirmBtn) confirmBtn.disabled = false;
+                    if (origSpan) origSpan.textContent = origText;
+                }
+            });
+        }
 
         function setPinError(msg) {
             if (!pinError) return;
@@ -757,12 +816,207 @@
             }
 
             if (typeof opts.onConfirm === 'function') {
-                const ok = await opts.onConfirm();
-                if (ok !== false) close(true);
+                submitting = true;
+                if (confirmBtn) confirmBtn.disabled = true;
+                try {
+                    const ok = await opts.onConfirm({ authMethod: 'MPIN' });
+                    if (ok !== false) close(true);
+                } finally {
+                    submitting = false;
+                    if (confirmBtn) confirmBtn.disabled = false;
+                }
             } else {
                 close(true);
             }
         });
+    }
+
+    /* Official Transfer Receipt Modal (shown after every cross-device / local P2P transfer) */
+    function openTransferReceiptDialog(receipt, returnFocusEl) {
+        if (!receipt) return;
+        const existing = document.querySelector('.ebulsa-modal-backdrop');
+        if (existing) existing.remove();
+
+        const Money = global.EBulsaMoney;
+        const fmt = (c) => (Money ? Money.formatCentavos(c, 2) : `₱${(Number(c || 0) / 100).toFixed(2)}`);
+        const prevFocus = returnFocusEl || document.activeElement;
+        const backdrop = document.createElement('div');
+        backdrop.className = 'ebulsa-modal-backdrop';
+        backdrop.innerHTML = `
+            <div class="surface-sheet ebulsa-modal-card eb-receipt-modal" role="dialog" aria-modal="true" aria-labelledby="eb-receipt-title">
+                <div class="eb-receipt-hero">
+                    <span class="eb-receipt-check" aria-hidden="true">&#10003;</span>
+                    <span class="eb-receipt-pill">Transfer Completed</span>
+                    <h2 id="eb-receipt-title">${escapeHTML(fmt(receipt.amountCentavos))}</h2>
+                    <p>Sent to <strong>${escapeHTML(receipt.recipientMasked || 'E-Bulsa Recipient')}</strong></p>
+                </div>
+
+                <dl class="ebulsa-review-dl">
+                    <div><dt>Reference No.</dt><dd class="mono-value">${escapeHTML(receipt.reference || receipt.txId || 'EB-TX')}</dd></div>
+                    <div><dt>Date &amp; Time</dt><dd>${escapeHTML(receipt.dateFull || 'Just now')}</dd></div>
+                    ${receipt.recipientHandle ? `<div><dt>Recipient Handle</dt><dd>${escapeHTML(receipt.recipientHandle)}</dd></div>` : ''}
+                    ${receipt.recipientPhoneMasked ? `<div><dt>Recipient Mobile</dt><dd class="mono-value">${escapeHTML(receipt.recipientPhoneMasked)}</dd></div>` : ''}
+                    <div><dt>Transfer Rail</dt><dd>${escapeHTML(receipt.railLabel || 'E-Bulsa Express')}</dd></div>
+                    <div><dt>Network Fee</dt><dd>${escapeHTML(fmt(receipt.feeCentavos || 0))}</dd></div>
+                    ${receipt.note ? `<div><dt>Note</dt><dd>${escapeHTML(receipt.note)}</dd></div>` : ''}
+                    <div class="review-row--total"><dt>Total Debited</dt><dd>${escapeHTML(fmt(receipt.totalCentavos || receipt.amountCentavos))}</dd></div>
+                    <div><dt>New Wallet Balance</dt><dd>${escapeHTML(fmt(receipt.balanceAfterCentavos || 0))}</dd></div>
+                </dl>
+
+                <div class="ebulsa-modal-actions">
+                    <button type="button" class="btn-secondary" id="eb-receipt-copy-btn">Copy Ref</button>
+                    <button type="button" class="btn-primary" data-receipt-close>Done</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(backdrop);
+
+        const cardEl = backdrop.querySelector('.ebulsa-modal-card');
+        let closed = false;
+        let cleanupA11y = () => {};
+        function close() {
+            if (closed) return;
+            closed = true;
+            cleanupA11y(true);
+            backdrop.classList.add('is-closing');
+            window.setTimeout(() => backdrop.remove(), 170);
+        }
+        cleanupA11y = attachModalAccessibility(backdrop, cardEl, close, prevFocus);
+
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop || e.target.closest('[data-receipt-close]')) close();
+            if (e.target.closest('#eb-receipt-copy-btn')) {
+                const ref = receipt.reference || receipt.txId || '';
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(ref).catch(() => {});
+                }
+                showToast(`Copied reference ${ref}`);
+            }
+        });
+    }
+
+    /* High-Priority Post-KYC Security Hardening Alert Modal (Step 4) */
+    function openSecurityHardeningModal({ user, onComplete }) {
+        const existing = document.querySelector('.ebulsa-modal-backdrop');
+        if (existing) existing.remove();
+
+        const Bio = global.EBulsaBiometrics;
+        const Store = global.EBulsaStore;
+        const backdrop = document.createElement('div');
+        backdrop.className = 'ebulsa-modal-backdrop';
+        backdrop.innerHTML = `
+            <div class="surface-sheet ebulsa-modal-card eb-sec-alert-modal" role="alertdialog" aria-modal="true" aria-labelledby="eb-sec-alert-title">
+                <div class="eb-sec-alert-banner">
+                    <span class="eb-sec-badge-warn">&#9888; Security Hardening Alert</span>
+                    <span class="eb-sec-badge-kyc">&#10003; KYC Verified</span>
+                </div>
+
+                <h2 id="eb-sec-alert-title" class="eb-sec-alert-title">Protect Your E-Bulsa Wallet Right Now</h2>
+                <p class="eb-sec-alert-copy">
+                    Your identity verification succeeded and your E-Bulsa Card is now active! Before making transfers, tighten your account security with hardware biometrics:
+                </p>
+
+                <ul class="eb-sec-tips-list">
+                    <li><strong>Never share your 6-digit MPIN or OTP</strong> &mdash; E-Bulsa staff will never ask for them via SMS, call, or Messenger.</li>
+                    <li><strong>Beware of fake links &amp; phishing QR codes</strong> &mdash; always verify the masked recipient name (<code class="mono-value">J*** D***</code>) before confirming.</li>
+                    <li><strong>Bind this device's biometric sensor</strong> &mdash; require Windows Hello, Touch ID, Face ID, or Android Fingerprint on quick logins &amp; outgoing transfers.</li>
+                </ul>
+
+                <div class="eb-sec-bio-status" id="eb-sec-bio-status">Checking device biometric sensor&hellip;</div>
+
+                <div class="eb-sec-bio-grid">
+                    <button type="button" class="btn-bio-setup btn-bio-setup--cyan" id="eb-setup-fingerprint-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" aria-hidden="true">
+                            <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span>Enable Fingerprint / Touch ID</span>
+                    </button>
+                    <button type="button" class="btn-bio-setup btn-bio-setup--yellow" id="eb-setup-faceid-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" aria-hidden="true">
+                            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" stroke-linecap="round"/>
+                            <circle cx="9.5" cy="10" r="1" fill="currentColor" stroke="none"/>
+                            <circle cx="14.5" cy="10" r="1" fill="currentColor" stroke="none"/>
+                            <path d="M9.5 14.5c.8 1 1.6 1.5 2.5 1.5s1.7-.5 2.5-1.5" stroke-linecap="round"/>
+                        </svg>
+                        <span>Enable Face ID / Windows Hello</span>
+                    </button>
+                </div>
+
+                <div class="ebulsa-modal-actions" style="margin-top:4px;">
+                    <button type="button" class="btn-secondary" id="eb-sec-skip-btn">Use 6-Digit MPIN Later</button>
+                    <button type="button" class="btn-primary" id="eb-sec-continue-btn">Continue to My E-Bulsa Wallet &rarr;</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(backdrop);
+
+        const statusEl = backdrop.querySelector('#eb-sec-bio-status');
+        const fpBtn = backdrop.querySelector('#eb-setup-fingerprint-btn');
+        const faceBtn = backdrop.querySelector('#eb-setup-faceid-btn');
+        const skipBtn = backdrop.querySelector('#eb-sec-skip-btn');
+        const contBtn = backdrop.querySelector('#eb-sec-continue-btn');
+
+        const setStatus = (msg, kind = 'info') => {
+            if (!statusEl) return;
+            statusEl.textContent = msg;
+            statusEl.className = `eb-sec-bio-status eb-sec-bio-status--${kind}`;
+        };
+
+        if (Bio) {
+            Bio.checkSupport().then((s) => {
+                if (s.supported && s.platformAvailable) {
+                    setStatus(s.reason, 'ready');
+                } else {
+                    setStatus(s.reason, 'warn');
+                }
+            });
+        } else {
+            setStatus('WebAuthn module unavailable. 6-digit MPIN protection is active.', 'warn');
+        }
+
+        async function runEnrollment(modality, triggerBtn) {
+            if (!Bio || !Store || !user) return;
+            fpBtn.disabled = true;
+            faceBtn.disabled = true;
+            setStatus(`Triggering device ${modality} prompt…`, 'info');
+            try {
+                const res = await Bio.registerBiometric({
+                    userId: user.id,
+                    userName: user.email || user.mobile,
+                    displayName: user.fullName || 'E-Bulsa User',
+                    modality
+                });
+                if (!res.ok) {
+                    setStatus(res.error || 'Biometric enrollment was not completed. Your 6-digit MPIN remains active.', 'warn');
+                    fpBtn.disabled = false;
+                    faceBtn.disabled = false;
+                    return;
+                }
+                await Store.saveBiometricEnrollment({ credentialId: res.credentialId, modality });
+                setStatus(`✓ ${modality} active! Credential ID: ${res.credentialId.slice(0, 14)}…`, 'success');
+                if (triggerBtn) triggerBtn.classList.add('is-enrolled');
+                if (skipBtn) skipBtn.style.display = 'none';
+                showToast(`${modality} enabled for E-Bulsa`);
+            } catch (err) {
+                setStatus(err?.message || 'Unable to register biometrics on this device.', 'warn');
+                fpBtn.disabled = false;
+                faceBtn.disabled = false;
+            }
+        }
+
+        if (fpBtn) fpBtn.addEventListener('click', () => runEnrollment('Fingerprint / Touch ID', fpBtn));
+        if (faceBtn) faceBtn.addEventListener('click', () => runEnrollment('Face ID / Windows Hello', faceBtn));
+
+        function finish() {
+            backdrop.classList.add('is-closing');
+            window.setTimeout(() => {
+                backdrop.remove();
+                if (typeof onComplete === 'function') onComplete();
+            }, 170);
+        }
+
+        if (skipBtn) skipBtn.addEventListener('click', finish);
+        if (contBtn) contBtn.addEventListener('click', finish);
     }
 
     /* Set / Change 4–6 Digit Transaction PIN Dialog (Account > Security) */
@@ -971,9 +1225,9 @@
         if (existing) existing.remove();
 
         const isEcom = featureKey === 'ecommerce';
-        const title = isEcom ? 'E-Commerce' : 'Coming Soon';
+        const title = isEcom ? 'E-Pliances Partner Store' : 'Coming Soon';
         const copy = isEcom
-            ? 'Shop partner merchants and pay directly using your E-Bulsa wallet balance, partner cards, or instant QR checkout.'
+            ? 'Shop authentic Philippine household & electrical appliances at E-Pliances using your live E-Bulsa Card balance and earn Starter, Plus, or Volt points (1 pt = ₱1.00).'
             : 'This E-Bulsa feature is currently under development.';
 
         const prevFocus = returnFocusEl || document.activeElement;
@@ -987,11 +1241,12 @@
                         <path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>
                     </svg>
                 </div>
-                <span class="eb-cs-pill">Coming Soon!</span>
+                <span class="eb-cs-pill">${isEcom ? 'Synced Live via Firebase' : 'Coming Soon!'}</span>
                 <h2 id="eb-cs-title" class="eb-cs-title">${escapeHTML(title)}</h2>
                 <p class="eb-cs-copy">${escapeHTML(copy)}</p>
-                <div class="eb-cs-actions">
-                    <button type="button" class="btn-primary" data-cs-close="1">Got it</button>
+                <div class="eb-cs-actions" style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                    ${isEcom ? `<a href="${getHomeUrl()}#epliances-rewards" class="btn-primary" data-cs-close="1">View E-Pliances Rewards</a>` : ''}
+                    <button type="button" class="${isEcom ? 'btn-secondary' : 'btn-primary'}" data-cs-close="1">${isEcom ? 'Close' : 'Got it'}</button>
                 </div>
             </div>
         `;
@@ -1102,8 +1357,14 @@
 
                     <h2 id="eb-lock-title" class="eb-lock-title">Temporarily locked</h2>
                     <p class="eb-lock-sub">${hasPin
-                        ? 'You were idle for 2 minutes. Enter your Transaction PIN to continue.'
-                        : 'You were idle for 2 minutes. Create a 4\u20136 digit PIN to unlock your wallet.'}</p>
+                        ? 'You were idle for 2 minutes. Unlock with Biometrics or your 6-digit MPIN.'
+                        : 'You were idle for 2 minutes. Create a 6-digit MPIN to unlock your wallet.'}</p>
+
+                    ${(user.biometricEnabled && global.EBulsaBiometrics) ? `
+                        <button type="button" class="btn-bio-verify" id="eb-lock-bio-btn" style="margin-bottom:10px;">
+                            <span>Unlock with Fingerprint / Face ID</span>
+                        </button>
+                    ` : ''}
 
                     <form class="eb-lock-form" id="eb-idle-lock-form" novalidate>
                         <div class="field">
@@ -1143,7 +1404,44 @@
             const eyeBtn = overlay.querySelector('#eb-lock-pin-eye');
             const errEl = overlay.querySelector('#eb-lock-err');
             const unlockBtn = overlay.querySelector('#eb-lock-unlock-btn');
+            const lockBioBtn = overlay.querySelector('#eb-lock-bio-btn');
             const logoutBtn = overlay.querySelector('#eb-lock-logout-btn');
+
+            function completeIdleUnlock() {
+                try {
+                    localStorage.removeItem(IDLE_LOCK_KEY);
+                    localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+                } catch (_) { /* ignore */ }
+                if (typeof overlay.animate === 'function') {
+                    try {
+                        const fade = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'both' });
+                        fade.finished.then(() => overlay.remove()).catch(() => overlay.remove());
+                    } catch (_) { overlay.remove(); }
+                } else {
+                    overlay.remove();
+                }
+                scheduleIdleTimer();
+                showToast(`Welcome back, ${user.firstName || 'User'}`);
+            }
+
+            if (lockBioBtn && global.EBulsaBiometrics) {
+                lockBioBtn.addEventListener('click', async () => {
+                    lockBioBtn.disabled = true;
+                    const res = await global.EBulsaBiometrics.verifyBiometric({
+                        userId: user.id,
+                        credentialId: user.biometricCredentialId
+                    });
+                    if (res.ok) {
+                        completeIdleUnlock();
+                    } else {
+                        if (errEl) {
+                            errEl.textContent = res.error || 'Biometric unlock cancelled. Use your MPIN below.';
+                            errEl.classList.add('is-visible');
+                        }
+                        lockBioBtn.disabled = false;
+                    }
+                });
+            }
 
             if (pinInput) {
                 pinInput.focus();
@@ -1458,6 +1756,8 @@
         escapeHTML,
         openAmountDialog,
         openReviewDialog,
+        openTransferReceiptDialog,
+        openSecurityHardeningModal,
         openPinSetupDialog,
         getAuthPageUrl,
         getHomeUrl,

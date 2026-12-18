@@ -281,6 +281,128 @@
     color: #FFFFFF;
 }
 
+/* Live QR Promo Actions & E-Pliances Rewards Card */
+.promo-banner--qr .promo-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.epliances-rewards-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border: 1px solid rgba(255, 216, 0, 0.34);
+    background: linear-gradient(155deg, rgba(15, 23, 42, 0.88) 0%, rgba(10, 28, 66, 0.84) 60%, rgba(33, 177, 255, 0.14) 100%);
+}
+
+.rewards-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.rewards-tier-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.rewards-rate-copy {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+}
+
+.rewards-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.rewards-metric-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 13px 15px;
+    border-radius: 14px;
+    background: rgba(2, 10, 34, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.rewards-metric-box small {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.rewards-metric-box strong {
+    font-family: var(--font-display);
+    font-size: 1.32rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+}
+
+.rewards-cash-eq {
+    font-size: 0.75rem;
+    color: #CBD5E1;
+}
+
+.rewards-progress-wrap {
+    width: 100%;
+}
+
+.rewards-progress-track {
+    width: 100%;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+
+.rewards-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, var(--ebulsa-cyan, #21B1FF) 0%, var(--ebulsa-yellow, #FFD800) 100%);
+    transition: width 0.35s var(--ease);
+}
+
+.rewards-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.rewards-min-note {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+.qa-recipient-status {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    min-height: 18px;
+}
+
+.qa-recipient-status.is-verified {
+    color: #4ADE80;
+}
+
+.qa-recipient-status.is-error {
+    color: #FF85B8;
+}
+
 /* 3 Sub-Color Pocket Cards (Cyan, Yellow, Magenta) */
 .secondary-cards-grid {
     display: grid;
@@ -349,9 +471,10 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .secondary-cards-grid {
+    .secondary-cards-grid,
+    .rewards-metrics-grid {
         grid-template-columns: 1fr;
-        gap: 16px;
+        gap: 14px;
     }
 }
 

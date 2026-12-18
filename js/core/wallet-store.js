@@ -72,22 +72,75 @@
         window.dispatchEvent(new CustomEvent('ebulsa:statechange'));
     }
 
-    function createFreshZeroWallet({ firstName, lastName, mobile, email, passwordHash, pinHash }) {
+    function maskPersonName(firstName, lastName) {
+        const maskWord = (w) => {
+            const clean = String(w || '').trim();
+            if (!clean) return '';
+            if (clean.length <= 1) return clean.toUpperCase() + '***';
+            return clean.charAt(0).toUpperCase() + '*'.repeat(Math.min(4, Math.max(2, clean.length - 1)));
+        };
+        const f = maskWord(firstName);
+        const l = maskWord(lastName);
+        return [f, l].filter(Boolean).join(' ') || 'E*** U***';
+    }
+
+    function maskPhone(phone11) {
+        const d = Sec.normalizePHMobile(phone11);
+        if (d.length !== 11) return phone11 || '';
+        return `${d.slice(0, 4)} \u2022\u2022\u2022 ${d.slice(-4)}`;
+    }
+
+    function computeLoyaltyTier(annualSpend) {
+        const s = Math.max(0, Number(annualSpend) || 0);
+        if (s >= 75000) return 'Volt';
+        if (s >= 25000) return 'Plus';
+        return 'Starter';
+    }
+
+    function createFreshZeroWallet({
+        id,
+        cloudUid,
+        firstName,
+        middleName = '',
+        lastName,
+        dateOfBirth = '',
+        age = 21,
+        mobile,
+        email,
+        passwordHash,
+        pinHash,
+        kycVerified = false,
+        kycIdType = '',
+        kycIdNumber = '',
+        kycSnapshot = '',
+        startingBalanceCentavos = 0,
+        startingPoints = 0
+    }) {
         const cleanFirst = Sec.sanitizeText(firstName || 'E-Bulsa', 50);
+        const cleanMiddle = Sec.sanitizeText(middleName || '', 50);
         const cleanLast = Sec.sanitizeText(lastName || '', 50);
-        const fullName = `${cleanFirst} ${cleanLast}`.trim();
+        const fullName = [cleanFirst, cleanMiddle, cleanLast].filter(Boolean).join(' ').trim();
         const slug = cleanFirst.toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';
         const normMobile = Sec.normalizePHMobile(mobile);
         const vLast4 = randomDigits(4);
+        const pMid1 = randomDigits(4);
+        const pMid2 = randomDigits(4);
         const pLast4 = randomDigits(4);
+        const ebulsaCardNumber = `5380${pMid1}${pMid2}${pLast4}`;
+        const uid = id || ('usr_' + Date.now() + '_' + randomHex(4));
+        const initBal = Money.ensureCentavos(startingBalanceCentavos);
 
         return {
             schemaVersion: Storage.SCHEMA_VERSION,
-            id: 'usr_' + Date.now() + '_' + randomHex(4),
+            id: uid,
+            cloudUid: cloudUid || uid,
             firstName: cleanFirst,
+            middleName: cleanMiddle,
             lastName: cleanLast,
             fullName,
-            cardholderName: fullName.toUpperCase(),
+            dateOfBirth: Sec.sanitizeText(dateOfBirth, 20),
+            age: Math.max(18, Math.trunc(Number(age) || 21)),
+            cardholderName: `${cleanFirst} ${cleanLast}`.trim().toUpperCase(),
             initials: computeInitials(cleanFirst, cleanLast),
             mobile: normMobile,
             email: Sec.sanitizeEmail(email),
@@ -96,14 +149,31 @@
             passwordHash,
             pinHash,
             pocketId: 'EB' + randomHex(17),
+            ebulsaCardNumber,
             otcCode: `${randomDigits(4)} \u00B7 ${randomDigits(4)} \u00B7 ${randomDigits(4)}`,
             createdAt: Date.now(),
 
+            // Shared E-Pliances Loyalty & KYC Schema
+            loyaltyTier: 'Starter',
+            annualSpend: 0,
+            availablePoints: Math.max(0, Math.floor(Number(startingPoints) || 0)),
+            pendingPoints: 0,
+            kycVerified: Boolean(kycVerified),
+            kycIdType: Sec.sanitizeText(kycIdType, 60),
+            kycIdNumber: Sec.sanitizeText(kycIdNumber, 40),
+            kycVerifiedAt: kycVerified ? new Date().toISOString() : null,
+            kycFaceVerified: Boolean(kycVerified),
+            kycFaceThumb: kycSnapshot || '',
+            biometricCredentialId: '',
+            biometricEnabled: false,
+            biometricModality: '',
+            orders: [],
+
             // Exact integer centavos (1 PHP = 100 centavos)
-            mainPocketCentavos: 0,
+            mainPocketCentavos: initBal,
             savePocketCentavos: 0,
             upcomingBillsCentavos: 0,
-            totalInCentavos: 0,
+            totalInCentavos: initBal,
             totalOutCentavos: 0,
 
             transactions: [],
@@ -143,7 +213,7 @@
                 },
                 physical: {
                     last4: pLast4,
-                    fullNumber: `5380  ${randomDigits(4)}  ${randomDigits(4)}  ${pLast4}`,
+                    fullNumber: `5380  ${pMid1}  ${pMid2}  ${pLast4}`,
                     expiry: '11/29',
                     cvv: randomDigits(3),
                     frozen: false,
@@ -163,7 +233,7 @@
             },
 
             security: {
-                passkeys: true,
+                passkeys: false,
                 singleDevice: true,
                 velocityShield: true,
                 dailyCapCentavos: 0
@@ -212,6 +282,206 @@
             (a.mobile && a.mobile === clean.replace(/\s+/g, '')) ||
             (a.handle && a.handle.toLowerCase() === lower)
         ) || null;
+    }
+
+    /**
+     * Full 4-Step Philippine E-Wallet KYC Account Registration
+     * Assigns unique 16-digit E-Bulsa Card, kycVerified: true, ₱5,000.00 testing balance,
+     * and 150 welcome E-Pliances points; syncs live to Firebase Auth + Firestore if configured.
+     */
+    async function registerKycAccount({
+        firstName,
+        middleName,
+        noMiddleName,
+        lastName,
+        dateOfBirth,
+        mobile,
+        email,
+        password,
+        confirmPassword,
+        mpin,
+        idType,
+        idNumber,
+        frontImageData,
+        faceSnapshot
+    }) {
+        const s1 = Validators.validateKycStep1({
+            firstName,
+            middleName,
+            noMiddleName,
+            lastName,
+            dateOfBirth,
+            mobile,
+            email,
+            password,
+            confirmPassword,
+            mpin
+        });
+        if (!s1.ok) return s1;
+
+        const s2 = Validators.validateKycStep2({ idType, idNumber, frontImageData });
+        if (!s2.ok) return s2;
+
+        const d1 = s1.data;
+        const d2 = s2.data;
+
+        const accounts = Storage.loadAccounts();
+        if (accounts.some((a) => a.email && a.email.toLowerCase() === d1.email)) {
+            return { ok: false, error: 'An account with this email already exists. Please log in.' };
+        }
+        if (d1.mobile && accounts.some((a) => a.mobile === d1.mobile)) {
+            return { ok: false, error: 'This Philippine mobile number is already registered. Please log in.' };
+        }
+
+        const [passwordHash, pinHash] = await Promise.all([
+            Sec.hashSecret(d1.password),
+            Sec.hashSecret(d1.pin)
+        ]);
+
+        const starterCentavos = 500000; // ₱5,000.00 KYC testing wallet balance
+        const starterPoints = 150;      // 150 E-Pliances Welcome Points (₱150.00 convertible)
+
+        const newUser = createFreshZeroWallet({
+            firstName: d1.firstName,
+            middleName: d1.middleName,
+            lastName: d1.lastName,
+            dateOfBirth: d1.dateOfBirth,
+            age: d1.age,
+            mobile: d1.mobile,
+            email: d1.email,
+            passwordHash,
+            pinHash,
+            kycVerified: true,
+            kycIdType: d2.idLabel,
+            kycIdNumber: d2.idNumber,
+            kycSnapshot: faceSnapshot || '',
+            startingBalanceCentavos: starterCentavos,
+            startingPoints: starterPoints
+        });
+
+        // Sync to shared Firebase Auth + Firestore if configured
+        const fb = global.EBulsaFirebase;
+        if (fb && fb.isConfigured()) {
+            const cloudRes = await fb.registerCloudAccount({
+                firstName: newUser.firstName,
+                middleName: newUser.middleName,
+                lastName: newUser.lastName,
+                dateOfBirth: newUser.dateOfBirth,
+                age: newUser.age,
+                phone: newUser.mobile,
+                email: newUser.email,
+                handle: newUser.handle,
+                password: d1.password,
+                pinHash,
+                ebulsaCardNumber: newUser.ebulsaCardNumber,
+                balance: Money.fromCentavos(starterCentavos),
+                availablePoints: starterPoints,
+                kycVerified: true,
+                kycIdType: d2.idLabel,
+                kycIdNumber: d2.idNumber
+            });
+            if (!cloudRes.ok && !cloudRes.skipped) {
+                return { ok: false, error: cloudRes.error || 'Could not register cloud E-Bulsa account.' };
+            }
+            if (cloudRes.uid) {
+                newUser.id = cloudRes.uid;
+                newUser.cloudUid = cloudRes.uid;
+            }
+        }
+
+        const stamp = formatNowStamp();
+        appendLedgerEntry(newUser, {
+            entryType: 'CREDIT',
+            title: 'KYC Starter Wallet Credit',
+            amountCentavos: starterCentavos,
+            principalCentavos: starterCentavos,
+            feeCentavos: 0,
+            direction: 'in',
+            statusLabel: 'Verified Credit',
+            method: 'E-Bulsa KYC Onboarding',
+            category: 'Cash In',
+            note: `Verified via ${d2.idLabel} + Live Face Scan`
+        });
+
+        pushAlert(
+            newUser,
+            `KYC Verified! Welcome, ${newUser.firstName}`,
+            `Card ••${newUser.cards.physical.last4} active · ₱5,000.00 testing balance & 150 E-Pliances pts credited · ${stamp.shortDate}`,
+            { category: 'security', route: 'home' }
+        );
+
+        accounts.push(newUser);
+        Storage.saveAccounts(accounts);
+        Storage.setActiveSessionId(newUser.id);
+        try {
+            localStorage.removeItem('ebulsa_session_locked');
+            localStorage.setItem('ebulsa_last_active_at', String(Date.now()));
+        } catch (_) { /* ignore */ }
+        emitChange();
+        return { ok: true, user: newUser };
+    }
+
+    async function loginWithBiometrics(userId) {
+        const accounts = Storage.loadAccounts();
+        const target = accounts.find((a) => a.id === userId || a.cloudUid === userId) || null;
+        if (!target) {
+            return { ok: false, error: 'Enrolled E-Bulsa account was not found on this device. Please log in with email/phone & MPIN.' };
+        }
+        pinFailCount = 0;
+        pinLockedUntil = 0;
+        Storage.setActiveSessionId(target.id);
+        try {
+            localStorage.removeItem('ebulsa_session_locked');
+            localStorage.setItem('ebulsa_last_active_at', String(Date.now()));
+        } catch (_) { /* ignore */ }
+        emitChange();
+        return { ok: true, user: target };
+    }
+
+    async function saveBiometricEnrollment({ credentialId, modality = 'Platform Biometrics' }) {
+        const res = mutateActiveUser((user) => {
+            user.biometricCredentialId = Sec.sanitizeText(credentialId, 240);
+            user.biometricEnabled = true;
+            user.biometricModality = Sec.sanitizeText(modality, 60);
+            user.security = Object.assign(user.security || {}, { passkeys: true });
+            const stamp = formatNowStamp();
+            pushAlert(user, `${modality} enabled`, `Hardware biometric verification active · ${stamp.shortDate}`, {
+                category: 'security',
+                route: 'account'
+            });
+            return {};
+        });
+        const fb = global.EBulsaFirebase;
+        if (res.ok && res.user && fb && fb.isConfigured()) {
+            await fb.patchUserProfile(res.user.cloudUid || res.user.id, {
+                biometricCredentialId: res.user.biometricCredentialId,
+                biometricEnabled: true,
+                biometricModality: res.user.biometricModality
+            });
+        }
+        return res;
+    }
+
+    async function disableBiometrics() {
+        const active = getActiveUser();
+        if (active && global.EBulsaBiometrics) {
+            global.EBulsaBiometrics.removeForUser(active.id);
+        }
+        const res = mutateActiveUser((user) => {
+            user.biometricCredentialId = '';
+            user.biometricEnabled = false;
+            user.biometricModality = '';
+            user.security = Object.assign(user.security || {}, { passkeys: false });
+            return {};
+        });
+        const fb = global.EBulsaFirebase;
+        if (res.ok && res.user && fb && fb.isConfigured()) {
+            await fb.patchUserProfile(res.user.cloudUid || res.user.id, {
+                biometricCredentialId: '',
+                biometricEnabled: false
+            });
+        }
+        return res;
     }
 
     async function registerAccount(payload) {
@@ -267,6 +537,78 @@
         if (pinLockedUntil > now) {
             const waitSec = Math.ceil((pinLockedUntil - now) / 1000);
             return { ok: false, error: `Too many incorrect PIN attempts. Try again in ${waitSec}s.` };
+        }
+
+        // If Firebase is configured, authenticate against shared cloud Auth first & hydrate local mirror
+        const fb = global.EBulsaFirebase;
+        if (fb && fb.isConfigured()) {
+            const cloudRes = await fb.signInCloud(check.data.identifier, check.data.password);
+            if (!cloudRes.ok && !cloudRes.skipped) {
+                return { ok: false, error: cloudRes.error || 'Invalid E-Bulsa credentials.' };
+            }
+            if (cloudRes.ok && cloudRes.uid) {
+                const accounts = Storage.loadAccounts();
+                const docData = cloudRes.userDoc || {};
+                let idx = accounts.findIndex((a) => a.id === cloudRes.uid || a.cloudUid === cloudRes.uid || (docData.email && a.email === docData.email));
+                const [passwordHash, pinHash] = await Promise.all([
+                    Sec.hashSecret(check.data.password),
+                    Sec.hashSecret(check.data.pin)
+                ]);
+                if (idx === -1) {
+                    const hydrated = createFreshZeroWallet({
+                        id: cloudRes.uid,
+                        cloudUid: cloudRes.uid,
+                        firstName: docData.firstName || 'E-Bulsa',
+                        middleName: docData.middleName || '',
+                        lastName: docData.lastName || 'User',
+                        dateOfBirth: docData.dateOfBirth || '',
+                        age: docData.age || 21,
+                        mobile: docData.phone || '',
+                        email: docData.email || check.data.identifier,
+                        passwordHash,
+                        pinHash: docData.mpinHash || pinHash,
+                        kycVerified: Boolean(docData.kycVerified),
+                        kycIdType: docData.kycIdType || '',
+                        kycIdNumber: docData.kycIdNumber || '',
+                        startingBalanceCentavos: Money.toCentavos(docData.balance || 0),
+                        startingPoints: docData.availablePoints || 0
+                    });
+                    hydrated.loyaltyTier = docData.loyaltyTier || 'Starter';
+                    hydrated.annualSpend = Number(docData.annualSpend) || 0;
+                    hydrated.pendingPoints = Number(docData.pendingPoints) || 0;
+                    if (docData.ebulsaCardNumber) hydrated.ebulsaCardNumber = docData.ebulsaCardNumber;
+                    accounts.push(hydrated);
+                    idx = accounts.length - 1;
+                } else {
+                    accounts[idx].id = cloudRes.uid;
+                    accounts[idx].cloudUid = cloudRes.uid;
+                    if (docData.balance !== undefined) {
+                        accounts[idx].mainPocketCentavos = Money.toCentavos(docData.balance);
+                    }
+                    if (docData.availablePoints !== undefined) accounts[idx].availablePoints = Math.max(0, Math.floor(Number(docData.availablePoints) || 0));
+                    if (docData.pendingPoints !== undefined) accounts[idx].pendingPoints = Math.max(0, Math.floor(Number(docData.pendingPoints) || 0));
+                    if (docData.loyaltyTier) accounts[idx].loyaltyTier = docData.loyaltyTier;
+                    if (docData.kycVerified !== undefined) accounts[idx].kycVerified = Boolean(docData.kycVerified);
+                }
+
+                // Verify MPIN against saved mpinHash if present
+                const targetPinHash = docData.mpinHash || accounts[idx].pinHash;
+                if (targetPinHash && targetPinHash.hash) {
+                    const pinOk = await Sec.verifySecret(check.data.pin, targetPinHash);
+                    if (!pinOk) {
+                        return { ok: false, error: 'Incorrect 6-digit MPIN.' };
+                    }
+                }
+
+                Storage.saveAccounts(accounts);
+                Storage.setActiveSessionId(accounts[idx].id);
+                try {
+                    localStorage.removeItem('ebulsa_session_locked');
+                    localStorage.setItem('ebulsa_last_active_at', String(Date.now()));
+                } catch (_) { /* ignore */ }
+                emitChange();
+                return { ok: true, user: accounts[idx] };
+            }
         }
 
         const accounts = Storage.loadAccounts();
@@ -434,6 +776,10 @@
 
     function logout() {
         Storage.clearSession();
+        const fb = global.EBulsaFirebase;
+        if (fb && fb.isConfigured() && typeof fb.signOutCloud === 'function') {
+            fb.signOutCloud().catch(() => {});
+        }
         try {
             localStorage.removeItem('ebulsa_session_locked');
             localStorage.removeItem('ebulsa_last_active_at');
@@ -1139,6 +1485,456 @@
         });
     }
 
+    /* ==================== CROSS-DEVICE RECIPIENT LOOKUP & ATOMIC P2P TRANSFER ==================== */
+    const DEMO_DIRECTORY = [
+        { uid: 'demo_maya', firstName: 'Maya', lastName: 'Rivera', phone: '09178904421', handle: '@maya.ebulsa', kycVerified: true },
+        { uid: 'demo_jordan', firstName: 'Jordan', lastName: 'Lee', phone: '09184129083', handle: '@jordan.ebulsa', kycVerified: true },
+        { uid: 'demo_sam', firstName: 'Sam', lastName: 'Kim', phone: '09953041172', handle: '@sam.ebulsa', kycVerified: true }
+    ];
+
+    async function lookupRecipientAsync(rawQuery) {
+        const clean = Sec.sanitizeText(rawQuery, 120);
+        if (!clean) return { ok: false, error: 'Enter a recipient mobile number or @handle.' };
+        const active = getActiveUser();
+        const activeUid = active ? (active.cloudUid || active.id) : '';
+        const activePhone = active ? Sec.normalizePHMobile(active.mobile) : '';
+        const activeHandle = active ? String(active.handle || '').toLowerCase() : '';
+
+        // 1. Live Firestore lookup when Firebase is configured
+        const fb = global.EBulsaFirebase;
+        if (fb && fb.isConfigured()) {
+            const cloudRes = await fb.lookupRecipient(clean, activeUid);
+            if (!cloudRes.skipped) return cloudRes;
+        }
+
+        // 2. Local multi-account directory lookup (supports real registered 2nd accounts in same browser/tabs!)
+        const accounts = Storage.loadAccounts();
+        const lower = clean.toLowerCase();
+        const normMob = Sec.normalizePHMobile(clean);
+        const uidLookup = clean.startsWith('uid:') ? clean.slice(4).trim() : '';
+
+        const matchedLocal = accounts.find((a) => {
+            if (uidLookup && (a.id === uidLookup || a.cloudUid === uidLookup)) return true;
+            if (normMob.length === 11 && a.mobile === normMob) return true;
+            if (a.handle && a.handle.toLowerCase() === lower) return true;
+            if (a.handle && a.handle.toLowerCase() === `@${lower}`) return true;
+            if (a.email && a.email.toLowerCase() === lower) return true;
+            return false;
+        });
+
+        if (matchedLocal) {
+            if (active && (matchedLocal.id === active.id || (activePhone && matchedLocal.mobile === activePhone))) {
+                return { ok: false, error: 'Self-transfers are not allowed. Choose another E-Bulsa recipient.' };
+            }
+            return {
+                ok: true,
+                recipient: {
+                    uid: matchedLocal.cloudUid || matchedLocal.id,
+                    localAccountId: matchedLocal.id,
+                    maskedName: maskPersonName(matchedLocal.firstName, matchedLocal.lastName),
+                    firstName: matchedLocal.firstName,
+                    lastName: matchedLocal.lastName,
+                    handle: matchedLocal.handle,
+                    phone: matchedLocal.mobile,
+                    phoneMasked: maskPhone(matchedLocal.mobile),
+                    kycVerified: Boolean(matchedLocal.kycVerified),
+                    source: 'local_account'
+                }
+            };
+        }
+
+        // Self-check by phone/handle before checking demo directory
+        if ((normMob.length === 11 && normMob === activePhone) || (activeHandle && (lower === activeHandle || `@${lower}` === activeHandle))) {
+            return { ok: false, error: 'Self-transfers are not allowed. Choose another E-Bulsa recipient.' };
+        }
+
+        // 3. Built-in demo directory fallback (for instant single-device testing when Firebase keys unset)
+        const demoMatch = DEMO_DIRECTORY.find((d) =>
+            (uidLookup && d.uid === uidLookup) ||
+            (normMob.length === 11 && d.phone === normMob) ||
+            d.handle.toLowerCase() === lower ||
+            d.handle.toLowerCase() === `@${lower}`
+        );
+        if (demoMatch) {
+            return {
+                ok: true,
+                recipient: {
+                    uid: demoMatch.uid,
+                    maskedName: maskPersonName(demoMatch.firstName, demoMatch.lastName),
+                    firstName: demoMatch.firstName,
+                    lastName: demoMatch.lastName,
+                    handle: demoMatch.handle,
+                    phone: demoMatch.phone,
+                    phoneMasked: maskPhone(demoMatch.phone),
+                    kycVerified: true,
+                    source: 'demo_directory'
+                }
+            };
+        }
+
+        return { ok: false, error: 'No registered E-Bulsa account found for that number or handle.' };
+    }
+
+    async function sendMoneyAtomic({ recipientUid, recipient, amountCentavos, rail = 'express', note = '' }) {
+        const sender = getActiveUser();
+        if (!sender) return { ok: false, error: 'Please log in to your E-Bulsa account.' };
+
+        const cents = Money.ensureCentavos(amountCentavos);
+        const check = Validators.validateTransfer(sender, {
+            recipient: recipient || recipientUid,
+            amountCentavos: cents,
+            rail,
+            note
+        });
+        if (!check.ok) return check;
+        const d = check.data;
+
+        // Resolve verified recipient (prevent self-transfer)
+        let resolvedRec = null;
+        if (recipientUid) {
+            const lookup = await lookupRecipientAsync(`uid:${recipientUid}`);
+            if (lookup.ok) resolvedRec = lookup.recipient;
+        }
+        if (!resolvedRec && d.recipient) {
+            const lookup = await lookupRecipientAsync(d.recipient);
+            if (!lookup.ok && lookup.error && lookup.error.toLowerCase().includes('self-transfer')) {
+                return lookup;
+            }
+            if (lookup.ok) resolvedRec = lookup.recipient;
+        }
+
+        const fb = global.EBulsaFirebase;
+        if (fb && fb.isConfigured() && resolvedRec && resolvedRec.source === 'firestore') {
+            const cloudRes = await fb.transferFunds({
+                senderUid: sender.cloudUid || sender.id,
+                receiverUid: resolvedRec.uid,
+                amountPhp: Money.fromCentavos(d.amountCentavos),
+                feePhp: Money.fromCentavos(d.feeCentavos),
+                rail: d.railLabel,
+                note: d.note
+            });
+            if (!cloudRes.ok) return cloudRes;
+
+            // Mirror immediately into local state while onSnapshot confirms
+            const localMirror = mutateActiveUser((user) => {
+                user.mainPocketCentavos = Money.toCentavos(cloudRes.nextSenderBal);
+                user.totalOutCentavos = Money.add(user.totalOutCentavos, d.totalCentavos);
+                const stamp = formatNowStamp();
+                const tx = appendLedgerEntry(user, {
+                    entryType: 'DEBIT',
+                    title: resolvedRec.maskedName,
+                    amountCentavos: d.totalCentavos,
+                    principalCentavos: d.amountCentavos,
+                    feeCentavos: d.feeCentavos,
+                    direction: 'out',
+                    statusLabel: 'Sent (Cloud Synced)',
+                    method: d.railLabel,
+                    category: 'Transfers',
+                    note: d.note || `Transfer to ${resolvedRec.maskedName} (${resolvedRec.phoneMasked})`
+                });
+                pushAlert(user, `Sent ${Money.formatCentavos(d.totalCentavos)}`, `${resolvedRec.maskedName} · ${stamp.shortDate}`, {
+                    category: 'out',
+                    route: 'activity'
+                });
+                return { tx };
+            });
+
+            return {
+                ok: true,
+                cloudSynced: true,
+                receipt: {
+                    reference: cloudRes.reference,
+                    txId: cloudRes.txId,
+                    dateFull: formatNowStamp().fullDate,
+                    recipientMasked: cloudRes.receiverMasked,
+                    recipientHandle: cloudRes.receiverHandle,
+                    recipientPhoneMasked: cloudRes.receiverPhoneMasked,
+                    railLabel: d.railLabel,
+                    amountCentavos: d.amountCentavos,
+                    feeCentavos: d.feeCentavos,
+                    totalCentavos: d.totalCentavos,
+                    note: d.note,
+                    balanceAfterCentavos: Money.toCentavos(cloudRes.nextSenderBal)
+                },
+                tx: localMirror.tx
+            };
+        }
+
+        // Local Multi-Account Atomic Transfer (debits sender AND credits receiver if registered locally!)
+        const accounts = Storage.loadAccounts();
+        const sIdx = accounts.findIndex((a) => a.id === sender.id);
+        if (sIdx === -1) return { ok: false, error: 'Active session expired. Please log in again.' };
+        const liveSender = accounts[sIdx];
+
+        const recheck = Validators.validateTransfer(liveSender, {
+            recipient: d.recipient,
+            amountCentavos: d.amountCentavos,
+            rail: d.rail,
+            note: d.note
+        });
+        if (!recheck.ok) return recheck;
+
+        const rIdx = resolvedRec && resolvedRec.localAccountId
+            ? accounts.findIndex((a) => a.id === resolvedRec.localAccountId)
+            : -1;
+        if (rIdx === sIdx) {
+            return { ok: false, error: 'Self-transfers are not allowed. Choose another E-Bulsa recipient.' };
+        }
+
+        const stamp = formatNowStamp();
+        const displayName = resolvedRec ? resolvedRec.maskedName : d.recipient;
+        const recHandle = resolvedRec ? resolvedRec.handle : '';
+        const recPhoneMasked = resolvedRec ? resolvedRec.phoneMasked : '';
+
+        liveSender.mainPocketCentavos = Money.sub(liveSender.mainPocketCentavos, d.totalCentavos);
+        liveSender.totalOutCentavos = Money.add(liveSender.totalOutCentavos, d.totalCentavos);
+
+        const senderTx = appendLedgerEntry(liveSender, {
+            entryType: 'DEBIT',
+            title: displayName,
+            amountCentavos: d.totalCentavos,
+            principalCentavos: d.amountCentavos,
+            feeCentavos: d.feeCentavos,
+            direction: 'out',
+            statusLabel: 'Sent',
+            method: d.railLabel,
+            category: 'Transfers',
+            note: d.note || `Transfer to ${displayName}`
+        });
+
+        pushAlert(liveSender, `Sent ${Money.formatCentavos(d.totalCentavos)}`, `${displayName} · ${stamp.shortDate}`, {
+            category: 'out',
+            route: 'activity'
+        });
+
+        // Update recent contacts
+        liveSender.contacts = liveSender.contacts || [];
+        const existingContact = liveSender.contacts.find((c) =>
+            (recHandle && c.handle.toLowerCase() === recHandle.toLowerCase()) ||
+            (resolvedRec && resolvedRec.phone && Sec.normalizePHMobile(c.mobile) === resolvedRec.phone)
+        );
+        if (existingContact) {
+            existingContact.lastSentCentavos = d.amountCentavos;
+        } else if (resolvedRec) {
+            liveSender.contacts.unshift({
+                name: resolvedRec.maskedName,
+                mobile: Sec.formatPHMobileDisplay(resolvedRec.phone),
+                handle: resolvedRec.handle,
+                lastSentCentavos: d.amountCentavos
+            });
+            if (liveSender.contacts.length > 5) liveSender.contacts.length = 5;
+        }
+
+        // Atomically credit local receiver account too (live cross-tab sync via localStorage event!)
+        if (rIdx !== -1) {
+            const liveReceiver = accounts[rIdx];
+            liveReceiver.mainPocketCentavos = Money.add(liveReceiver.mainPocketCentavos, d.amountCentavos);
+            liveReceiver.totalInCentavos = Money.add(liveReceiver.totalInCentavos, d.amountCentavos);
+            const senderMasked = maskPersonName(liveSender.firstName, liveSender.lastName);
+            appendLedgerEntry(liveReceiver, {
+                entryType: 'CREDIT',
+                title: `From ${senderMasked}`,
+                amountCentavos: d.amountCentavos,
+                principalCentavos: d.amountCentavos,
+                feeCentavos: 0,
+                direction: 'in',
+                statusLabel: 'Received',
+                method: d.railLabel,
+                category: 'Transfers',
+                note: d.note || `Received from ${senderMasked}`
+            });
+            pushAlert(liveReceiver, `+${Money.formatCentavos(d.amountCentavos)} received`, `From ${senderMasked} · ${stamp.shortDate}`, {
+                category: 'in',
+                route: 'activity'
+            });
+            accounts[rIdx] = liveReceiver;
+        }
+
+        accounts[sIdx] = liveSender;
+        Storage.saveAccounts(accounts);
+        emitChange();
+
+        return {
+            ok: true,
+            cloudSynced: false,
+            receipt: {
+                reference: senderTx.reference,
+                txId: senderTx.id,
+                dateFull: senderTx.dateFull,
+                recipientMasked: displayName,
+                recipientHandle: recHandle,
+                recipientPhoneMasked: recPhoneMasked,
+                railLabel: d.railLabel,
+                amountCentavos: d.amountCentavos,
+                feeCentavos: d.feeCentavos,
+                totalCentavos: d.totalCentavos,
+                note: d.note,
+                balanceAfterCentavos: liveSender.mainPocketCentavos
+            },
+            tx: senderTx
+        };
+    }
+
+    /* ==================== E-PLIANCES REWARDS: 1:1 POINTS -> E-BULSA CASH ==================== */
+    async function convertPointsToCashAtomic(pointsToConvert) {
+        const active = getActiveUser();
+        if (!active) return { ok: false, error: 'Please log in to convert E-Pliances points.' };
+
+        const pts = Math.floor(Number(pointsToConvert) || 0);
+        if (pts < 100) {
+            return { ok: false, error: 'Minimum conversion is 100 E-Pliances points (₱100.00).' };
+        }
+        const avail = Math.max(0, Math.floor(Number(active.availablePoints) || 0));
+        if (pts > avail) {
+            return { ok: false, error: `You only have ${avail.toLocaleString('en-PH')} available points.` };
+        }
+
+        const fb = global.EBulsaFirebase;
+        if (fb && fb.isConfigured()) {
+            const cloudRes = await fb.convertPointsToCash({
+                uid: active.cloudUid || active.id,
+                points: pts
+            });
+            if (!cloudRes.ok && !cloudRes.skipped) return cloudRes;
+        }
+
+        const addCentavos = Money.toCentavos(pts);
+        return mutateActiveUser((user) => {
+            const curPts = Math.max(0, Math.floor(Number(user.availablePoints) || 0));
+            if (pts > curPts) {
+                return { ok: false, error: `Insufficient points (${curPts} available).` };
+            }
+            user.availablePoints = curPts - pts;
+            user.mainPocketCentavos = Money.add(user.mainPocketCentavos, addCentavos);
+            user.totalInCentavos = Money.add(user.totalInCentavos, addCentavos);
+            const stamp = formatNowStamp();
+            const tx = appendLedgerEntry(user, {
+                entryType: 'CREDIT',
+                title: 'E-Pliances Points to Cash (1:1)',
+                amountCentavos: addCentavos,
+                principalCentavos: addCentavos,
+                feeCentavos: 0,
+                direction: 'in',
+                statusLabel: 'Points Converted',
+                method: `E-Pliances Rewards · ${user.loyaltyTier || 'Starter'}`,
+                category: 'Cash In',
+                note: `Converted ${pts.toLocaleString('en-PH')} pts → ${Money.formatCentavos(addCentavos, 2)}`
+            });
+            pushAlert(
+                user,
+                `+${Money.formatCentavos(addCentavos)} from E-Pliances Points`,
+                `${pts.toLocaleString('en-PH')} pts converted 1:1 · ${stamp.shortDate}`,
+                { category: 'in', route: 'home' }
+            );
+            return { tx, convertedPoints: pts, addedCentavos: addCentavos };
+        });
+    }
+
+    async function completeKycForActiveUser({ idType, idNumber, frontImageData, faceSnapshot }) {
+        const s2 = Validators.validateKycStep2({ idType, idNumber, frontImageData });
+        if (!s2.ok) return s2;
+        const d2 = s2.data;
+        const res = mutateActiveUser((user) => {
+            user.kycVerified = true;
+            user.kycIdType = d2.idLabel;
+            user.kycIdNumber = d2.idNumber;
+            user.kycVerifiedAt = new Date().toISOString();
+            user.kycFaceVerified = true;
+            if (faceSnapshot) user.kycFaceThumb = faceSnapshot;
+            const stamp = formatNowStamp();
+            pushAlert(user, 'KYC Identity Verified', `${d2.idLabel} + Live Face Scan approved · ${stamp.shortDate}`, {
+                category: 'security',
+                route: 'account'
+            });
+            return {};
+        });
+        const fb = global.EBulsaFirebase;
+        if (res.ok && res.user && fb && fb.isConfigured()) {
+            await fb.patchUserProfile(res.user.cloudUid || res.user.id, {
+                kycVerified: true,
+                kycIdType: d2.idLabel,
+                kycIdNumber: d2.idNumber
+            });
+        }
+        return res;
+    }
+
+    function isCloudSyncActive() {
+        return Boolean(global.EBulsaFirebase && global.EBulsaFirebase.isConfigured());
+    }
+
+    // Real-time Firestore onSnapshot hydrator: instantly updates balance, points, tier, & transactions across devices!
+    function hydrateFromCloudSync(detail) {
+        if (!detail || !detail.configured || !detail.uid || !detail.user) return;
+        const accounts = Storage.loadAccounts();
+        const idx = accounts.findIndex((a) => a.id === detail.uid || a.cloudUid === detail.uid);
+        if (idx === -1) return;
+
+        const u = accounts[idx];
+        const c = detail.user;
+        u.mainPocketCentavos = Money.toCentavos(c.balance || 0);
+        u.annualSpend = Math.max(0, Number(c.annualSpend) || 0);
+        u.loyaltyTier = c.loyaltyTier || computeLoyaltyTier(u.annualSpend);
+        u.availablePoints = Math.max(0, Math.floor(Number(c.availablePoints) || 0));
+        u.pendingPoints = Math.max(0, Math.floor(Number(c.pendingPoints) || 0));
+        if (c.kycVerified !== undefined) u.kycVerified = Boolean(c.kycVerified);
+        if (c.ebulsaCardNumber) u.ebulsaCardNumber = c.ebulsaCardNumber;
+        if (c.biometricCredentialId) u.biometricCredentialId = c.biometricCredentialId;
+        if (c.biometricEnabled !== undefined) u.biometricEnabled = Boolean(c.biometricEnabled);
+        if (Array.isArray(detail.orders)) u.orders = detail.orders;
+
+        // Merge cloud transactions (P2P transfers, E-Pliances purchases, points conversions)
+        if (Array.isArray(detail.transactions) && detail.transactions.length) {
+            const existingById = new Map((u.transactions || []).map((t) => [t.id, t]));
+            detail.transactions.forEach((ct) => {
+                if (existingById.has(ct.id)) return;
+                const isIncoming = ct.receiverUid === detail.uid && ct.senderUid !== detail.uid;
+                const amtCents = Money.toCentavos(ct.amount || 0);
+                const feeCents = Money.toCentavos(ct.fee || 0);
+                const createdMs = ct.createdAt && typeof ct.createdAt.toMillis === 'function'
+                    ? ct.createdAt.toMillis()
+                    : (Date.parse(ct.createdAt) || Date.now());
+                const dt = new Date(createdMs);
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const shortDate = `${months[dt.getMonth()]} ${String(dt.getDate()).padStart(2, '0')}`;
+                const title = ct.type === 'TRANSFER'
+                    ? (isIncoming ? `From ${ct.senderName || 'E-Bulsa User'}` : (ct.receiverMasked || ct.receiverName || 'E-Bulsa Transfer'))
+                    : (ct.merchantName || ct.type || 'E-Bulsa Activity');
+
+                u.transactions.unshift({
+                    id: ct.id,
+                    seq: (u.transactions.length || 0) + 1,
+                    entryType: isIncoming ? 'CREDIT' : 'DEBIT',
+                    reversesRef: '',
+                    title,
+                    subtitle: `${shortDate} · ${ct.rail || ct.type || 'Cloud Sync'}`,
+                    amountCentavos: isIncoming ? amtCents : Money.add(amtCents, feeCents),
+                    principalCentavos: amtCents,
+                    feeCentavos: isIncoming ? 0 : feeCents,
+                    direction: isIncoming ? 'in' : 'out',
+                    statusLabel: ct.status || (isIncoming ? 'Received' : 'Completed'),
+                    dateFull: dt.toLocaleString('en-PH', { month: 'short', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
+                    monthLabel: `${months[dt.getMonth()]} ${dt.getFullYear()}`,
+                    createdAtIso: dt.toISOString(),
+                    reference: ct.reference || ct.id,
+                    method: ct.rail || (ct.type === 'PURCHASE' ? 'E-Pliances Checkout' : 'E-Bulsa Cloud'),
+                    category: ct.type === 'PURCHASE' ? 'Shopping' : (ct.type === 'POINTS_CONVERSION' ? 'Cash In' : 'Transfers'),
+                    note: ct.note || '',
+                    balanceAfterCentavos: u.mainPocketCentavos,
+                    immutable: true
+                });
+            });
+            u.totalInCentavos = Money.sumCentavos(u.transactions.filter((t) => t.direction === 'in'), (t) => t.amountCentavos);
+            u.totalOutCentavos = Money.sumCentavos(u.transactions.filter((t) => t.direction === 'out'), (t) => t.amountCentavos);
+        }
+
+        accounts[idx] = u;
+        Storage.saveAccounts(accounts);
+        emitChange();
+    }
+
+    window.addEventListener('ebulsa:cloud-sync', (e) => hydrateFromCloudSync(e.detail));
+
     Storage.subscribeCrossTab(emitChange);
 
     global.EBulsaStore = Object.freeze({
@@ -1151,12 +1947,22 @@
         // Security delegates
         normalizePHMobile: Sec.normalizePHMobile,
         formatPHMobileDisplay: Sec.formatPHMobileDisplay,
+        maskPersonName,
+        maskPhone,
+        computeLoyaltyTier,
+        // Cloud & Biometrics
+        isCloudSyncActive,
+        loginWithBiometrics,
+        saveBiometricEnrollment,
+        disableBiometrics,
         // Account & auth
         loadAccounts: Storage.loadAccounts,
         findAccountByIdentifier,
         findAccountByMobile: findAccountByIdentifier,
         getActiveUser,
         registerAccount,
+        registerKycAccount,
+        completeKycForActiveUser,
         loginAccount,
         loginWithMpin: loginAccount,
         resetPassword,
@@ -1166,8 +1972,11 @@
         verifyTransactionPin,
         logout,
         terminateAccount,
-        // Ledger & transactions
+        // Ledger, P2P Transfers & E-Pliances Rewards
         getTransactionAuditMeta,
+        lookupRecipientAsync,
+        sendMoneyAtomic,
+        convertPointsToCashAtomic,
         cashIn,
         withdrawToBank,
         sendMoney,

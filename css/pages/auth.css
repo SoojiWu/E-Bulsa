@@ -1,27 +1,28 @@
 /* ==========================================================================
-   Page: Standard Login & Sign Up (pages/auth.html)
-   • Fits cleanly within 100dvh with zero vertical scrolling on desktop/laptops
+   Page: Login, Quick Biometrics & 5-Stage Zero-Scroll PH KYC Wizard (pages/auth.html)
+   • Compact single-screen layout — zero scrolling across all 5 registration stages
+   • Exact percentage segmented tab glider (zero misalignment at any viewport width)
+   • Signature E-Bulsa accents: #FFD800 yellow, #21B1FF cyan, #FF218C magenta, #0F172A navy text
    ========================================================================== */
 
 html:has(.auth-shell),
 body:has(.auth-shell) {
-    height: 100dvh;
-    overflow: hidden;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 .app-shell.auth-shell {
     grid-template-columns: minmax(0, 1fr) !important;
-    height: 100dvh;
     min-height: 100dvh;
-    overflow: hidden;
 }
 
 .auth-center-wrap {
     position: relative;
     z-index: 1;
-    height: 100dvh;
+    min-height: 100dvh;
     width: 100%;
-    padding: 16px 20px;
+    padding: 14px 16px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -29,11 +30,11 @@ body:has(.auth-shell) {
 
 .auth-card {
     width: 100%;
-    max-width: 460px;
-    padding: 22px 26px 20px;
+    max-width: 500px;
+    padding: 20px 24px 20px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 13px;
 }
 
 .auth-header {
@@ -45,9 +46,35 @@ body:has(.auth-shell) {
 }
 
 .auth-logo {
-    height: 34px;
+    height: 32px;
     width: auto;
-    margin-bottom: 2px;
+    margin-bottom: 1px;
+}
+
+.auth-cloud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(33, 177, 255, 0.14);
+    border: 1px solid rgba(33, 177, 255, 0.38);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #BAE6FD;
+}
+
+.auth-cloud-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ebulsa-yellow);
+    box-shadow: 0 0 8px rgba(255, 216, 0, 0.7);
+}
+
+.auth-cloud-pill.is-live .auth-cloud-dot {
+    background: #4ADE80;
+    box-shadow: 0 0 8px rgba(74, 222, 128, 0.8);
 }
 
 .auth-header h1 {
@@ -56,34 +83,69 @@ body:has(.auth-shell) {
     font-weight: 800;
     letter-spacing: -0.025em;
     color: #FFFFFF;
+    margin-top: 2px;
 }
 
 .auth-header p {
-    font-size: 0.81rem;
-    color: rgba(218, 236, 255, 0.86);
+    font-size: 0.8rem;
+    color: rgba(218, 236, 255, 0.84);
 }
 
-.auth-card .tabs-bar {
+/* ==================== PIXEL-PERFECT SEGMENTED TAB BAR ==================== */
+.auth-card .auth-seg-bar {
+    position: relative;
     width: 100%;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 4px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+}
+
+.auth-seg-glider {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc(50% - 4px);
+    border-radius: var(--radius-pill);
+    background: linear-gradient(135deg, rgba(33, 177, 255, 0.30) 0%, rgba(13, 98, 242, 0.56) 100%);
+    border: 1px solid rgba(124, 244, 255, 0.45);
+    box-shadow: 0 6px 18px rgba(13, 98, 242, 0.28);
+    transform: translate3d(0, 0, 0);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.auth-seg-bar.is-signup-active .auth-seg-glider {
+    transform: translate3d(100%, 0, 0);
 }
 
 .auth-card button.tab-label {
+    position: relative;
+    z-index: 1;
+    width: 100%;
     background: transparent;
     border: none;
     appearance: none;
     -webkit-appearance: none;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    padding: 7px 12px;
+    padding: 8px 10px;
     font-size: 0.84rem;
+    font-weight: 700;
+    color: rgba(212, 232, 255, 0.78);
+    cursor: pointer;
+    transition: color 180ms var(--ease);
 }
 
 .auth-card button.tab-label.is-active {
     color: #FFFFFF;
 }
 
+/* ==================== FORM CONTAINERS ==================== */
 .auth-form {
     display: none;
     flex-direction: column;
@@ -99,25 +161,95 @@ body:has(.auth-shell) {
 }
 
 .auth-card .field label {
-    font-size: 0.77rem;
+    font-size: 0.75rem;
+}
+
+.field-label-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.kyc-inline-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    color: #7CF4FF !important;
+    cursor: pointer;
+}
+
+.kyc-inline-check input {
+    accent-color: #21B1FF;
+    width: 14px;
+    height: 14px;
+}
+
+.kyc-age-pill,
+.kyc-mobile-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.10);
+    color: #E2E8F0;
+    font-size: 0.68rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.kyc-age-pill.is-valid,
+.kyc-mobile-pill.is-valid {
+    background: var(--ebulsa-yellow);
+    color: #0F172A;
+}
+
+.kyc-age-pill.is-underage,
+.kyc-mobile-pill.is-invalid {
+    background: var(--ebulsa-magenta);
+    color: #FFFFFF;
+}
+
+.kyc-pw-strength {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: rgba(202, 228, 255, 0.78);
+}
+
+.kyc-pw-strength.is-strong {
+    color: #4ADE80;
+}
+
+.kyc-pw-strength.is-weak {
+    color: #F87171;
+}
+
+.kyc-stage-hint {
+    margin: 0;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(33, 177, 255, 0.10);
+    border: 1px solid rgba(33, 177, 255, 0.24);
+    font-size: 0.76rem;
+    color: #CFE8FF;
+    line-height: 1.4;
 }
 
 .auth-card .field-row {
-    gap: 11px;
+    gap: 10px;
 }
 
 .auth-card .input-box {
     height: 40px;
-    padding: 0 12px;
+    padding: 0 11px;
 }
 
-.auth-card .input-box input {
-    font-size: 0.87rem;
-}
-
-.auth-card .btn-primary.btn-full {
-    padding: 10px 20px;
-    margin-top: 2px;
+.auth-card .input-box input,
+.auth-card .input-box select {
+    font-size: 0.86rem;
 }
 
 .pw-toggle-btn {
@@ -126,7 +258,7 @@ body:has(.auth-shell) {
     padding: 4px 6px;
     border-radius: 6px;
     font-family: var(--font-display);
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     font-weight: 700;
     color: rgba(176, 234, 255, 0.92);
     cursor: pointer;
@@ -164,7 +296,7 @@ body:has(.auth-shell) {
 button.text-link {
     appearance: none;
     -webkit-appearance: none;
-    padding: 4px 11px;
+    padding: 4px 10px;
     font-size: 0.74rem;
 }
 
@@ -172,43 +304,500 @@ button.text-link {
     display: none;
     padding: 8px 12px;
     border-radius: 10px;
-    font-size: 0.78rem;
+    font-size: 0.77rem;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.38;
 }
 
 .auth-feedback.is-error {
     display: block;
-    background: rgba(248, 113, 113, 0.14);
-    border: 1px solid rgba(248, 113, 113, 0.48);
-    color: #FCA5A5;
+    background: rgba(255, 33, 140, 0.16);
+    border: 1px solid rgba(255, 33, 140, 0.55);
+    color: #FBCFE8;
+}
+
+.auth-feedback.is-success {
+    display: block;
+    background: rgba(74, 222, 128, 0.14);
+    border: 1px solid rgba(74, 222, 128, 0.5);
+    color: #BBF7D0;
 }
 
 .auth-switch-line {
     text-align: center;
-    font-size: 0.8rem;
+    font-size: 0.79rem;
     color: rgba(218, 236, 255, 0.86);
+    margin: 0;
 }
 
-@media (max-height: 610px), (max-width: 520px) {
-    html:has(.auth-shell),
-    body:has(.auth-shell),
-    .app-shell.auth-shell {
-        height: auto;
-        overflow-y: auto;
-    }
+/* ==================== 5-STAGE COMPACT PROGRESS SHELL ==================== */
+.kyc-progress-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 10px;
+    border-radius: 14px;
+    background: rgba(2, 10, 34, 0.54);
+    border: 1px solid rgba(33, 177, 255, 0.24);
+}
 
+.kyc-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.kyc-stage-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--ebulsa-yellow);
+    color: #0F172A;
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+.kyc-stage-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #E0F2FE;
+}
+
+.kyc-progress-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+
+.kyc-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--ebulsa-cyan) 0%, var(--ebulsa-yellow) 100%);
+    transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kyc-stepper {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.kyc-step-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 2px;
+    border-radius: 8px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: rgba(202, 228, 255, 0.58);
+    transition: background-color 180ms var(--ease), color 180ms var(--ease);
+    user-select: none;
+}
+
+.kyc-step-item.is-clickable {
+    cursor: pointer;
+}
+
+.kyc-step-num {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.64rem;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.10);
+    color: inherit;
+    flex-shrink: 0;
+}
+
+.kyc-step-item.is-active {
+    background: var(--ebulsa-cyan);
+    color: #0F172A;
+}
+
+.kyc-step-item.is-active .kyc-step-num {
+    background: #0F172A;
+    color: var(--ebulsa-yellow);
+}
+
+.kyc-step-item.is-done {
+    background: rgba(255, 216, 0, 0.16);
+    color: var(--ebulsa-yellow);
+}
+
+.kyc-step-item.is-done .kyc-step-num {
+    background: var(--ebulsa-yellow);
+    color: #0F172A;
+}
+
+/* ==================== STAGE PANES + SMOOTH SLIDE TRANSITION ==================== */
+.kyc-pane {
+    display: none;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.kyc-pane.is-active {
+    display: flex;
+}
+
+.kyc-pane.anim-forward {
+    animation: kycSlideInForward 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kyc-pane.anim-back {
+    animation: kycSlideInBack 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes kycSlideInForward {
+    from { opacity: 0; transform: translate3d(16px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes kycSlideInBack {
+    from { opacity: 0; transform: translate3d(-16px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.kyc-nav-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2px;
+}
+
+/* ==================== STAGE 4: COMPACT PH ID CAMERA & UPLOAD ==================== */
+.kyc-id-capture-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 10px;
+    border-radius: 13px;
+    background: rgba(2, 10, 34, 0.52);
+    border: 1px solid rgba(33, 177, 255, 0.28);
+}
+
+.kyc-id-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.kyc-id-side-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ebulsa-yellow);
+}
+
+.kyc-id-btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.kyc-upload-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.kyc-id-cam-box {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #020617;
+    border: 1.5px solid var(--ebulsa-cyan);
+}
+
+.kyc-id-cam-box video {
+    width: 100%;
+    max-height: 175px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    display: block;
+}
+
+.kyc-id-frame-overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    pointer-events: none;
+}
+
+.kyc-id-reticle {
+    width: 82%;
+    height: 76%;
+    border: 2px dashed var(--ebulsa-yellow);
+    border-radius: 12px;
+    box-shadow: 0 0 0 999px rgba(2, 6, 23, 0.44);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 6px;
+}
+
+.kyc-id-reticle span {
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--ebulsa-yellow);
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.kyc-id-cam-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    background: rgba(2, 6, 23, 0.92);
+}
+
+.kyc-id-previews {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.kyc-id-preview-slot {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px dashed rgba(160, 224, 255, 0.34);
+    height: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.kyc-id-preview-slot.has-photo {
+    border-style: solid;
+    border-color: #4ADE80;
+}
+
+.kyc-preview-tag {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    z-index: 2;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    color: #E2E8F0;
+    font-size: 0.62rem;
+    font-weight: 700;
+}
+
+.kyc-preview-placeholder {
+    font-size: 0.7rem;
+    color: rgba(202, 228, 255, 0.6);
+    padding: 8px;
+    text-align: center;
+}
+
+.kyc-id-preview-slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* ==================== STAGE 5: COMPACT CIRCULAR FACE SCANNER ==================== */
+.kyc-face-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 10px;
+    border-radius: 15px;
+    background: rgba(2, 10, 34, 0.56);
+    border: 1px solid rgba(33, 177, 255, 0.3);
+    text-align: center;
+}
+
+.kyc-face-ring-wrap {
+    position: relative;
+    width: 176px;
+    height: 176px;
+    display: grid;
+    place-items: center;
+}
+
+.kyc-face-ring-spinner {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--ebulsa-cyan), var(--ebulsa-yellow), var(--ebulsa-magenta), var(--ebulsa-cyan));
+    padding: 4px;
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    opacity: 0.45;
+    transition: opacity 200ms ease;
+}
+
+.kyc-face-ring-wrap.is-scanning .kyc-face-ring-spinner {
+    opacity: 1;
+    animation: kycRingSpin 2.4s linear infinite;
+}
+
+.kyc-face-ring-wrap.is-verified .kyc-face-ring-spinner {
+    opacity: 1;
+    animation: none;
+    background: #4ADE80;
+}
+
+@keyframes kycRingSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.kyc-face-circle {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #020617;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    display: grid;
+    place-items: center;
+}
+
+.kyc-face-circle video,
+.kyc-face-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.kyc-face-circle img {
+    transform: none;
+}
+
+.kyc-face-idle-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: rgba(202, 228, 255, 0.78);
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.kyc-face-hud {
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(33, 177, 255, 0.35);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #E0F2FE;
+    max-width: 100%;
+}
+
+.kyc-face-hud.is-liveness {
+    background: var(--ebulsa-yellow);
+    border-color: var(--ebulsa-yellow);
+    color: #0F172A;
+}
+
+.kyc-face-hud.is-verified {
+    background: #4ADE80;
+    border-color: #4ADE80;
+    color: #0F172A;
+}
+
+.kyc-face-hud.is-warn {
+    background: rgba(255, 33, 140, 0.2);
+    border-color: var(--ebulsa-magenta);
+    color: #FBCFE8;
+}
+
+.kyc-face-progress-track {
+    width: 100%;
+    max-width: 280px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+
+.kyc-face-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--ebulsa-cyan), var(--ebulsa-yellow));
+    transition: width 180ms ease;
+}
+
+.kyc-face-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.kyc-cam-notice {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(255, 33, 140, 0.16);
+    border: 1px solid rgba(255, 33, 140, 0.5);
+    color: #FBCFE8;
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+@media (max-width: 480px) {
     .auth-center-wrap {
-        height: auto;
-        min-height: 100dvh;
-        padding: 16px 14px;
+        padding: 10px 12px;
     }
 
     .auth-card {
-        padding: 20px 18px 18px;
+        padding: 16px 15px;
+        gap: 11px;
     }
 
     .auth-card .field-row {
         grid-template-columns: 1fr;
+    }
+
+    .kyc-step-lbl {
+        display: none;
+    }
+
+    .kyc-face-ring-wrap {
+        width: 158px;
+        height: 158px;
+    }
+
+    .kyc-face-circle {
+        width: 144px;
+        height: 144px;
     }
 }

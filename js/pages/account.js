@@ -19,14 +19,51 @@
         const nameH2 = document.querySelector('.account-identity h2');
         const subP = document.querySelector('.account-identity p');
         const pocketDd = document.querySelector('.profile-dl .mono-value');
-        const dds = document.querySelectorAll('.profile-dl dd');
+        const kycTierDd = document.getElementById('account-kyc-tier-dd');
+        const syncBioDd = document.getElementById('account-sync-bio-dd');
+        const bioStatusEl = document.getElementById('bio-device-status');
+        const enrollBioBtn = document.getElementById('enroll-bio-btn');
+        const testBioBtn = document.getElementById('test-bio-btn');
+        const Bio = global.EBulsaBiometrics;
 
         if (user) {
+            const kycBadge = user.kycVerified
+                ? `\u2713 KYC Verified${user.kycIdType ? ` (${user.kycIdType})` : ''}`
+                : 'Basic Account (KYC Pending)';
             if (nameH2) nameH2.textContent = user.fullName;
-            if (subP) subP.textContent = `${user.handle} \u00B7 ${Store.formatPHMobileDisplay(user.mobile)} \u00B7 Verified`;
+            if (subP) subP.textContent = `${user.handle} \u00B7 ${Store.formatPHMobileDisplay(user.mobile)} \u00B7 ${kycBadge}`;
             if (pocketDd) pocketDd.textContent = user.pocketId || 'EB00000000000000000';
-            if (dds[1]) dds[1].textContent = 'Verified \u00B7 \u20B10.00 maintenance';
-            if (dds[2]) dds[2].textContent = 'Web Session (Salted PBKDF2)';
+            if (kycTierDd) {
+                const tier = user.loyaltyTier || 'Starter';
+                kycTierDd.textContent = `${kycBadge} \u00B7 E-Pliances ${tier} Tier (${(user.availablePoints || 0).toLocaleString('en-PH')} pts)`;
+            }
+            if (syncBioDd) {
+                const cloudTxt = Store.isCloudSyncActive && Store.isCloudSyncActive() ? 'Firebase Cloud Sync' : 'Local Multi-Tab Sync';
+                const bioRec = Bio ? Bio.getEnrolledForUser(user.id) : null;
+                const bioTxt = user.biometricEnabled && (user.biometricCredentialId || bioRec)
+                    ? `${user.biometricModality || 'Biometrics'} Enrolled`
+                    : '6-Digit MPIN Active';
+                syncBioDd.textContent = `${cloudTxt} \u00B7 ${bioTxt}`;
+            }
+
+            if (bioStatusEl) {
+                const enrolledRec = Bio ? Bio.getEnrolledForUser(user.id) : null;
+                const isEnrolled = Boolean(user.biometricEnabled && (user.biometricCredentialId || enrolledRec));
+                if (isEnrolled) {
+                    const credPreview = String(user.biometricCredentialId || enrolledRec?.credentialId || '').slice(0, 14);
+                    bioStatusEl.textContent = `\u2713 Active (${user.biometricModality || 'Device Biometrics'}) \u00B7 Cred ID: ${credPreview}\u2026`;
+                    if (enrollBioBtn) enrollBioBtn.textContent = 'Re-Enroll Biometrics';
+                    if (testBioBtn) testBioBtn.classList.remove('is-hidden');
+                } else if (Bio) {
+                    Bio.checkSupport().then((s) => {
+                        bioStatusEl.textContent = s.supported && s.platformAvailable
+                            ? `${s.reason} — Tap Enroll to bind this device.`
+                            : s.reason;
+                    });
+                    if (enrollBioBtn) enrollBioBtn.textContent = 'Enroll Biometrics';
+                    if (testBioBtn) testBioBtn.classList.add('is-hidden');
+                }
+            }
         }
 
         // Transaction PIN Status
@@ -51,7 +88,7 @@
         };
 
         const secChecks = document.querySelectorAll('section[aria-label="Security"] .toggle-switch input[type="checkbox"]');
-        if (secChecks[0]) secChecks[0].checked = Boolean(sec.passkeys);
+        if (secChecks[0]) secChecks[0].checked = Boolean(user ? (user.biometricEnabled || sec.passkeys) : sec.passkeys);
         if (secChecks[1]) secChecks[1].checked = Boolean(sec.singleDevice);
         if (secChecks[2]) secChecks[2].checked = Boolean(sec.velocityShield);
 
@@ -140,12 +177,86 @@
             });
         }
 
+        const enrollBioBtn = document.getElementById('enroll-bio-btn');
+        const testBioBtn = document.getElementById('test-bio-btn');
+        const Bio = global.EBulsaBiometrics;
+
+        async function runAccountBiometricEnroll() {
+            const user = Store && Store.getActiveUser();
+            if (!user || !Bio) return;
+            if (enrollBioBtn) enrollBioBtn.disabled = true;
+            try {
+                const res = await Bio.registerBiometric({
+                    userId: user.id,
+                    userName: user.email || user.mobile,
+                    displayName: user.fullName || 'E-Bulsa Member',
+                    modality: 'Device Biometrics (Fingerprint / Face ID)'
+                });
+                if (!res.ok) {
+                    if (Shell) Shell.showToast(res.error || 'Biometric enrollment was not completed.');
+                    return false;
+                }
+                await Store.saveBiometricEnrollment({
+                    credentialId: res.credentialId,
+                    modality: res.modality
+                });
+                if (Shell) Shell.showToast('Device Biometrics enrolled for quick login & transfers!');
+                renderAccountPage();
+                return true;
+            } finally {
+                if (enrollBioBtn) enrollBioBtn.disabled = false;
+            }
+        }
+
+        if (enrollBioBtn) {
+            enrollBioBtn.addEventListener('click', () => runAccountBiometricEnroll());
+        }
+
+        if (testBioBtn && Bio) {
+            testBioBtn.addEventListener('click', async () => {
+                const user = Store && Store.getActiveUser();
+                if (!user) return;
+                testBioBtn.disabled = true;
+                try {
+                    const ver = await Bio.verifyBiometric({
+                        userId: user.id,
+                        credentialId: user.biometricCredentialId || ''
+                    });
+                    if (Shell) {
+                        Shell.showToast(ver.ok ? '\u2713 Biometric verification succeeded!' : (ver.error || 'Biometric check canceled.'));
+                    }
+                } finally {
+                    testBioBtn.disabled = false;
+                }
+            });
+        }
+
         const secChecks = document.querySelectorAll('section[aria-label="Security"] .toggle-switch input[type="checkbox"]');
         const keys = ['passkeys', 'singleDevice', 'velocityShield'];
-        const labels = ['Passkeys & Face ID', 'Single-device session', 'Velocity shield'];
+        const labels = ['Biometric Auth', 'Single-device session', 'Velocity shield'];
 
         secChecks.forEach((chk, idx) => {
-            chk.addEventListener('change', () => {
+            chk.addEventListener('change', async () => {
+                if (idx === 0 && Store && Store.getActiveUser()) {
+                    if (chk.checked) {
+                        const user = Store.getActiveUser();
+                        const hasExisting = Boolean(user.biometricCredentialId || (Bio && Bio.getEnrolledForUser(user.id)));
+                        if (!hasExisting && Bio) {
+                            const ok = await runAccountBiometricEnroll();
+                            if (!ok) {
+                                chk.checked = false;
+                                return;
+                            }
+                        } else {
+                            Store.updateSecurity({ passkeys: true });
+                            if (Shell) Shell.showToast('Biometric authentication enabled');
+                        }
+                    } else {
+                        await Store.disableBiometrics();
+                        if (Shell) Shell.showToast('Biometrics disabled — 6-digit MPIN fallback active');
+                    }
+                    return;
+                }
                 if (Store && Store.getActiveUser()) {
                     Store.updateSecurity({ [keys[idx]]: chk.checked });
                 }

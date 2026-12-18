@@ -410,14 +410,66 @@
                     </div>
                 </section>
 
-                <!-- ==================== PROMO STRIP ==================== -->
-                <aside class="promo-banner" aria-label="QR Ph Cashback">
+                <!-- ==================== SCAN & RECEIVE QR BAR ==================== -->
+                <aside class="promo-banner promo-banner--qr" aria-label="Live QR Pay and Receive">
                     <div class="promo-copy">
-                        <span class="promo-tag">QR Ph</span>
-                        <span><strong>3% cashback</strong> at 50,000+ partner merchants nationwide.</span>
+                        <span class="promo-tag eb-pill-cyan">Live QR</span>
+                        <span><strong>Scan to Pay</strong> any friend's E-Bulsa QR across devices, or share your Receive QR.</span>
                     </div>
-                    <a href="pages/payments.html#bills" class="text-link">Pay with QR</a>
+                    <div class="promo-actions">
+                        <button type="button" class="btn-ebulsa-cyan btn-sm" data-quick-action="scan-qr">Scan QR</button>
+                        <a href="pages/payments.html#my-qr" class="btn-ebulsa-yellow btn-sm">My QR</a>
+                    </div>
                 </aside>
+
+                <!-- ==================== E-PLIANCES REWARDS CARD ==================== -->
+                <section class="section-block" id="epliances-rewards" aria-label="E-Pliances Rewards">
+                    <div class="section-head">
+                        <h2>E-Pliances Rewards</h2>
+                        <span class="section-sub" id="epliances-sync-label">1 pt = &#8369;1.00 &middot; Synced with E-Pliances</span>
+                    </div>
+
+                    <div class="surface-sheet epliances-rewards-card">
+                        <div class="rewards-card-top">
+                            <div class="rewards-tier-group">
+                                <span class="eb-pill-yellow" id="rewards-tier-badge">Starter Tier</span>
+                                <span class="rewards-rate-copy" id="rewards-tier-rate">Earn 1 pt per &#8369;200 on E-Pliances</span>
+                            </div>
+                            <span class="eb-pill-cyan" id="rewards-orders-pill">0 E-Pliances orders</span>
+                        </div>
+
+                        <div class="rewards-metrics-grid">
+                            <div class="rewards-metric-box">
+                                <small>Available Points</small>
+                                <strong class="sensitive-figure" id="rewards-avail-pts">0 pts</strong>
+                                <span class="rewards-cash-eq" id="rewards-avail-cash">= &#8369;0.00 cash value</span>
+                            </div>
+                            <div class="rewards-metric-box">
+                                <small>Pending Points</small>
+                                <strong class="sensitive-figure" id="rewards-pending-pts">0 pts</strong>
+                                <span class="rewards-cash-eq">Unlocks upon delivery confirmation</span>
+                            </div>
+                            <div class="rewards-metric-box">
+                                <small>Annual E-Pliances Spend</small>
+                                <strong class="sensitive-figure" id="rewards-annual-spend">&#8369;0.00</strong>
+                                <span class="rewards-cash-eq" id="rewards-next-tier-copy">&#8369;25,000 more to Plus Tier</span>
+                            </div>
+                        </div>
+
+                        <div class="rewards-progress-wrap" aria-label="Loyalty tier progress">
+                            <div class="rewards-progress-track">
+                                <span class="rewards-progress-fill" id="rewards-progress-bar" style="width: 4%;"></span>
+                            </div>
+                        </div>
+
+                        <div class="rewards-card-actions">
+                            <button type="button" class="btn-ebulsa-yellow" id="convert-points-btn">
+                                Convert Points to E-Bulsa Cash (1:1)
+                            </button>
+                            <span class="rewards-min-note" id="rewards-min-note">Minimum 100 pts (&#8369;100.00) &middot; Instant wallet credit</span>
+                        </div>
+                    </div>
+                </section>
 
                 <!-- ==================== TRI-SUB-COLOR POCKETS ==================== -->
                 <section class="section-block" aria-label="Pockets">
@@ -478,14 +530,17 @@
         </div>
     </div>
 
+    <script type="module" src="js/core/firebase-bridge.js"></script>
     <script src="js/liquid-glass.js"></script>
     <script src="js/core/money.js"></script>
     <script src="js/core/security.js"></script>
+    <script src="js/core/biometrics.js"></script>
     <script src="js/core/storage.js"></script>
     <script src="js/core/validators.js"></script>
     <script src="js/core/wallet-store.js"></script>
     <script src="js/components/splash-loader.js"></script>
     <script src="js/components/qr-generator.js"></script>
+    <script src="js/components/qr-scanner.js"></script>
     <script src="js/components/shell-ui.js"></script>
     <script src="js/components/wallet-cards.js"></script>
     <script src="js/pages/overview.js"></script>

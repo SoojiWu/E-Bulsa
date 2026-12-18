@@ -1,7 +1,9 @@
 /*!
  * E-Bulsa — Send & Pay Page Controller (pages/payments.html)
- * • Strictly uses integer centavos (EBulsaMoney), modular validators (EBulsaValidators),
- *   input sanitization (EBulsaSecurity) & PIN-verified Review modals for transfers, bills & cash-outs
+ * • Cross-device Send Money with live Firestore/local recipient verification (masked J*** D***)
+ * • Live Camera QR Code Scanner (html5-qrcode) + Dynamic My Receive QR (EBULSA:v1:<uid>:<phone>)
+ * • Atomic transfers (Firestore runTransaction + local multi-account sync) with Biometric / MPIN auth
+ *   and official Transfer Receipt modal after every transfer
  */
 (function (global) {
     'use strict';
@@ -14,6 +16,9 @@
     const QR = global.EBulsaQR;
 
     let syncGliderFn = null;
+    let verifiedRecipient = null;
+    let lastLookedUpQuery = '';
+    let lookupTimer = 0;
 
     function requireActiveSession() {
         const user = Store ? Store.getActiveUser() : null;
@@ -27,7 +32,15 @@
         return user;
     }
 
-    function initGlidingTabs() {
+    function selectPaymentsTab(tabId) {
+        const radio = document.getElementById(tabId);
+        if (radio) {
+            radio.checked = true;
+            if (syncGliderFn) window.requestAnimationFrame(syncGliderFn);
+        }
+    }
+
+    function initGlidingTabs(onAutoScanHash) {
         const paymentsTabs = document.querySelector('.payments-tabs');
         if (!paymentsTabs) return;
 
@@ -54,12 +67,20 @@
 
         function applyHashTab() {
             const hash = window.location.hash.replace('#', '').toLowerCase();
-            if (hash === 'bills') {
-                const billsRadio = document.getElementById('pay-tab-bills');
-                if (billsRadio) billsRadio.checked = true;
+            if (hash === 'bills' || hash === 'my-qr') {
+                selectPaymentsTab('pay-tab-bills');
+                if (hash === 'my-qr') {
+                    window.setTimeout(() => {
+                        document.getElementById('my-receive-qr-sheet')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 120);
+                }
             } else if (hash === 'funding') {
-                const fundRadio = document.getElementById('pay-tab-fund');
-                if (fundRadio) fundRadio.checked = true;
+                selectPaymentsTab('pay-tab-fund');
+            } else if (hash === 'scan') {
+                selectPaymentsTab('pay-tab-send');
+                if (typeof onAutoScanHash === 'function') {
+                    window.setTimeout(() => onAutoScanHash(), 220);
+                }
             }
             syncGlider();
         }
@@ -74,80 +95,39 @@
         }
     }
 
-    function openCustomUrlDialog() {
-        const existing = document.querySelector('.ebulsa-modal-backdrop');
-        if (existing) existing.remove();
+    function getCurrentReceiveQrInfo() {
+        const user = Store ? Store.getActiveUser() : null;
+        const amtInput = document.getElementById('my-qr-amount-input');
+        const rawAmt = amtInput ? amtInput.value.trim() : '';
+        const amtCents = Money && rawAmt ? Money.parseInputToCentavos(rawAmt) : 0;
+        const amtPhp = amtCents > 0 ? Money.fromCentavos(amtCents) : null;
+        const uid = user ? (user.cloudUid || user.id) : 'guest';
+        const phone = user ? (user.mobile || '09000000000') : '09000000000';
+        const payload = QR
+            ? QR.buildReceivePayload({ uid, phone, amount: amtPhp })
+            : `EBULSA:v1:${uid}:${phone}`;
+        const displayName = user ? (user.fullName || 'E-Bulsa Member') : 'E-Bulsa Member';
+        const phoneDisplay = user && Sec ? Sec.formatPHMobileDisplay(user.mobile) : '';
+        const amountLabel = amtCents > 0 && Money ? Money.formatCentavos(amtCents, 2) : '';
+        return { user, payload, displayName, phoneDisplay, amountLabel, amtCents };
+    }
 
-        const prevFocus = document.activeElement;
-        const currentUrl = QR ? QR.getWebsiteUrl() : 'https://ebulsa.app/';
-        const esc = Shell ? Shell.escapeHTML : (s) => String(s ?? '');
+    function renderMyReceiveQr() {
+        const svgEl = document.getElementById('my-receive-qr-svg');
+        const payloadEl = document.getElementById('my-qr-payload-text');
+        const ownerMeta = document.getElementById('my-qr-owner-meta');
+        if (!svgEl || !QR) return;
 
-        const backdrop = document.createElement('div');
-        backdrop.className = 'ebulsa-modal-backdrop';
-        backdrop.innerHTML = `
-            <div class="surface-sheet ebulsa-modal-card" role="dialog" aria-modal="true" aria-labelledby="eb-qr-url-title">
-                <div class="section-head">
-                    <h2 id="eb-qr-url-title">Published QR URL</h2>
-                    <span class="section-sub">Auto-detects live domain</span>
-                </div>
-                <form class="clean-form ebulsa-url-form">
-                    <div class="field">
-                        <label for="eb-qr-url-input">Website URL encoded in QR (leave blank for auto-detect)</label>
-                        <div class="input-box">
-                            <input type="url" id="eb-qr-url-input" placeholder="https://your-site.vercel.app" value="${esc(currentUrl)}">
-                        </div>
-                    </div>
-                    <div class="ebulsa-modal-actions">
-                        <button type="button" class="btn-secondary" data-url-auto>Auto-detect</button>
-                        <button type="button" class="btn-secondary" data-modal-cancel>Cancel</button>
-                        <button type="submit" class="btn-primary">Update QR</button>
-                    </div>
-                </form>
-            </div>
-        `;
-        document.body.appendChild(backdrop);
-
-        const inp = backdrop.querySelector('#eb-qr-url-input');
-        if (inp) window.setTimeout(() => { inp.focus(); inp.select(); }, 30);
-
-        const close = () => {
-            document.removeEventListener('keydown', onKeydown, true);
-            backdrop.classList.add('is-closing');
-            window.setTimeout(() => backdrop.remove(), 180);
-            if (prevFocus && typeof prevFocus.focus === 'function' && document.contains(prevFocus)) {
-                prevFocus.focus();
-            }
-        };
-
-        function onKeydown(e) {
-            if (e.key === 'Escape') {
-                e.preventDefault();
-                close();
-            }
+        const info = getCurrentReceiveQrInfo();
+        QR.renderToSVG(svgEl, info.payload);
+        svgEl.setAttribute('aria-label', `My E-Bulsa Receive QR Code for ${info.displayName}`);
+        if (payloadEl) payloadEl.textContent = info.payload;
+        if (ownerMeta) {
+            const parts = [info.displayName];
+            if (info.phoneDisplay) parts.push(info.phoneDisplay);
+            if (info.amountLabel) parts.push(`Request ${info.amountLabel}`);
+            ownerMeta.textContent = parts.join(' \u00B7 ');
         }
-        document.addEventListener('keydown', onKeydown, true);
-
-        backdrop.addEventListener('click', (e) => {
-            if (e.target === backdrop || e.target.closest('[data-modal-cancel]')) close();
-            if (e.target.closest('[data-url-auto]')) {
-                if (QR) QR.setCustomPublishedUrl('');
-                if (Shell) Shell.showToast(`QR reset to auto-detect (${QR ? QR.getWebsiteUrl() : ''})`);
-                close();
-            }
-        });
-
-        backdrop.querySelector('.ebulsa-url-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const rawVal = inp ? inp.value.trim() : '';
-            const safeUrl = rawVal ? (Sec ? Sec.sanitizeUrl(rawVal) : rawVal) : '';
-            if (rawVal && !safeUrl) {
-                if (Shell) Shell.showToast('Please enter a valid http:// or https:// URL.');
-                return;
-            }
-            if (QR) QR.setCustomPublishedUrl(safeUrl);
-            if (Shell) Shell.showToast(`QR updated to ${QR ? QR.getWebsiteUrl() : safeUrl}`);
-            close();
-        });
     }
 
     function renderPaymentsState() {
@@ -165,9 +145,10 @@
 
             contactList.innerHTML = contacts.map((c) => {
                 const sub = c.mobile ? `${c.mobile} \u00B7 ${c.handle}` : c.handle;
+                const lookupKey = c.mobile ? c.mobile.replace(/\s+/g, '') : c.handle;
                 const lastCents = Money.ensureCentavos(c.lastSentCentavos);
                 return `
-                    <li class="contact-row" tabindex="0" role="button" aria-label="Select recipient ${esc(c.name)}" data-contact-handle="${esc(sub)}" data-contact-name="${esc(c.name)}" data-contact-last-cents="${lastCents}">
+                    <li class="contact-row" tabindex="0" role="button" aria-label="Select recipient ${esc(c.name)}" data-contact-lookup="${esc(lookupKey)}" data-contact-name="${esc(c.name)}" data-contact-last-cents="${lastCents}">
                         <div>
                             <strong>${esc(c.name)}</strong>
                             <small>${esc(sub)}</small>
@@ -234,18 +215,129 @@
             otcEl.textContent = user && user.otcCode ? user.otcCode : '0000 \u00B7 0000 \u00B7 0000';
         }
 
-        if (QR) QR.refreshAllQRTargets();
+        renderMyReceiveQr();
     }
 
     function initPaymentsInteractions() {
         const recipientInput = document.getElementById('recipient');
+        const lookupBtn = document.getElementById('lookup-recipient-btn');
+        const lookupCard = document.getElementById('recipient-lookup-card');
         const amountInput = document.getElementById('send-amount');
         const channelSelect = document.getElementById('transfer-channel');
         const noteInput = document.getElementById('transfer-note');
         const railMeta = document.querySelector('[data-rail-meta]');
         const feeStrong = document.querySelector('.form-meta-line strong');
-        const sendForm = document.querySelector('.panel-send form');
+        const sendForm = document.getElementById('send-money-form') || document.querySelector('.panel-send form');
         const sendSubmitBtn = document.querySelector('.panel-send .btn-primary.btn-full');
+
+        const openQrScannerBtn = document.getElementById('open-qr-scanner-btn');
+        const openMyQrShortcutBtn = document.getElementById('open-my-qr-shortcut-btn');
+        const qrOpenScannerBtn = document.getElementById('qr-open-scanner-btn');
+        const qrDownloadBtn = document.getElementById('qr-download-png-btn');
+        const qrShareBtn = document.getElementById('qr-share-btn');
+        const myQrAmountInput = document.getElementById('my-qr-amount-input');
+        const myQrClearAmtBtn = document.getElementById('my-qr-clear-amt-btn');
+
+        const esc = Shell ? Shell.escapeHTML : (s) => String(s ?? '');
+
+        function renderLookupCard(state, payload) {
+            if (!lookupCard) return;
+            if (state === 'hidden') {
+                lookupCard.className = 'recipient-lookup-card is-hidden';
+                lookupCard.innerHTML = '';
+                return;
+            }
+            if (state === 'loading') {
+                lookupCard.className = 'recipient-lookup-card is-loading';
+                lookupCard.innerHTML = `<span class="lookup-spinner" aria-hidden="true"></span><span>Verifying E-Bulsa account&hellip;</span>`;
+                return;
+            }
+            if (state === 'error') {
+                lookupCard.className = 'recipient-lookup-card is-error';
+                lookupCard.innerHTML = `<span class="lookup-icon" aria-hidden="true">!</span><span>${esc(payload)}</span>`;
+                return;
+            }
+            if (state === 'verified' && payload) {
+                const sourceBadge = payload.source === 'firestore'
+                    ? 'Live Cloud Sync'
+                    : (payload.source === 'local_account' ? 'Registered E-Bulsa Wallet' : 'E-Bulsa Directory');
+                const kycPill = payload.kycVerified
+                    ? `<span class="eb-pill-green">&#10003; KYC Verified</span>`
+                    : `<span class="eb-pill-cyan">E-Bulsa Member</span>`;
+                lookupCard.className = 'recipient-lookup-card is-verified';
+                lookupCard.innerHTML = `
+                    <div class="lookup-verified-top">
+                        <div>
+                            <strong class="lookup-masked-name">${esc(payload.maskedName)}</strong>
+                            <small>${esc(payload.phoneMasked || payload.handle || '')} ${payload.handle ? `&middot; ${esc(payload.handle)}` : ''}</small>
+                        </div>
+                        <div class="lookup-badges">
+                            ${kycPill}
+                            <span class="eb-pill-cyan">${esc(sourceBadge)}</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        async function runRecipientLookup(queryOverride, opts = {}) {
+            const raw = String(queryOverride !== undefined ? queryOverride : (recipientInput ? recipientInput.value : '')).trim();
+            if (!raw || raw.length < 3) {
+                verifiedRecipient = null;
+                lastLookedUpQuery = '';
+                renderLookupCard('hidden');
+                return null;
+            }
+            lastLookedUpQuery = raw;
+            if (!opts.silent) renderLookupCard('loading');
+            try {
+                const res = await Store.lookupRecipientAsync(raw);
+                if (raw !== lastLookedUpQuery && !opts.force) return null;
+                if (!res.ok) {
+                    verifiedRecipient = null;
+                    renderLookupCard('error', res.error || 'Recipient not found in E-Bulsa directory.');
+                    return { ok: false, error: res.error };
+                }
+                verifiedRecipient = res.recipient;
+                renderLookupCard('verified', res.recipient);
+                return res;
+            } catch (err) {
+                verifiedRecipient = null;
+                renderLookupCard('error', err?.message || 'Unable to verify recipient right now.');
+                return { ok: false, error: err?.message };
+            }
+        }
+
+        if (recipientInput) {
+            recipientInput.addEventListener('input', () => {
+                verifiedRecipient = null;
+                window.clearTimeout(lookupTimer);
+                const val = recipientInput.value.trim();
+                if (val.length < 4) {
+                    renderLookupCard('hidden');
+                    return;
+                }
+                lookupTimer = window.setTimeout(() => runRecipientLookup(val), 360);
+            });
+            recipientInput.addEventListener('blur', () => {
+                const val = recipientInput.value.trim();
+                if (val.length >= 4 && !verifiedRecipient) {
+                    runRecipientLookup(val);
+                }
+            });
+        }
+
+        if (lookupBtn) {
+            lookupBtn.addEventListener('click', () => {
+                if (!recipientInput) return;
+                if (!recipientInput.value.trim()) {
+                    if (Shell) Shell.showToast('Enter a PH mobile number or @handle first');
+                    recipientInput.focus();
+                    return;
+                }
+                runRecipientLookup(recipientInput.value.trim(), { force: true });
+            });
+        }
 
         function getRailDetails() {
             const rail = channelSelect ? channelSelect.value : 'express';
@@ -283,28 +375,144 @@
 
         syncTransferSummary();
 
+        // Live Camera QR Scanner launcher (usable from Send tab, Receive tab, or #scan hash)
+        function launchLiveQrScanner(triggerEl) {
+            const user = requireActiveSession();
+            if (!user) return;
+            const Scanner = global.EBulsaQRScanner;
+            if (!Scanner) {
+                if (Shell) Shell.showToast('QR Scanner module is loading. Please try again.');
+                return;
+            }
+            Scanner.openScannerModal({
+                returnFocusEl: triggerEl,
+                async onDecoded(parsed) {
+                    selectPaymentsTab('pay-tab-send');
+                    const displayQuery = parsed.phone || parsed.handle || parsed.uid || '';
+                    if (recipientInput) recipientInput.value = displayQuery;
+
+                    if (parsed.amount && amountInput && Money) {
+                        amountInput.value = Money.formatInputCentavos(Money.toCentavos(parsed.amount));
+                        syncTransferSummary();
+                    }
+
+                    // Verify decoded recipient via UID first, then mobile/handle fallback
+                    let res = null;
+                    if (parsed.uid) {
+                        res = await runRecipientLookup(`uid:${parsed.uid}`, { force: true });
+                    }
+                    if ((!res || !res.ok) && (parsed.phone || parsed.handle)) {
+                        res = await runRecipientLookup(parsed.phone || parsed.handle, { force: true });
+                    }
+
+                    if (res && res.ok && res.recipient) {
+                        if (recipientInput && res.recipient.phone) {
+                            recipientInput.value = Sec ? Sec.formatPHMobileDisplay(res.recipient.phone) : res.recipient.phone;
+                        }
+                        if (Shell) {
+                            const amtTxt = parsed.amount ? ` · ${Money.formatCentavos(Money.toCentavos(parsed.amount), 2)}` : '';
+                            Shell.showToast(`QR verified: ${res.recipient.maskedName}${amtTxt}`);
+                        }
+                        if (parsed.amount && sendSubmitBtn) {
+                            sendSubmitBtn.focus();
+                        } else if (amountInput) {
+                            amountInput.focus();
+                            amountInput.select();
+                        }
+                    } else if (Shell) {
+                        Shell.showToast((res && res.error) || 'Scanned QR code could not be matched to an active recipient.');
+                    }
+                }
+            });
+        }
+
+        if (openQrScannerBtn) openQrScannerBtn.addEventListener('click', () => launchLiveQrScanner(openQrScannerBtn));
+        if (qrOpenScannerBtn) qrOpenScannerBtn.addEventListener('click', () => launchLiveQrScanner(qrOpenScannerBtn));
+
+        if (openMyQrShortcutBtn) {
+            openMyQrShortcutBtn.addEventListener('click', () => {
+                selectPaymentsTab('pay-tab-bills');
+                renderMyReceiveQr();
+                window.setTimeout(() => {
+                    document.getElementById('my-receive-qr-sheet')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 90);
+            });
+        }
+
+        // My Receive QR custom amount + Download PNG + Share/Copy
+        if (myQrAmountInput) {
+            myQrAmountInput.addEventListener('input', renderMyReceiveQr);
+            myQrAmountInput.addEventListener('blur', () => {
+                const cents = Money ? Money.parseInputToCentavos(myQrAmountInput.value) : 0;
+                myQrAmountInput.value = cents > 0 ? Money.formatInputCentavos(cents) : '';
+                renderMyReceiveQr();
+            });
+        }
+        if (myQrClearAmtBtn && myQrAmountInput) {
+            myQrClearAmtBtn.addEventListener('click', () => {
+                myQrAmountInput.value = '';
+                renderMyReceiveQr();
+                if (Shell) Shell.showToast('QR set to open amount');
+            });
+        }
+        if (qrDownloadBtn && QR) {
+            qrDownloadBtn.addEventListener('click', () => {
+                const info = getCurrentReceiveQrInfo();
+                const slug = (info.user && info.user.handleSlug) || 'member';
+                QR.downloadReceiveQrPng({
+                    payload: info.payload,
+                    displayName: info.displayName,
+                    phoneDisplay: info.phoneDisplay,
+                    amountLabel: info.amountLabel,
+                    filename: `ebulsa-qr-${slug}.png`
+                });
+                if (Shell) Shell.showToast('Downloaded E-Bulsa Receive QR (PNG)');
+            });
+        }
+        if (qrShareBtn) {
+            qrShareBtn.addEventListener('click', async () => {
+                const info = getCurrentReceiveQrInfo();
+                if (navigator.share) {
+                    try {
+                        await navigator.share({
+                            title: `Pay ${info.displayName} via E-Bulsa`,
+                            text: info.amountLabel
+                                ? `Pay ${info.amountLabel} to ${info.displayName} on E-Bulsa (${info.payload})`
+                                : `Send money to ${info.displayName} on E-Bulsa (${info.payload})`
+                        });
+                        return;
+                    } catch (_) { /* user dismissed share sheet; fall back to copy */ }
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(info.payload).catch(() => {});
+                }
+                if (Shell) Shell.showToast(`Copied QR payload: ${info.payload}`);
+            });
+        }
+
         // Delegated Click & Keyboard Activation for Recent Contacts
         const contactList = document.querySelector('.panel-send .contact-list');
         function selectContactRow(row) {
             if (!row) return;
-            const handle = row.getAttribute('data-contact-handle') || '';
+            const lookupKey = row.getAttribute('data-contact-lookup') || '';
             const name = row.getAttribute('data-contact-name') || '';
             const lastCents = Money.ensureCentavos(row.getAttribute('data-contact-last-cents'));
 
-            if (recipientInput && handle) {
-                recipientInput.value = handle;
+            if (recipientInput && lookupKey) {
+                recipientInput.value = lookupKey;
                 const box = recipientInput.closest('.input-box');
                 if (box) {
                     box.classList.remove('field-pulse');
                     void box.offsetWidth;
                     box.classList.add('field-pulse');
                 }
+                runRecipientLookup(lookupKey, { force: true });
             }
             if (amountInput && lastCents > 0) {
                 amountInput.value = Money.formatInputCentavos(lastCents);
             }
             syncTransferSummary();
-            if (Shell && name) Shell.showToast(`Recipient: ${name}`);
+            if (Shell && name) Shell.showToast(`Recipient selected: ${name}`);
         }
 
         if (contactList) {
@@ -320,13 +528,13 @@
             });
         }
 
-        // Send Money Execution — Validated in Centavos + Review Modal + 4–6 Digit PIN Confirmation
-        function handleSendSubmit(e) {
+        // Send Money Execution — Live Verification + Biometric/MPIN Review Modal + Atomic Firestore/Local Transfer + Receipt
+        async function handleSendSubmit(e) {
             if (e) e.preventDefault();
             const user = requireActiveSession();
             if (!user || !Store || !Money || !Validators || !Shell) return;
 
-            const rawRecipient = recipientInput ? recipientInput.value : '';
+            const rawRecipient = recipientInput ? recipientInput.value.trim() : '';
             const amountCentavos = Money.parseInputToCentavos(amountInput ? amountInput.value : '0');
             const rail = channelSelect ? channelSelect.value : 'express';
             const note = noteInput ? noteInput.value : '';
@@ -334,24 +542,29 @@
             const check = Validators.validateTransfer(user, { recipient: rawRecipient, amountCentavos, rail, note });
             if (!check.ok) {
                 Shell.showToast(check.error);
-                if (!String(rawRecipient).trim() && recipientInput) recipientInput.focus();
+                if (!rawRecipient && recipientInput) recipientInput.focus();
                 else if (amountCentavos <= 0 && amountInput) amountInput.focus();
                 return;
             }
 
+            // Ensure live lookup runs before confirming (blocks self-transfers and shows masked J*** D***)
+            if (!verifiedRecipient) {
+                const lookupRes = await runRecipientLookup(rawRecipient, { force: true });
+                if (lookupRes && !lookupRes.ok && lookupRes.error && /self-transfer/i.test(lookupRes.error)) {
+                    Shell.showToast(lookupRes.error);
+                    return;
+                }
+            }
+
             const d = check.data;
-            const matchedContact = (user.contacts || []).find((c) =>
-                d.recipient.toLowerCase().includes(c.handle.toLowerCase()) ||
-                (c.mobile && d.recipient.replace(/\s/g, '').includes(c.mobile.replace(/\s/g, ''))) ||
-                c.name.toLowerCase() === d.recipient.toLowerCase()
-            );
-            const displayRecipient = matchedContact
-                ? `${matchedContact.name} (${matchedContact.handle})`
+            const recObj = verifiedRecipient;
+            const displayRecipient = recObj
+                ? `${recObj.maskedName}${recObj.phoneMasked ? ` (${recObj.phoneMasked})` : (recObj.handle ? ` (${recObj.handle})` : '')}`
                 : d.recipient;
 
             Shell.openReviewDialog({
-                title: 'Review transfer',
-                subtitle: d.railLabel,
+                title: 'Confirm Money Transfer',
+                subtitle: recObj && recObj.source === 'firestore' ? `${d.railLabel} \u00B7 Live Cloud Transfer` : d.railLabel,
                 recipient: displayRecipient,
                 rail: d.railLabel,
                 railLabel: 'Transfer rail',
@@ -363,9 +576,10 @@
                 cancelLabel: 'Edit',
                 confirmLabel: `Confirm & Send ${Money.formatCentavos(d.totalCentavos, 2)}`,
                 returnFocusEl: sendSubmitBtn,
-                onConfirm() {
-                    const res = Store.sendMoney({
-                        recipient: d.recipient,
+                async onConfirm() {
+                    const res = await Store.sendMoneyAtomic({
+                        recipientUid: recObj ? recObj.uid : '',
+                        recipient: recObj ? (recObj.phone || recObj.handle || d.recipient) : d.recipient,
                         amountCentavos: d.amountCentavos,
                         rail: d.rail,
                         note: d.note
@@ -378,8 +592,16 @@
 
                     if (amountInput) amountInput.value = '0.00';
                     if (noteInput) noteInput.value = '';
+                    verifiedRecipient = null;
+                    renderLookupCard('hidden');
                     syncTransferSummary();
-                    Shell.showToast(`Sent ${Money.formatCentavos(res.tx.amountCentavos, 2)} to ${res.tx.title}`);
+                    Shell.showToast(`Sent ${Money.formatCentavos(d.amountCentavos, 2)} to ${res.receipt ? res.receipt.recipientMasked : displayRecipient}`);
+
+                    if (res.receipt && typeof Shell.openTransferReceiptDialog === 'function') {
+                        window.setTimeout(() => {
+                            Shell.openTransferReceiptDialog(res.receipt, sendSubmitBtn);
+                        }, 210);
+                    }
                     return true;
                 }
             });
@@ -412,7 +634,7 @@
             });
         }
 
-        // Biller Pay / Buy — Exact Centavos + Review Modal + PIN Confirmation
+        // Biller Pay / Buy — Exact Centavos + Review Modal + Biometric/MPIN Confirmation
         const billerList = document.querySelector('.panel-bills .ledger-list');
         if (billerList) {
             billerList.addEventListener('click', (e) => {
@@ -477,7 +699,7 @@
             });
         }
 
-        // Cash In & Bank Withdraw — Withdraw Requires Review + 4–6 Digit PIN Confirmation
+        // Cash In & Bank Withdraw — Withdraw Requires Review + Biometric/MPIN Confirmation
         const fundPanel = document.querySelector('.panel-fund');
         if (fundPanel) {
             const otcCodeEl = document.getElementById('otc-ref-code');
@@ -575,35 +797,13 @@
             });
         }
 
-        // Website QR Action Buttons
-        const qrCopyBtn = document.getElementById('qr-copy-link-btn');
-        const qrDownloadBtn = document.getElementById('qr-download-png-btn');
-        const qrSetUrlBtn = document.getElementById('qr-set-url-btn');
-
-        if (qrCopyBtn && QR) {
-            qrCopyBtn.addEventListener('click', () => {
-                const url = QR.getWebsiteUrl();
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(url).catch(() => {});
-                }
-                if (Shell) Shell.showToast(`Copied ${url}`);
-            });
-        }
-        if (qrDownloadBtn && QR) {
-            qrDownloadBtn.addEventListener('click', () => {
-                QR.downloadQRPng();
-                if (Shell) Shell.showToast('Downloaded E-Bulsa Website QR (1024px PNG)');
-            });
-        }
-        if (qrSetUrlBtn) {
-            qrSetUrlBtn.addEventListener('click', openCustomUrlDialog);
-        }
+        return { launchLiveQrScanner };
     }
 
     function boot() {
-        initGlidingTabs();
         renderPaymentsState();
-        initPaymentsInteractions();
+        const api = initPaymentsInteractions();
+        initGlidingTabs(() => api && api.launchLiveQrScanner(document.getElementById('open-qr-scanner-btn')));
         window.addEventListener('ebulsa:statechange', renderPaymentsState);
     }
 

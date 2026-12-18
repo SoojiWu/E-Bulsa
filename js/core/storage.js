@@ -8,7 +8,7 @@
 
     const ACCOUNTS_KEY = 'ebulsa_accounts_v2';
     const SESSION_KEY = 'ebulsa_active_session_v2';
-    const SCHEMA_VERSION = 3;
+    const SCHEMA_VERSION = 4;
 
     const Money = global.EBulsaMoney;
     const Sec = global.EBulsaSecurity;
@@ -107,6 +107,27 @@
         const pCard = u.cards && u.cards.physical ? u.cards.physical : {};
 
         u.schemaVersion = SCHEMA_VERSION;
+        u.middleName = Sec.sanitizeText(u.middleName || '', 50);
+        u.dateOfBirth = Sec.sanitizeText(u.dateOfBirth || '', 20);
+        u.age = Number.isFinite(Number(u.age)) ? Math.max(18, Math.trunc(Number(u.age))) : 21;
+        u.cloudUid = Sec.sanitizeText(u.cloudUid || u.id || '', 80);
+        u.ebulsaCardNumber = Sec.sanitizeText(
+            u.ebulsaCardNumber || (pCard.fullNumber ? String(pCard.fullNumber).replace(/\s+/g, '') : '5380000000000000'),
+            24
+        );
+        u.annualSpend = Math.max(0, Number(u.annualSpend) || 0);
+        u.loyaltyTier = u.loyaltyTier || (u.annualSpend >= 75000 ? 'Volt' : (u.annualSpend >= 25000 ? 'Plus' : 'Starter'));
+        u.availablePoints = Math.max(0, Math.floor(Number(u.availablePoints) || 0));
+        u.pendingPoints = Math.max(0, Math.floor(Number(u.pendingPoints) || 0));
+        u.kycVerified = Boolean(u.kycVerified);
+        u.kycIdType = Sec.sanitizeText(u.kycIdType || '', 60);
+        u.kycIdNumber = Sec.sanitizeText(u.kycIdNumber || '', 40);
+        u.kycVerifiedAt = u.kycVerifiedAt || null;
+        u.biometricCredentialId = Sec.sanitizeText(u.biometricCredentialId || '', 240);
+        u.biometricEnabled = Boolean(u.biometricEnabled);
+        u.biometricModality = Sec.sanitizeText(u.biometricModality || '', 60);
+        u.orders = Array.isArray(u.orders) ? u.orders : [];
+
         u.mainPocketCentavos = toCents(u.mainPocketCentavos, u.mainPocket);
         u.savePocketCentavos = Money.sumCentavos(stashes, (s) => s.savedCentavos);
         u.upcomingBillsCentavos = Money.sumCentavos(billers, (b) => b.dueCentavos);

@@ -176,25 +176,156 @@
 .barcode-lines span:nth-child(3n) { width: 4px; }
 .barcode-lines span:nth-child(5n) { width: 1px; }
 
+/* Scan QR & My Receive QR Action Bar inside Send Form */
+.send-qr-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 2px;
+}
+
+.send-qr-toolbar > button {
+    flex: 1 1 150px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+
+/* Live Recipient Verification Card (Masked Name J*** D***) */
+.recipient-lookup-card {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 23, 42, 0.48);
+}
+
+.recipient-lookup-card.is-hidden {
+    display: none;
+}
+
+.recipient-lookup-card.is-loading {
+    color: var(--ink-muted);
+    border-color: rgba(33, 177, 255, 0.35);
+}
+
+.recipient-lookup-card.is-error {
+    color: #FFE4EE;
+    background: rgba(255, 33, 140, 0.14);
+    border-color: rgba(255, 33, 140, 0.45);
+}
+
+.recipient-lookup-card.is-verified {
+    display: block;
+    background: rgba(33, 177, 255, 0.12);
+    border-color: rgba(33, 177, 255, 0.48);
+}
+
+.lookup-verified-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.lookup-masked-name {
+    display: block;
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #FFFFFF;
+}
+
+.lookup-verified-top small {
+    color: #CBD5E1;
+    font-size: 0.77rem;
+}
+
+.lookup-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.lookup-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(33, 177, 255, 0.3);
+    border-top-color: var(--ebulsa-cyan, #21B1FF);
+    animation: ebSpin 0.75s linear infinite;
+    flex-shrink: 0;
+}
+
+.lookup-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    background: var(--ebulsa-magenta, #FF218C);
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+}
+
+@keyframes ebSpin {
+    to { transform: rotate(360deg); }
+}
+
+.my-qr-amount-field {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.my-qr-amount-field label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+}
+
+.my-qr-payload-chip {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--ebulsa-yellow, #FFD800);
+    background: rgba(15, 23, 42, 0.65);
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 216, 0, 0.25);
+    word-break: break-all;
+}
+
 .qr-showcase-sheet {
     align-items: center;
     justify-content: space-between;
     text-align: center;
+    gap: 12px;
 }
 
 .qr-showcase-sheet .section-head {
     width: 100%;
+    text-align: left;
 }
 
 .qr-code-svg {
     display: block;
-    width: min(100%, 42dvh, 360px);
+    width: min(100%, 260px);
     height: auto;
     aspect-ratio: 1 / 1;
-    margin: auto;
-    padding: 14px;
+    margin: 4px auto;
+    padding: 12px;
     background: #FFFFFF;
-    border-radius: 20px;
+    border-radius: 18px;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
 }
 
@@ -218,24 +349,10 @@
 }
 
 @media (min-width: 1025px) and (min-height: 580px) {
-    html:has(.payments-tabs),
-    body:has(.payments-tabs),
-    .app-shell:has(.payments-tabs) {
-        height: 100dvh;
-        overflow: hidden;
-    }
-
-    .app-shell:has(.payments-tabs) .workspace {
-        height: 100dvh;
-        overflow: hidden;
-    }
-
     .app-shell:has(.payments-tabs) .page-main {
-        flex: 1;
-        min-height: 0;
         padding-top: 8px;
-        padding-bottom: 24px;
-        gap: 14px;
+        padding-bottom: 32px;
+        gap: 16px;
     }
 
     .app-shell:has(.payments-tabs) .page-header h1 {
@@ -243,47 +360,15 @@
     }
 
     .payments-tabs {
-        flex: 1;
-        min-height: 0;
-        gap: 16px;
-    }
-
-    #pay-tab-send:checked ~ .panel-send,
-    #pay-tab-fund:checked ~ .panel-fund,
-    #pay-tab-bills:checked ~ .panel-bills {
-        flex: 1;
-        min-height: 0;
-    }
-
-    .transfer-layout,
-    .bills-qr-layout {
-        flex: 1;
-        min-height: 0;
+        gap: 18px;
     }
 
     .transfer-layout .clean-form {
         gap: 14px;
     }
 
-    .transfer-layout .contact-list {
-        flex: 1;
-        justify-content: space-evenly;
-    }
-
     .panel-fund > .section-block {
-        flex: 1;
-        min-height: 0;
         gap: 20px;
-    }
-
-    .panel-fund .surface-sheet {
-        flex: 1;
-        min-height: 0;
-    }
-
-    .panel-fund .surface-sheet .ledger-list {
-        flex: 1;
-        justify-content: space-between;
     }
 }
 
