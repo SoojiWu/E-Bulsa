@@ -911,40 +911,40 @@
                     <span class="eb-sec-badge-kyc">&#10003; KYC Verified</span>
                 </div>
 
-                <h2 id="eb-sec-alert-title" class="eb-sec-alert-title">Protect Your E-Bulsa Wallet Right Now</h2>
+                <h2 id="eb-sec-alert-title" class="eb-sec-alert-title">Protect Your E-Bulsa Wallet</h2>
                 <p class="eb-sec-alert-copy">
-                    Your identity verification succeeded and your E-Bulsa Card is now active! Before making transfers, tighten your account security with hardware biometrics:
+                    Your KYC succeeded and your E-Bulsa Card is active! Secure your account with device biometrics before sending money:
                 </p>
 
                 <ul class="eb-sec-tips-list">
-                    <li><strong>Never share your 6-digit MPIN or OTP</strong> &mdash; E-Bulsa staff will never ask for them via SMS, call, or Messenger.</li>
-                    <li><strong>Beware of fake links &amp; phishing QR codes</strong> &mdash; always verify the masked recipient name (<code class="mono-value">J*** D***</code>) before confirming.</li>
-                    <li><strong>Bind this device's biometric sensor</strong> &mdash; require Windows Hello, Touch ID, Face ID, or Android Fingerprint on quick logins &amp; outgoing transfers.</li>
+                    <li><strong>Never share your 6-digit MPIN or OTP</strong> &mdash; E-Bulsa staff will never ask for them.</li>
+                    <li><strong>Check recipient names before paying</strong> &mdash; verify the masked name (<code class="mono-value">J*** D***</code>) on every transfer or QR scan.</li>
+                    <li><strong>Enable hardware biometrics</strong> &mdash; lock quick logins &amp; outgoing transfers with Fingerprint or Face ID.</li>
                 </ul>
 
                 <div class="eb-sec-bio-status" id="eb-sec-bio-status">Checking device biometric sensor&hellip;</div>
 
                 <div class="eb-sec-bio-grid">
                     <button type="button" class="btn-bio-setup btn-bio-setup--cyan" id="eb-setup-fingerprint-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true">
                             <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
-                        <span>Enable Fingerprint / Touch ID</span>
+                        <span>Fingerprint / Touch ID</span>
                     </button>
                     <button type="button" class="btn-bio-setup btn-bio-setup--yellow" id="eb-setup-faceid-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true">
                             <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" stroke-linecap="round"/>
                             <circle cx="9.5" cy="10" r="1" fill="currentColor" stroke="none"/>
                             <circle cx="14.5" cy="10" r="1" fill="currentColor" stroke="none"/>
                             <path d="M9.5 14.5c.8 1 1.6 1.5 2.5 1.5s1.7-.5 2.5-1.5" stroke-linecap="round"/>
                         </svg>
-                        <span>Enable Face ID / Windows Hello</span>
+                        <span>Face ID / Windows Hello</span>
                     </button>
                 </div>
 
-                <div class="ebulsa-modal-actions" style="margin-top:4px;">
-                    <button type="button" class="btn-secondary" id="eb-sec-skip-btn">Use 6-Digit MPIN Later</button>
-                    <button type="button" class="btn-primary" id="eb-sec-continue-btn">Continue to My E-Bulsa Wallet &rarr;</button>
+                <div class="ebulsa-modal-actions eb-sec-alert-actions">
+                    <button type="button" class="btn-secondary" id="eb-sec-skip-btn">Use MPIN Later</button>
+                    <button type="button" class="btn-primary" id="eb-sec-continue-btn">Continue to Wallet &rarr;</button>
                 </div>
             </div>
         `;
@@ -1181,8 +1181,8 @@
             },
             {
                 key: 'ecommerce',
-                label: '<span class="eb-lbl-full">E-Commerce</span><span class="eb-lbl-short">Shop</span>',
-                href: '#ecommerce',
+                label: '<span class="eb-lbl-full">E-Pliances</span><span class="eb-lbl-short">Shop</span>',
+                href: '#epliances',
                 comingSoon: 'ecommerce',
                 icon: `<svg class="eb-tab-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eb-tab-fill" d="M6 8h12l-1 11.2a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.8L6 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>`
             },
@@ -1617,10 +1617,23 @@
         initIdlePinLock();
 
         document.addEventListener('click', (e) => {
+            const shopBtn = e.target.closest('[data-open-epliances]');
+            if (shopBtn) {
+                e.preventDefault();
+                if (global.EBulsaSiteBridge) {
+                    global.EBulsaSiteBridge.openEPliancesSite();
+                }
+                return;
+            }
             const trigger = e.target.closest('[data-coming-soon]');
             if (!trigger) return;
             e.preventDefault();
-            openComingSoonDialog(trigger.getAttribute('data-coming-soon') || 'ecommerce', trigger);
+            const key = trigger.getAttribute('data-coming-soon') || 'ecommerce';
+            if (key === 'ecommerce' && global.EBulsaSiteBridge) {
+                global.EBulsaSiteBridge.openEPliancesSite();
+                return;
+            }
+            openComingSoonDialog(key, trigger);
         });
 
         const rootEl = document.documentElement;
@@ -1747,6 +1760,10 @@
             syncSidebarAndNotifications();
             initScopedPrivacyToggles();
         });
+    }
+
+    if (global.EBulsaSiteBridge && typeof global.EBulsaSiteBridge.consumeIncomingEPliancesSync === 'function') {
+        global.EBulsaSiteBridge.consumeIncomingEPliancesSync();
     }
 
     const allowed = checkAuthGuard();

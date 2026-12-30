@@ -17,6 +17,8 @@
     const KycCam = global.EBulsaKycCamera;
     const Shell = global.EBulsaShell;
     const Splash = global.EBulsaSplash;
+    const SiteBridge = global.EBulsaSiteBridge;
+    const partnerCtx = SiteBridge ? SiteBridge.getPartnerContext() : { isPartner: false, returnUrl: '' };
 
     const STAGE_META = {
         1: { title: 'Legal Name & Birthday', heading: 'Who are you?', sub: 'Enter your legal name and date of birth (18+)' },
@@ -48,6 +50,13 @@
     }
 
     function enterWallet(user, mode) {
+        if (partnerCtx && partnerCtx.isPartner && SiteBridge) {
+            const backUrl = SiteBridge.buildPartnerReturnUrl(partnerCtx.returnUrl, user, {
+                isNewSignup: mode === 'signup'
+            });
+            window.location.href = backUrl;
+            return;
+        }
         const firstName = (user && user.firstName) || '';
         if (Splash && typeof Splash.playWelcomeTransition === 'function') {
             Splash.playWelcomeTransition({
@@ -101,6 +110,35 @@
 
         updateCloudPill();
         window.addEventListener('ebulsa:firebase-ready', updateCloudPill);
+
+        // Partner Connect UI (when redirected from E-Pliances "Sign in with E-Bulsa")
+        if (partnerCtx && partnerCtx.isPartner) {
+            const pBanner = document.getElementById('partner-connect-banner');
+            const pBack = document.getElementById('partner-back-link');
+            if (pBanner) pBanner.classList.remove('is-hidden');
+            if (pBack && partnerCtx.returnUrl) pBack.href = partnerCtx.returnUrl;
+            if (subheading) {
+                subheading.textContent = 'Sign in to link your E-Bulsa wallet & return to E-Pliances';
+            }
+
+            // If user already has an active E-Bulsa session, offer instant 1-tap authorize & return!
+            const activeUser = Store ? Store.getActiveUser() : null;
+            const qcBox = document.getElementById('partner-quick-continue');
+            const qcName = document.getElementById('partner-qc-name');
+            const qcMeta = document.getElementById('partner-qc-meta');
+            const qcBtn = document.getElementById('partner-qc-btn');
+            const Money = global.EBulsaMoney;
+            if (activeUser && qcBox && qcBtn) {
+                qcBox.classList.remove('is-hidden');
+                if (qcName) qcName.textContent = `Signed in as ${activeUser.fullName}`;
+                if (qcMeta) {
+                    const balTxt = Money ? Money.formatCentavos(activeUser.mainPocketCentavos || 0, 2) : '₱0.00';
+                    const ptsTxt = `${(activeUser.availablePoints || 0).toLocaleString('en-PH')} pts`;
+                    qcMeta.textContent = `${balTxt} · ${activeUser.loyaltyTier || 'Starter'} Tier · ${ptsTxt}`;
+                }
+                qcBtn.addEventListener('click', () => enterWallet(activeUser, 'login'));
+            }
+        }
 
         function setKycStep(stepNum, direction = 'forward') {
             const clamped = Math.max(1, Math.min(5, Number(stepNum) || 1));

@@ -871,6 +871,72 @@ body,
     }
 }
 
+/* ==================== SMALL MOBILE VIEWPORTS (320px–360px) ==================== */
+@media (max-width: 360px) {
+    .topbar {
+        padding: 10px 10px 6px;
+        gap: 6px;
+    }
+
+    .page-main {
+        padding: 8px 10px calc(82px + env(safe-area-inset-bottom, 0px));
+        gap: 12px;
+    }
+
+    .app-shell .surface-sheet,
+    .app-shell .sub-card,
+    .app-shell .bottom-sheet,
+    .surface-sheet,
+    .sub-card,
+    .bottom-sheet {
+        padding: 13px 12px;
+        border-radius: 16px;
+    }
+
+    .eb-bottom-nav {
+        padding: 5px 4px max(8px, env(safe-area-inset-bottom, 0px));
+    }
+
+    .eb-bottom-tab {
+        min-height: 48px;
+        gap: 3px;
+    }
+
+    .eb-tab-svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    .eb-bottom-label {
+        font-size: 0.58rem;
+    }
+
+    .balance-amount-display {
+        font-size: 1.75rem;
+    }
+
+    .card-number {
+        font-size: 0.66rem;
+        letter-spacing: 0.02em;
+    }
+
+    .ebulsa-modal-card {
+        padding: 16px 13px;
+    }
+}
+
+/* ==================== FOLDABLE INNER DISPLAY (640px–767px, e.g. 673x841) ==================== */
+@media (min-width: 640px) and (max-width: 767px) {
+    .page-main {
+        padding: 12px 18px calc(92px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .two-col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+}
+
 /* ==================== REDUCED MOTION ==================== */
 @media (prefers-reduced-motion: reduce) {
     *,

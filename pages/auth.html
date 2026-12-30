@@ -22,14 +22,29 @@
 
         <main class="auth-center-wrap">
             <section class="surface-sheet auth-card" id="auth-card" aria-label="E-Bulsa Authentication and KYC">
+                <div class="partner-connect-banner is-hidden" id="partner-connect-banner">
+                    <div class="partner-connect-left">
+                        <span class="partner-connect-badge">E-Pliances</span>
+                        <span class="partner-connect-text">Linked Partner Store</span>
+                    </div>
+                    <a href="#" id="partner-back-link" class="partner-back-link">&larr; Back to Store</a>
+                </div>
+
                 <div class="auth-header">
                     <img src="../assets/logo-ebulsa.svg" alt="E-Bulsa" class="auth-logo">
-                    <div class="auth-cloud-pill" id="auth-cloud-pill">
-                        <span class="auth-cloud-dot" aria-hidden="true"></span>
-                        <span id="auth-cloud-label">Checking sync mode&hellip;</span>
-                    </div>
                     <h1 id="auth-heading">Welcome back</h1>
                     <p id="auth-subheading">Log in to your E-Bulsa e-wallet account</p>
+                </div>
+
+                <!-- Instant One-Tap Return Banner when already signed into E-Bulsa and redirected from E-Pliances -->
+                <div class="partner-quick-continue is-hidden" id="partner-quick-continue">
+                    <div class="partner-qc-info">
+                        <strong id="partner-qc-name">E-Bulsa Member</strong>
+                        <small id="partner-qc-meta">Balance &amp; points ready to link</small>
+                    </div>
+                    <button type="button" class="btn-ebulsa-yellow" id="partner-qc-btn">
+                        Continue to E-Pliances &rarr;
+                    </button>
                 </div>
 
                 <div class="tabs-bar auth-seg-bar" role="tablist" id="auth-tabs-bar">
@@ -419,6 +434,7 @@
     <script src="../js/core/storage.js"></script>
     <script src="../js/core/validators.js"></script>
     <script src="../js/core/biometrics.js"></script>
+    <script src="../js/core/site-bridge.js"></script>
     <script src="../js/core/wallet-store.js"></script>
     <script src="../js/components/splash-loader.js"></script>
     <script src="../js/components/kyc-camera.js"></script>

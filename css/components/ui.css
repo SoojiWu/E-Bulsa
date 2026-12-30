@@ -929,7 +929,7 @@ input[type="range"] {
 
 /* Official Transfer Receipt Modal */
 .eb-receipt-modal {
-    max-width: 460px;
+    --eb-modal-max-w: 460px;
 }
 
 .eb-receipt-hero {
@@ -985,9 +985,11 @@ input[type="range"] {
 }
 
 /* Post-KYC Security Hardening Alert Modal (Step 4) */
-.eb-sec-alert-modal {
-    max-width: 540px;
-    border: 1px solid rgba(255, 216, 0, 0.48);
+.ebulsa-modal-card.eb-sec-alert-modal {
+    --eb-modal-max-w: 520px;
+    gap: 12px;
+    padding: 20px 22px;
+    border: 1.5px solid rgba(255, 216, 0, 0.55) !important;
 }
 
 .eb-sec-alert-banner {
@@ -1002,12 +1004,12 @@ input[type="range"] {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 12px;
+    padding: 5px 11px;
     border-radius: var(--radius-pill);
     background: #FF218C;
     color: #FFFFFF;
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.03em;
 }
@@ -1016,47 +1018,48 @@ input[type="range"] {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 12px;
+    padding: 5px 11px;
     border-radius: var(--radius-pill);
     background: #16A34A;
     color: #FFFFFF;
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 800;
 }
 
 .eb-sec-alert-title {
-    margin: 4px 0 0;
-    font-size: 1.32rem;
+    margin: 2px 0 0;
+    font-size: 1.22rem;
     font-weight: 800;
+    line-height: 1.2;
     color: #FFFFFF;
 }
 
 .eb-sec-alert-copy {
     margin: 0;
-    font-size: 0.87rem;
+    font-size: 0.84rem;
     color: #CBD5E1;
-    line-height: 1.5;
-}
-
-.eb-sec-tips-list {
-    margin: 4px 0;
-    padding: 12px 14px 12px 28px;
-    border-radius: 14px;
-    background: rgba(15, 23, 42, 0.62);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    font-size: 0.81rem;
-    color: #E2E8F0;
     line-height: 1.45;
 }
 
-.eb-sec-bio-status {
-    padding: 10px 12px;
-    border-radius: 11px;
+.eb-sec-tips-list {
+    margin: 0;
+    padding: 11px 14px 11px 28px;
+    border-radius: 13px;
+    background: rgba(15, 23, 42, 0.76);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
     font-size: 0.8rem;
+    color: #E2E8F0;
+    line-height: 1.42;
+}
+
+.eb-sec-bio-status {
+    padding: 9px 12px;
+    border-radius: 11px;
+    font-size: 0.79rem;
     font-weight: 700;
     background: rgba(33, 177, 255, 0.14);
     border: 1px solid rgba(33, 177, 255, 0.35);
@@ -1086,13 +1089,15 @@ input[type="range"] {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 12px 14px;
-    border-radius: 14px;
+    padding: 11px 12px;
+    border-radius: 13px;
     border: none;
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 800;
     cursor: pointer;
+    text-align: center;
+    line-height: 1.25;
     transition: transform 0.16s var(--ease), filter 0.16s var(--ease);
 }
 
@@ -1116,9 +1121,25 @@ input[type="range"] {
     color: #FFFFFF;
 }
 
+.ebulsa-modal-actions.eb-sec-alert-actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ebulsa-modal-actions.eb-sec-alert-actions > button {
+    width: 100%;
+    padding: 10px 16px;
+    font-size: 0.84rem;
+}
+
 /* Live Camera QR Scanner Modal */
 .eb-qr-scanner-modal {
-    max-width: 480px;
+    --eb-modal-max-w: 480px;
 }
 
 .eb-qr-viewport-wrap {
@@ -1221,7 +1242,8 @@ input[type="range"] {
 }
 
 @media (max-width: 540px) {
-    .eb-sec-bio-grid {
+    .eb-sec-bio-grid,
+    .ebulsa-modal-actions.eb-sec-alert-actions {
         grid-template-columns: 1fr;
     }
 }
